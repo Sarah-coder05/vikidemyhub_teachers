@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { BellIcon, CalendarPlusIcon, CheckIcon } from "@/components/dashboard/nav-icons";
+import { ProfileMenu } from "@/components/dashboard/profile-menu";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
 import { getCurrentTeacher } from "@/lib/auth/dal";
 import { PLAN_STUDENT_LIMIT } from "@/lib/plans";
@@ -62,13 +63,6 @@ function Header({ teacher }: { teacher: Teacher }) {
       .map((p) => [p.type, p.value]),
   );
   const today = `${parts.weekday}, ${parts.day} ${parts.month}`;
-  const initials =
-    (teacher.full_name || teacher.email)
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase())
-      .join("") || "?";
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
@@ -87,18 +81,13 @@ function Header({ teacher }: { teacher: Teacher }) {
         >
           <BellIcon />
         </button>
-        {teacher.photo_url ? (
-          // eslint-disable-next-line @next/next/no-img-element -- user photo from Supabase Storage or Google
-          <img src={teacher.photo_url} alt="Your profile" className="size-11 rounded-full object-cover" />
-        ) : (
-          <span
-            role="img"
-            aria-label="Your profile"
-            className="flex size-11 items-center justify-center rounded-full bg-ink text-sm font-semibold text-white"
-          >
-            {initials}
-          </span>
-        )}
+        <ProfileMenu
+          name={teacher.full_name ?? ""}
+          email={teacher.email}
+          photoUrl={teacher.photo_url}
+          publicSlug={teacher.public_slug}
+          isPublic={teacher.is_public}
+        />
       </div>
     </header>
   );
