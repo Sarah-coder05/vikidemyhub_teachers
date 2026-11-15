@@ -16,29 +16,16 @@ import {
   signUpWithGoogle,
 } from "@/app/(auth)/actions";
 import { ConsentBox, useConsent } from "./consent";
+import { GoogleSignInButton } from "./google-button";
 import {
   CheckMark,
   FormAlert,
-  GoogleIcon,
   OrDivider,
   inputClass,
   labelClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from "./ui";
-
-/** "Continue with Google" as its own small form. */
-function GoogleForm({ action }: { action: () => Promise<void> }) {
-  const [pending, setPending] = useState(false);
-  return (
-    <form action={action} onSubmit={() => setPending(true)}>
-      <button type="submit" disabled={pending} className={secondaryButtonClass}>
-        <GoogleIcon />
-        {pending ? "Opening Google…" : "Continue with Google"}
-      </button>
-    </form>
-  );
-}
 
 function Heading({ title, intro }: { title: string; intro?: React.ReactNode }) {
   return (
@@ -109,7 +96,7 @@ export function SignupForm() {
   return (
     <>
       <Heading title="Create your free account" intro="Free plan includes 1 student. No card needed." />
-      <GoogleForm action={signUpWithGoogle} />
+      <GoogleSignInButton context="signup" fallbackAction={signUpWithGoogle} />
       <OrDivider />
       {!state && (
         <Suspense>
@@ -197,7 +184,7 @@ export function LoginForm() {
   return (
     <>
       <Heading title="Welcome back" intro="Log in to see today's classes." />
-      <GoogleForm action={signInWithGoogle} />
+      <GoogleSignInButton context="signin" fallbackAction={signInWithGoogle} />
       <OrDivider />
       {!state && (
         <Suspense>
