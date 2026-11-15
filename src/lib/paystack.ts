@@ -79,6 +79,12 @@ export async function getBanks(): Promise<Bank[]> {
     .sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
 
+/** Banks a teacher can choose. (Paystack's test bank "001" passes the account check but is
+ * refused when creating a subaccount, so it isn't offered.) */
+export async function getPayoutBanks(): Promise<Bank[]> {
+  return getBanks();
+}
+
 export type ResolveResult = { accountName: string } | { error: string };
 
 /** Asks the bank (through Paystack) whose name an account number is in. */
@@ -97,7 +103,17 @@ export async function resolveAccount(bankCode: string, accountNumber: string): P
     if (status === 422 || status === 400 || status === 404) {
       return { error: "We couldn't find that account. Check the number and the bank." };
     }
-    if (status === 429) return { error: "Too many checks just now. Please wait a minute and try again." };
+    if (status === 429) {
+      const message = e instanceof Error ? e.message : "";
+      console.warn("Paystack account check rate-limited:", message);
+      if (/daily limit/i.test(message)) {
+        return {
+          error:
+            "Paystack test mode only checks 3 bank accounts a day, and today's are used up. Please try again tomorrow.",
+        };
+      }
+      return { error: "Too many checks just now. Please wait a minute, then press Check again." };
+    }
     console.warn("Paystack account check failed", status, e instanceof Error ? e.message : e);
     return { error: "We couldn't reach the bank to check this account. Please try again shortly." };
   }
