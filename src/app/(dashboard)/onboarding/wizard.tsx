@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { logOut } from "@/app/(auth)/actions";
 import { FormAlert, fieldClass, inputClass, labelClass } from "@/components/auth/ui";
 import { BrandLogo } from "@/components/brand-logo";
@@ -580,7 +580,21 @@ function TimezoneStep({ teacher, onBack }: { teacher: WizardTeacher; onBack: () 
     // Labels only need computing once; `timezone` is only used to make sure the initial value is listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const times = useMemo(() => compareTimes(timezone), [timezone]);
+  // Live clocks: refresh at the start of every minute.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    let interval: ReturnType<typeof setInterval> | undefined;
+    const timeout = setTimeout(() => {
+      tick();
+      interval = setInterval(tick, 60_000);
+    }, 60_000 - (Date.now() % 60_000));
+    return () => {
+      clearTimeout(timeout);
+      clearInterval(interval);
+    };
+  }, []);
+  const times = useMemo(() => compareTimes(timezone, now), [timezone, now]);
 
   return (
     <form action={action} className="flex flex-col gap-7">
@@ -633,6 +647,7 @@ function TimezoneStep({ teacher, onBack }: { teacher: WizardTeacher; onBack: () 
 
         <div className="flex flex-col gap-3.5 rounded-[18px] bg-surface p-5">
           <p className="m-0 text-[15px] font-semibold">How your students see your times</p>
+          <p className="-mt-2 mb-0 text-sm text-muted">Right now:</p>
           <div className="grid grid-cols-3 gap-2.5 max-sm:grid-cols-1">
             {times.map((t, i) => (
               <div key={t.zone} className={`rounded-[14px] p-3.5 ${i === 0 ? "bg-brand text-white" : "bg-white"}`}>
