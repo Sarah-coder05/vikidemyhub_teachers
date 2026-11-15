@@ -1,5 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { emailTeacherAboutPayment } from "./payment-email";
 import { verifyTransaction } from "./paystack";
 import { createAdminClient } from "./supabase/admin";
 import type { PaymentStatus } from "@/types/database";
@@ -41,13 +42,17 @@ export async function settlePayment(reference: string): Promise<PaymentStatus | 
       await admin.from("payments").update({ last_checked_at: now }).eq("reference", reference);
       return "pending";
     }
-    await admin.rpc("confirm_payment", {
+    const { data: confirmedNow } = await admin.rpc("confirm_payment", {
       p_reference: reference,
       p_transaction_id: tx.id,
       p_channel: tx.channel,
       p_paid_at: tx.paid_at,
       p_paystack_fee_kobo: typeof tx.fees === "number" ? tx.fees : null,
     });
+    // Only the call that actually confirmed it sends the teacher's email (so it's sent once).
+    if (confirmedNow === true) {
+      await emailTeacherAboutPayment(reference).catch((e) => console.warn("Payment email failed", e instanceof Error ? e.message : e));
+    }
     return "success";
   }
 
