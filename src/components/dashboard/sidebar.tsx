@@ -25,7 +25,7 @@ const NAV: NavItem[] = [
   { label: "Sessions", Icon: SessionsIcon },
   { label: "Classroom", Icon: ClassroomIcon },
   { label: "Settings", href: "/settings/profile", section: "/settings", Icon: SettingsIcon },
-  { label: "Earnings", Icon: EarningsIcon },
+  { label: "Earnings", href: "/earnings", section: "/earnings", Icon: EarningsIcon },
 ];
 
 export function Sidebar({ current, plan, studentCount }: { current: string; plan: Plan; studentCount: number }) {
@@ -98,7 +98,7 @@ export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
   const links = [
     { label: "Home", href: "/dashboard", Icon: HomeIcon },
     { label: "Profile", href: "/settings/profile", Icon: SettingsIcon },
-    { label: "Payments", href: "/settings/payments", Icon: EarningsIcon },
+    { label: "Earnings", href: "/earnings", Icon: EarningsIcon },
   ];
   return (
     <div className="hidden flex-col gap-2 border-b border-line bg-white px-5 py-3 max-[960px]:flex max-sm:px-4">
@@ -117,7 +117,7 @@ export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
           </button>
         </form>
       </div>
-      <nav aria-label="Main" className="flex gap-1">
+      <nav aria-label="Main" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
         {links.map(({ label, href, Icon }) => {
           const active = current === href;
           return (
