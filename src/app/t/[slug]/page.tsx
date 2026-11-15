@@ -1,0 +1,326 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { BrandLogo } from "@/components/brand-logo";
+import { posterUrl } from "@/lib/cloudinary";
+import { formatDuration } from "@/lib/profile";
+import { IntroVideo, RequestForm, ShareButton } from "./client";
+import { getOwnDraftProfile, getPublicProfile, timezoneAbbreviation, type PublicProfile } from "./data";
+
+export async function generateMetadata({ params }: PageProps<"/t/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const profile = await getPublicProfile(slug);
+  if (!profile) return { title: "Teacher profile — Vikidemy Teachers", robots: { index: false } };
+  const t = profile.teacher;
+  const title = `${t.full_name}${t.headline ? ` — ${t.headline}` : ""}`;
+  return {
+    title: `${title} | Vikidemy Teachers`,
+    description: t.about?.slice(0, 160) ?? t.headline ?? undefined,
+    alternates: { canonical: `/t/${slug}` },
+    openGraph: {
+      title,
+      description: t.headline ?? undefined,
+      images: t.photo_url ? [{ url: t.photo_url }] : undefined,
+      type: "profile",
+    },
+  };
+}
+
+export default function TeacherProfilePage({ params }: PageProps<"/t/[slug]">) {
+  return (
+    <div className="min-h-screen w-full bg-surface text-ink">
+      <header className="sticky top-0 z-10 border-b border-line bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-6 py-3 max-sm:px-4">
+          <Link href="/" className="inline-flex text-ink">
+            <BrandLogo />
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center rounded-[10px] bg-ink px-4 text-[15px] font-semibold text-white hover:bg-navy"
+          >
+            Are you a tutor?
+          </Link>
+        </div>
+      </header>
+      <Suspense fallback={<ProfileSkeleton />}>
+        <Profile params={params} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Profile({ params }: { params: PageProps<"/t/[slug]">["params"] }) {
+  const { slug } = await params;
+  let profile = await getPublicProfile(slug);
+  let draft = false;
+  if (!profile) {
+    // Not public: the teacher themselves can still preview it.
+    profile = await getOwnDraftProfile(slug);
+    draft = Boolean(profile);
+  }
+  if (!profile) notFound();
+  return <ProfileBody profile={profile} slug={slug} draft={draft} />;
+}
+
+const card = "box-border flex flex-col rounded-[28px_28px_28px_6px] bg-white p-[clamp(20px,3vw,32px)]";
+
+function ProfileBody({ profile, slug, draft }: { profile: PublicProfile; slug: string; draft: boolean }) {
+  const { teacher: t, certifications } = profile;
+  const name = t.full_name ?? "Your tutor";
+  const first = name.split(" ")[0];
+  const location = [t.city, t.country].filter(Boolean).join(", ");
+  const tz = timezoneAbbreviation(t.timezone);
+  const hasAbout = Boolean(t.about?.trim());
+  const hasTeaching = t.subjects.length + t.levels.length + t.curricula.length > 0;
+
+  const meta: { icon: React.ReactNode; text: string }[] = [];
+  if (t.years_teaching !== null && t.years_teaching > 0) {
+    meta.push({ icon: <ClockIcon />, text: `${t.years_teaching} ${t.years_teaching === 1 ? "year" : "years"} teaching` });
+  }
+  if (location) meta.push({ icon: <PinIcon />, text: tz ? `${location} (${tz})` : location });
+  if (t.languages.length) meta.push({ icon: <ChatIcon />, text: t.languages.join(", ") });
+
+  return (
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-5 px-6 pt-7 pb-20 max-sm:px-4">
+      {draft && (
+        <p className="m-0 flex flex-wrap items-center gap-2 rounded-2xl bg-[#FFFAEB] px-4 py-3 text-sm text-ink">
+          <strong>Only you can see this preview.</strong> Your profile isn&apos;t public yet.
+          <Link href="/settings/profile#public" className="font-semibold text-brand">
+            Finish it in Settings
+          </Link>
+        </p>
+      )}
+      <p className="m-0 text-sm text-muted">teachers.vikidemyhub.com/t/{slug}</p>
+
+      <section className={`vt-in ${card} flex-row flex-wrap items-center gap-7`}>
+        {t.photo_url && (
+          // eslint-disable-next-line @next/next/no-img-element -- teacher photo from Supabase Storage or Google
+          <img
+            src={t.photo_url}
+            alt={name}
+            className="block size-[148px] flex-none rounded-full border-[5px] border-sky-tint object-cover max-sm:size-[112px]"
+          />
+        )}
+        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-3.5">
+          <div>
+            <h1 className="m-0 text-[clamp(30px,3.4vw,42px)] leading-[1.1] font-medium tracking-[-0.02em]">{name}</h1>
+            {t.headline && <p className="mt-2 mb-0 text-lg leading-[1.5] text-muted">{t.headline}</p>}
+          </div>
+          {meta.length > 0 && (
+            <ul className="m-0 flex list-none flex-wrap gap-x-[22px] gap-y-2.5 p-0 text-[15px] text-muted">
+              {meta.map((m) => (
+                <li key={m.text} className="inline-flex items-center gap-2">
+                  {m.icon}
+                  {m.text}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap gap-3 pt-1">
+            {t.accepts_requests && (
+              <a
+                href="#request"
+                className="inline-flex min-h-[50px] items-center rounded-[10px] bg-brand px-6 text-base font-semibold text-white hover:bg-brand-dark"
+              >
+                Request a class
+              </a>
+            )}
+            <ShareButton name={name} />
+          </div>
+        </div>
+      </section>
+
+      <div className="flex flex-wrap items-start gap-5">
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+          {t.intro_video_url && (
+            <section aria-label="Introduction video" className={`vt-in ${card} gap-[18px]`}>
+              <h2 className="m-0 text-[22px] font-semibold tracking-[-0.01em]">Meet {first}</h2>
+              <div className="relative aspect-video overflow-hidden rounded-[20px] bg-ink">
+                <IntroVideo
+                  src={t.intro_video_url}
+                  poster={posterUrl(t.intro_video_url)}
+                  name={first}
+                  duration={t.intro_video_duration_s ? formatDuration(t.intro_video_duration_s) : null}
+                />
+              </div>
+            </section>
+          )}
+
+          {(hasAbout || hasTeaching) && (
+            <section className={`vt-in ${card} gap-[22px]`}>
+              <h2 className="m-0 text-[22px] font-semibold tracking-[-0.01em]">{hasAbout ? "About me" : "What I teach"}</h2>
+              {hasAbout && <p className="m-0 text-base leading-[1.75] whitespace-pre-line">{t.about}</p>}
+              {hasTeaching && (
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-[18px]">
+                  <TagList label="Subjects" items={t.subjects} highlight />
+                  <TagList label="Levels" items={t.levels} />
+                  <TagList label="Curricula" items={t.curricula} />
+                </div>
+              )}
+            </section>
+          )}
+
+          {certifications.length > 0 && (
+            <section className={`vt-in ${card} gap-[18px]`}>
+              <h2 className="m-0 text-[22px] font-semibold tracking-[-0.01em]">Certifications</h2>
+              <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+                {certifications.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-line p-4">
+                    <span className="flex size-12 flex-none items-center justify-center rounded-xl bg-sky-tint text-brand">
+                      <AwardIcon />
+                    </span>
+                    <div className="min-w-0 flex-[1_1_220px]">
+                      <p className="m-0 text-base font-semibold">{c.title}</p>
+                      {(c.issuer || c.year) && (
+                        <p className="mt-0.5 mb-0 text-sm text-muted">{[c.issuer, c.year].filter(Boolean).join(" · ")}</p>
+                      )}
+                    </div>
+                    {c.file_url && (
+                      <a
+                        href={c.file_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center px-3.5 text-[15px] font-semibold text-brand hover:text-brand-dark"
+                      >
+                        View<span className="sr-only"> {c.title}</span>
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {/* Reviews appear here once students can leave them. */}
+        </div>
+
+        <aside className="sticky top-[88px] flex min-w-0 flex-[1_1_340px] flex-col gap-4 max-[960px]:static">
+          <section
+            id="request"
+            aria-label="Request a class"
+            className="flex scroll-mt-24 flex-col gap-4 rounded-[28px_28px_28px_6px] bg-white p-6 shadow-[0_12px_32px_rgba(16,24,40,0.08)]"
+          >
+            {t.accepts_requests ? (
+              <>
+                <div>
+                  <h2 className="m-0 text-xl font-semibold">Request a class with {first}</h2>
+                  <p className="mt-1.5 mb-0 text-sm leading-[1.5] text-muted">
+                    Tell {first} a little about the learner. {first} will reply by email, usually within a day.
+                  </p>
+                </div>
+                {draft ? (
+                  <p className="m-0 rounded-xl bg-surface p-4 text-sm text-muted">
+                    Visitors will be able to send you requests here once your profile is public.
+                  </p>
+                ) : (
+                  <RequestForm teacherId={t.id} firstName={first} subjects={t.subjects} levels={t.levels} />
+                )}
+              </>
+            ) : (
+              <>
+                <h2 className="m-0 text-xl font-semibold">Not taking new students</h2>
+                <p className="m-0 text-sm leading-[1.5] text-muted">
+                  {first} isn&apos;t accepting class requests right now. Check back later.
+                </p>
+              </>
+            )}
+          </section>
+          <div className="flex flex-col gap-3.5 rounded-[20px] bg-white p-5 text-sm text-muted">
+            <p className="m-0 flex items-center gap-2.5">
+              <MonitorIcon />
+              Classes run in the browser. Nothing to install.
+            </p>
+            <p className="m-0 flex items-center gap-2.5">
+              <ClockIcon />
+              Classes are 60 minutes, booked in your own time zone
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function TagList({ label, items, highlight = false }: { label: string; items: string[]; highlight?: boolean }) {
+  if (!items.length) return null;
+  return (
+    <div>
+      <p className="mt-0 mb-2.5 text-sm font-semibold text-muted">{label}</p>
+      <div className="flex flex-wrap gap-2">
+        {items.map((i) => (
+          <span
+            key={i}
+            className={`rounded-full px-3 py-[7px] text-sm font-semibold ${highlight ? "bg-sky-tint text-brand-dark" : "bg-surface"}`}
+          >
+            {i}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProfileSkeleton() {
+  return (
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-5 px-6 pt-7 pb-20" aria-busy="true">
+      <div className="h-[220px] animate-pulse rounded-[28px_28px_28px_6px] bg-white" />
+      <div className="flex flex-wrap gap-5">
+        <div className="h-[320px] flex-[999_1_560px] animate-pulse rounded-[28px_28px_28px_6px] bg-white" />
+        <div className="h-[420px] flex-[1_1_340px] animate-pulse rounded-[28px_28px_28px_6px] bg-white" />
+      </div>
+    </div>
+  );
+}
+
+// Icons
+const iconProps = {
+  "aria-hidden": true,
+  width: 18,
+  height: 18,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
+
+function ClockIcon() {
+  return (
+    <svg {...iconProps} className="flex-none text-brand">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+function PinIcon() {
+  return (
+    <svg {...iconProps} className="flex-none text-brand">
+      <path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" />
+      <circle cx="12" cy="9" r="2.5" />
+    </svg>
+  );
+}
+function ChatIcon() {
+  return (
+    <svg {...iconProps} className="flex-none text-brand">
+      <path d="M4 5h16v11H8l-4 4z" />
+    </svg>
+  );
+}
+function MonitorIcon() {
+  return (
+    <svg {...iconProps} className="flex-none text-brand">
+      <rect x="3" y="4" width="18" height="13" rx="2" />
+      <path d="M8 21h8" />
+    </svg>
+  );
+}
+function AwardIcon() {
+  return (
+    <svg {...iconProps} width={22} height={22} strokeWidth={1.8}>
+      <circle cx="12" cy="9" r="5" />
+      <path d="m9 13.5-1.5 7.5L12 18.5l4.5 2.5L15 13.5" />
+    </svg>
+  );
+}

@@ -23,7 +23,7 @@ const NAV: NavItem[] = [
   { label: "Schedule", Icon: ScheduleIcon },
   { label: "Sessions", Icon: SessionsIcon },
   { label: "Classroom", Icon: ClassroomIcon },
-  { label: "Settings", Icon: SettingsIcon },
+  { label: "Settings", href: "/settings/profile", Icon: SettingsIcon },
 ];
 
 export function Sidebar({ current, plan, studentCount }: { current: string; plan: Plan; studentCount: number }) {
@@ -44,7 +44,7 @@ export function Sidebar({ current, plan, studentCount }: { current: string; plan
 
       <div className="flex flex-col gap-1">
         {NAV.map(({ label, href, Icon }) => {
-          const active = href === current;
+          const active = href === current || (href !== "/dashboard" && current.startsWith(href ?? "\0"));
           const cls = `flex min-h-11 items-center gap-3 rounded-[10px] px-3.5 text-[15px] ${
             active ? "bg-sky-tint font-semibold text-brand-dark" : "font-medium text-muted"
           }`;
@@ -92,21 +92,46 @@ export function Sidebar({ current, plan, studentCount }: { current: string; plan
 }
 
 /** Compact header for screens narrower than the sidebar breakpoint. */
-export function MobileTopBar() {
+export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
+  const links = [
+    { label: "Home", href: "/dashboard", Icon: HomeIcon },
+    { label: "Profile", href: "/settings/profile", Icon: SettingsIcon },
+  ];
   return (
-    <div className="hidden items-center justify-between border-b border-line bg-white px-5 py-3 max-[960px]:flex">
-      <Link href="/dashboard" className="inline-flex text-ink">
-        <BrandLogo />
-      </Link>
-      <form action={logOut}>
-        <button
-          type="submit"
-          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-line bg-white px-3.5 text-sm font-medium text-ink"
-        >
-          <LogOutIcon size={18} />
-          Log out
-        </button>
-      </form>
+    <div className="hidden flex-col gap-2 border-b border-line bg-white px-5 py-3 max-[960px]:flex max-sm:px-4">
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/dashboard" className="inline-flex text-ink">
+          <BrandLogo />
+        </Link>
+        <form action={logOut}>
+          <button
+            type="submit"
+            aria-label="Log out"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-line bg-white px-3.5 text-sm font-medium text-ink"
+          >
+            <LogOutIcon size={18} />
+            <span className="max-[380px]:hidden">Log out</span>
+          </button>
+        </form>
+      </div>
+      <nav aria-label="Main" className="flex gap-1">
+        {links.map(({ label, href, Icon }) => {
+          const active = current === href || (href !== "/dashboard" && current.startsWith(href));
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-[15px] ${
+                active ? "bg-sky-tint font-semibold text-brand-dark" : "font-medium text-muted"
+              }`}
+            >
+              <Icon size={18} />
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }
