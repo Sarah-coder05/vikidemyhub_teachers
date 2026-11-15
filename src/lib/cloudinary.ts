@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { VIDEO_MAX_BYTES, VIDEO_TOO_BIG } from "./profile";
 
 /**
  * Cloudinary (same account as Vikidemy Hub) for intro videos.
@@ -8,7 +9,6 @@ import { createHash } from "node:crypto";
  * its real duration and size before saving it to the profile.
  */
 
-export const VIDEO_MAX_BYTES = 200 * 1024 * 1024;
 export const VIDEO_MAX_SECONDS = 120;
 const VIDEO_FORMATS = ["mp4", "mov"];
 
@@ -117,7 +117,7 @@ export async function deleteVideo(publicId: string) {
 export function validateVideo(video: CloudinaryVideo, teacherId: string): string | null {
   if (!video.public_id.startsWith(`${videoFolder(teacherId)}/`)) return "That video doesn't belong to your account.";
   if (!VIDEO_FORMATS.includes(video.format.toLowerCase())) return "Please upload an MP4 or MOV video.";
-  if (video.bytes > VIDEO_MAX_BYTES) return "Please upload a video under 200 MB.";
+  if (video.bytes > VIDEO_MAX_BYTES) return VIDEO_TOO_BIG;
   if (!video.duration) return "We couldn't read that video. Please try a different file.";
   if (video.duration > VIDEO_MAX_SECONDS + 0.5) return "Please keep your intro video to 2 minutes or less.";
   return null;

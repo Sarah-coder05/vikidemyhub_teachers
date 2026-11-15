@@ -1,6 +1,11 @@
 import type { Teacher } from "@/types/database";
 
 export const HEADLINE_MAX = 80;
+
+/** Intro video limits, shared by the browser check and the server check. */
+export const VIDEO_MAX_MB = 50;
+export const VIDEO_MAX_BYTES = VIDEO_MAX_MB * 1024 * 1024;
+export const VIDEO_TOO_BIG = `Please choose a video under ${VIDEO_MAX_MB} MB. Tip: record at 720p, or trim it to the best part.`;
 export const ABOUT_MAX = 1000;
 export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -8,7 +13,7 @@ export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export function slugify(input: string) {
   return input
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
