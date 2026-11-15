@@ -91,6 +91,8 @@ section[id] {
 }
 @keyframes vtSweep { 0% { transform: scaleX(0); } 30%, 70% { transform: scaleX(1); } 85%, 100% { transform: scaleX(0); } }
 @keyframes vtBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+@keyframes vtShake { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.vt-shake { animation: vtShake 0.45s ease-in-out; }
 
 .vt-words { animation: vtWords 10s cubic-bezier(0.7, 0, 0.2, 1) infinite; }
 .vt-sweep { animation: vtSweep 2.5s cubic-bezier(0.7, 0, 0.2, 1) infinite; transform-origin: left; }

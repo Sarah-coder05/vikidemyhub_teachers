@@ -1,14 +1,12 @@
-import Link from "next/link";
 import { SignupForm } from "@/components/auth/forms";
+import { AuthShell } from "@/components/auth/shell";
+
+export const metadata = { title: "Create your account — Vikidemy Teachers" };
 
 export default function SignupPage() {
   return (
-    <main>
-      <h1>Create your teacher account</h1>
+    <AuthShell>
       <SignupForm />
-      <p>
-        Already have an account? <Link href="/login">Log in</Link>
-      </p>
-    </main>
+    </AuthShell>
   );
 }

@@ -191,6 +191,7 @@ export async function resetPassword(_prev: FormState, formData: FormData): Promi
   if (typeof password !== "string" || password.length < MIN_PASSWORD) {
     return { error: `Password must be at least ${MIN_PASSWORD} characters.` };
   }
+  if (!/\d/.test(password)) return { error: "Password must include a number." };
   if (password !== confirm) return { error: "Passwords don't match." };
 
   const supabase = await createClient();
