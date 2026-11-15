@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { inputClass, labelClass } from "@/components/auth/ui";
 import { AddChip, ChipGroup, toggle } from "@/components/chips";
+import { SettingsTabs } from "@/components/dashboard/settings-tabs";
 import { countryNames } from "@/lib/countries";
 import {
   ABOUT_MAX,
@@ -137,27 +138,7 @@ export function ProfileEditor({ teacher, certifications, suggestedSlug, videoUpl
       <header className="flex flex-col gap-3.5">
         <p className="m-0 text-sm text-muted">Settings / Profile</p>
         <h1 className="m-0 text-[30px] font-medium tracking-[-0.02em]">Your profile</h1>
-        <div role="tablist" aria-label="Settings" className="flex flex-wrap gap-1 border-b border-line">
-          <span
-            role="tab"
-            aria-selected="true"
-            className="-mb-px inline-flex min-h-11 items-center border-b-2 border-brand px-3.5 text-[15px] font-semibold text-brand-dark"
-          >
-            Profile
-          </span>
-          {["Account", "Time zone", "Plan and billing"].map((t) => (
-            <span
-              key={t}
-              role="tab"
-              aria-selected="false"
-              aria-disabled="true"
-              title="Coming soon"
-              className="inline-flex min-h-11 cursor-default items-center px-3.5 text-[15px] font-medium text-muted"
-            >
-              {t}
-            </span>
-          ))}
-        </div>
+        <SettingsTabs current="/settings/profile" />
       </header>
 
       {/* React resets a form after each action; every field here is controlled, so that's harmless. */}

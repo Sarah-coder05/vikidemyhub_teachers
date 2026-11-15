@@ -97,3 +97,25 @@ export const LogOutIcon = (p: P) => (
     <path d="M21 12H9" />
   </Icon>
 );
+
+export const EarningsIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="2" y="6" width="20" height="12" rx="2" />
+    <circle cx="12" cy="12" r="2.5" />
+    <path d="M6 12h.01M18 12h.01" />
+  </Icon>
+);
+
+export const BankIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M3 10 12 4l9 6" />
+    <path d="M4 10h16M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" />
+  </Icon>
+);
+
+export const ShieldCheckIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5 7.5-9.5V6L12 3Z" />
+    <path d="m9 12 2 2 4-4" />
+  </Icon>
+);

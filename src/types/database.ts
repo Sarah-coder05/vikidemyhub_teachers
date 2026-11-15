@@ -37,6 +37,8 @@ export type Teacher = {
   public_slug: string | null;
   is_public: boolean;
   accepts_requests: boolean;
+  // Get paid
+  class_price_ngn: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -68,6 +70,7 @@ export type TeacherUpdate = Partial<
     | "public_slug"
     | "is_public"
     | "accepts_requests"
+    | "class_price_ngn"
   >
 >;
 
@@ -122,6 +125,28 @@ export type ClassRequest = {
   created_at: string;
 };
 
+export type BundleSize = 4 | 8 | 12;
+
+export type TeacherBundle = {
+  teacher_id: string;
+  classes: BundleSize;
+  discount_percent: number;
+  enabled: boolean;
+  updated_at: string;
+};
+
+export type PayoutAccount = {
+  teacher_id: string;
+  bank_code: string;
+  bank_name: string;
+  account_last4: string;
+  account_name: string;
+  paystack_subaccount_code: string;
+  paystack_mode: "test" | "live";
+  created_at: string;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -136,6 +161,18 @@ export type Database = {
         Insert: Pick<Certification, "teacher_id" | "title"> &
           Partial<Pick<Certification, "issuer" | "year" | "file_url" | "file_path" | "file_name">>;
         Update: Partial<Pick<Certification, "title" | "issuer" | "year" | "file_url" | "file_path" | "file_name">>;
+        Relationships: [];
+      };
+      teacher_bundles: {
+        Row: TeacherBundle;
+        Insert: Pick<TeacherBundle, "teacher_id" | "classes"> & Partial<Pick<TeacherBundle, "discount_percent" | "enabled">>;
+        Update: Partial<Pick<TeacherBundle, "discount_percent" | "enabled">>;
+        Relationships: [];
+      };
+      teacher_payout_accounts: {
+        Row: PayoutAccount;
+        Insert: Omit<PayoutAccount, "created_at" | "updated_at">;
+        Update: Partial<Omit<PayoutAccount, "teacher_id" | "created_at" | "updated_at">>;
         Relationships: [];
       };
       class_requests: {
