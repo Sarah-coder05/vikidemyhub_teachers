@@ -57,6 +57,7 @@ type CloudinaryVideo = {
   duration?: number;
   secure_url: string;
   resource_type: string;
+  video_metadata?: { format?: { duration?: string | number } };
 };
 
 function authHeader(config: NonNullable<ReturnType<typeof getCloudinaryConfig>>) {
@@ -67,15 +68,32 @@ function authHeader(config: NonNullable<ReturnType<typeof getCloudinaryConfig>>)
 export async function getVideo(publicId: string): Promise<CloudinaryVideo | null> {
   const config = getCloudinaryConfig();
   if (!config) return null;
+  // media_metadata=true asks Cloudinary to include the probed length and format.
   const res = await fetch(
     `https://api.cloudinary.com/v1_1/${config.cloudName}/resources/video/upload/${publicId
       .split("/")
       .map(encodeURIComponent)
-      .join("/")}`,
+      .join("/")}?media_metadata=true`,
     { headers: { Authorization: authHeader(config) }, cache: "no-store" },
   );
-  if (!res.ok) return null;
-  return (await res.json()) as CloudinaryVideo;
+  if (!res.ok) {
+    console.warn(`Cloudinary resource lookup failed: ${res.status}`);
+    return null;
+  }
+  const video = (await res.json()) as CloudinaryVideo;
+  // Some files only report their length inside the probed metadata.
+  if (!video.duration) {
+    const probed = Number(video.video_metadata?.format?.duration);
+    if (Number.isFinite(probed) && probed > 0) video.duration = probed;
+  }
+  if (!video.duration) {
+    console.warn("Cloudinary video has no duration", {
+      format: video.format,
+      bytes: video.bytes,
+      keys: Object.keys(video).join(","),
+    });
+  }
+  return video;
 }
 
 export async function deleteVideo(publicId: string) {
