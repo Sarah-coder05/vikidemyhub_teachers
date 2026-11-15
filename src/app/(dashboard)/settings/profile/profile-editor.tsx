@@ -9,6 +9,9 @@ import { countryNames } from "@/lib/countries";
 import {
   ABOUT_MAX,
   HEADLINE_MAX,
+  VIDEO_MAX_BYTES,
+  VIDEO_MAX_MB,
+  VIDEO_TOO_BIG,
   formatBytes,
   formatDuration,
   isValidSlug,
@@ -563,7 +566,7 @@ function VideoSection({ teacher, enabled }: { teacher: Teacher; enabled: boolean
     if (!file) return;
     setError("");
     if (!["video/mp4", "video/quicktime"].includes(file.type)) return setError("Please choose an MP4 or MOV video.");
-    if (file.size > 200 * 1024 * 1024) return setError("Please choose a video under 200 MB.");
+    if (file.size > VIDEO_MAX_BYTES) return setError(VIDEO_TOO_BIG);
     const duration = await readDuration(file);
     if (duration !== null && duration > 120.5) return setError("Please keep your intro video to 2 minutes or less.");
 
@@ -700,7 +703,7 @@ function VideoSection({ teacher, enabled }: { teacher: Teacher; enabled: boolean
             <path d="m16 10 6-3v10l-6-3" />
           </svg>
           <span className="text-base font-semibold">Upload your intro video</span>
-          <span className="text-[13px] text-muted">MP4 or MOV, up to 2 minutes and 200 MB</span>
+          <span className="text-[13px] text-muted">MP4 or MOV, up to 2 minutes and {VIDEO_MAX_MB} MB</span>
         </label>
       ) : (
         <p className="m-0 rounded-[18px] bg-[#F9FAFB] p-5 text-sm text-muted">Video uploads are being set up and will be available soon.</p>
