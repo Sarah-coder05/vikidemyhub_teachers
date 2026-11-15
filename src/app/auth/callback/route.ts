@@ -1,0 +1,37 @@
+import type { EmailOtpType } from "@supabase/supabase-js";
+import { NextResponse, type NextRequest } from "next/server";
+import { safeNextPath } from "@/lib/auth/site-url";
+import { createClient } from "@/lib/supabase/server";
+
+/**
+ * Lands here from:
+ * - Google sign-in and default email links:   ?code=...                 (PKCE)
+ * - Email templates using the token hash:     ?token_hash=...&type=...  (works across devices)
+ * Then continues to ?next= (e.g. /onboarding, /reset-password, /dashboard).
+ */
+export async function GET(request: NextRequest) {
+  const { searchParams, origin } = request.nextUrl;
+  const code = searchParams.get("code");
+  const tokenHash = searchParams.get("token_hash");
+  const type = searchParams.get("type") as EmailOtpType | null;
+  const next = safeNextPath(searchParams.get("next"));
+
+  if (searchParams.get("error")) {
+    return NextResponse.redirect(`${origin}/login?error=link`);
+  }
+
+  const supabase = await createClient();
+
+  if (tokenHash && type) {
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+    if (!error) return NextResponse.redirect(`${origin}${next}`);
+  } else if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) return NextResponse.redirect(`${origin}${next}`);
+  }
+
+  // Usually the link was opened in a different browser from the one used to sign up,
+  // or it expired. For sign-up links the email is already confirmed, so logging in works.
+  const reason = next === "/reset-password" ? "reset-link" : "link";
+  return NextResponse.redirect(`${origin}/login?error=${reason}`);
+}
