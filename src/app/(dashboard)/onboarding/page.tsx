@@ -11,7 +11,7 @@ export default function OnboardingPage() {
 }
 
 async function Onboarding() {
-  const t = await getCurrentTeacher();
+  const t = await getCurrentTeacher("/onboarding");
   return (
     <OnboardingWizard
       teacher={{

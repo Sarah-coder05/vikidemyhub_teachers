@@ -27,6 +27,9 @@ export function OnboardingWizard({ teacher }: { teacher: WizardTeacher }) {
   );
 }
 
+const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+const arr = (v: string | string[] | undefined) => (Array.isArray(v) ? v : []);
+
 function Status({ state }: { state: StepState }) {
   return state?.error ? <p role="alert">{state.error}</p> : null;
 }
@@ -83,7 +86,13 @@ function AboutYouStep({ teacher, onDone }: { teacher: WizardTeacher; onDone: () 
       <Status state={state} />
       <p>
         <label>
-          Full name <input name="full_name" defaultValue={teacher.full_name ?? ""} autoComplete="name" required />
+          Full name{" "}
+          <input
+            name="full_name"
+            defaultValue={str(state?.fields?.full_name) ?? teacher.full_name ?? ""}
+            autoComplete="name"
+            required
+          />
         </label>
       </p>
       <p>
@@ -103,7 +112,7 @@ function AboutYouStep({ teacher, onDone }: { teacher: WizardTeacher; onDone: () 
           <input
             name="phone"
             type="tel"
-            defaultValue={teacher.phone ?? ""}
+            defaultValue={str(state?.fields?.phone) ?? teacher.phone ?? ""}
             placeholder="0801 234 5678"
             autoComplete="tel"
           />
@@ -140,7 +149,12 @@ function TeachingStep({
   onBack: () => void;
 }) {
   const [state, action, pending] = useStep(saveTeaching, onDone);
-  const customSubjects = teacher.subjects.filter((s) => !(SUBJECTS as readonly string[]).includes(s));
+  // After an error, show what was just submitted rather than what's saved.
+  const f = state?.fields;
+  const subjects = f ? arr(f.subjects) : teacher.subjects;
+  const otherSubjects = f
+    ? (str(f.other_subjects) ?? "")
+    : teacher.subjects.filter((s) => !(SUBJECTS as readonly string[]).includes(s)).join(", ");
 
   return (
     <form action={action}>
@@ -148,19 +162,19 @@ function TeachingStep({
       <Status state={state} />
       <fieldset>
         <legend>Subjects</legend>
-        <Checkboxes name="subjects" options={SUBJECTS} selected={teacher.subjects} />
+        <Checkboxes name="subjects" options={SUBJECTS} selected={subjects} />
         <label>
           Other subjects (comma separated){" "}
-          <input name="other_subjects" defaultValue={customSubjects.join(", ")} />
+          <input name="other_subjects" defaultValue={otherSubjects} />
         </label>
       </fieldset>
       <fieldset>
         <legend>Levels</legend>
-        <Checkboxes name="levels" options={LEVELS} selected={teacher.levels} />
+        <Checkboxes name="levels" options={LEVELS} selected={f ? arr(f.levels) : teacher.levels} />
       </fieldset>
       <fieldset>
         <legend>Curricula</legend>
-        <Checkboxes name="curricula" options={CURRICULA} selected={teacher.curricula} />
+        <Checkboxes name="curricula" options={CURRICULA} selected={f ? arr(f.curricula) : teacher.curricula} />
       </fieldset>
       <button type="button" onClick={onBack}>
         Back
@@ -192,7 +206,7 @@ function TimezoneStep({ teacher, onBack }: { teacher: WizardTeacher; onBack: () 
       <p>
         <label>
           Timezone{" "}
-          <select name="timezone" defaultValue={initial}>
+          <select name="timezone" defaultValue={str(state?.fields?.timezone) ?? initial}>
             {options.map((z) => (
               <option key={z} value={z}>
                 {z.replaceAll("_", " ")}

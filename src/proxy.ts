@@ -1,16 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { nextStepPath, STEP_COLUMNS } from "@/lib/auth/steps";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { redirectWithCookies, updateSession } from "@/lib/supabase/proxy";
 
 /** Pages that need a signed-in teacher. */
-const PROTECTED_PREFIXES = ["/onboarding", "/dashboard"];
-/** Pages a signed-in, onboarded teacher is sent away from. */
+const PROTECTED_PREFIXES = ["/accept-terms", "/onboarding", "/dashboard"];
+/** Pages a signed-in teacher who is fully set up is sent away from. */
 const GUEST_ONLY = ["/login", "/signup"];
-/**
- * Pages a signed-in teacher can still use before finishing onboarding.
- * /reset-password is here so a teacher who never onboarded can still recover their account.
- */
-const ONBOARDING_EXEMPT_PREFIXES = ["/onboarding", "/auth", "/reset-password"];
+/** Always reachable, whatever state the teacher is in. */
+const ALWAYS_ALLOWED = ["/auth", "/terms", "/privacy", "/reset-password"];
 
 function matches(pathname: string, prefixes: string[]) {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -25,38 +23,34 @@ export async function proxy(request: NextRequest) {
 
   const { supabase, userId, getResponse } = await updateSession(request);
   const { pathname } = request.nextUrl;
+  const to = (path: string) => redirectWithCookies(request, getResponse(), path);
 
   // Only redirect page navigations. Server Actions (POST) check auth themselves,
   // so logging out or saving a form is never interrupted by a redirect.
   if (request.method !== "GET" && request.method !== "HEAD") return getResponse();
 
   if (!userId) {
-    if (matches(pathname, PROTECTED_PREFIXES)) {
-      return redirectWithCookies(request, getResponse(), "/login");
-    }
-    return getResponse();
+    return matches(pathname, PROTECTED_PREFIXES) ? to("/login") : getResponse();
   }
 
-  if (pathname.startsWith("/auth/")) return getResponse();
+  // /reset-password stays open so a teacher at any stage can recover their account.
+  if (matches(pathname, ALWAYS_ALLOWED)) return getResponse();
 
   const { data: teacher } = await supabase
     .from("teachers")
-    .select("onboarding_completed")
+    .select(STEP_COLUMNS)
     .eq("id", userId)
     .maybeSingle();
-  const onboarded = teacher?.onboarding_completed ?? false;
 
-  if (!onboarded) {
-    if (!matches(pathname, ONBOARDING_EXEMPT_PREFIXES)) {
-      return redirectWithCookies(request, getResponse(), "/onboarding");
-    }
-    return getResponse();
+  // Terms first (e.g. a first Google sign-in from /login, or a newer Terms/Privacy version),
+  // then onboarding, then the app.
+  const step = nextStepPath(teacher);
+  if (step !== "/dashboard") {
+    return pathname === step ? getResponse() : to(step);
   }
-
-  if (matches(pathname, GUEST_ONLY) || matches(pathname, ["/onboarding"])) {
-    return redirectWithCookies(request, getResponse(), "/dashboard");
+  if (matches(pathname, GUEST_ONLY) || pathname === "/onboarding" || pathname === "/accept-terms") {
+    return to("/dashboard");
   }
-
   return getResponse();
 }
 

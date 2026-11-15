@@ -16,7 +16,7 @@ export default function DashboardPage() {
 }
 
 async function Welcome() {
-  const teacher = await getCurrentTeacher();
+  const teacher = await getCurrentTeacher("/dashboard");
   const name = teacher.full_name || teacher.email;
   return (
     <>

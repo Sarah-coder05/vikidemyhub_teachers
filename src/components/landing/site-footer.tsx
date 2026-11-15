@@ -30,10 +30,10 @@ export function SiteFooter() {
         <div className="flex flex-wrap justify-between gap-4 border-t border-navy-raised pt-6 text-sm">
           <p className="m-0">© 2026 Vikidemy Hub. All rights reserved.</p>
           <div className="flex gap-6">
-            <a href={hubUrl} className="text-on-dark underline hover:text-white">
+            <a href="/terms" className="text-on-dark underline hover:text-white">
               Terms of Service
             </a>
-            <a href={hubUrl} className="text-on-dark underline hover:text-white">
+            <a href="/privacy" className="text-on-dark underline hover:text-white">
               Privacy Policy
             </a>
           </div>
