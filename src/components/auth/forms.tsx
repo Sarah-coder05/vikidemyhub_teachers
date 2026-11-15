@@ -5,16 +5,65 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   type FormState,
+  acceptTerms,
   forgotPassword,
   logIn,
   resendConfirmation,
   resetPassword,
   signInWithGoogle,
   signUp,
+  signUpWithGoogle,
 } from "@/app/(auth)/actions";
+
+/**
+ * Required terms + optional marketing checkboxes. The server re-checks `accept_terms`.
+ * Controlled, so the ticks survive React resetting the form after an action returns an error.
+ */
+function ConsentCheckboxes({ onAcceptedChange }: { onAcceptedChange?: (accepted: boolean) => void }) {
+  const [accepted, setAccepted] = useState(false);
+  const [marketing, setMarketing] = useState(false);
+  return (
+    <>
+      <p>
+        <label>
+          <input
+            type="checkbox"
+            name="accept_terms"
+            required
+            checked={accepted}
+            onChange={(e) => {
+              setAccepted(e.target.checked);
+              onAcceptedChange?.(e.target.checked);
+            }}
+          />{" "}
+          I agree to the{" "}
+          <Link href="/terms" target="_blank">
+            Terms of Service
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" target="_blank">
+            Privacy Policy
+          </Link>
+          , including my data being stored on secure servers outside Nigeria
+        </label>
+      </p>
+      <p>
+        <label>
+          <input
+            type="checkbox"
+            name="marketing_opt_in"
+            checked={marketing}
+            onChange={(e) => setMarketing(e.target.checked)}
+          />{" "}
+          Send me teaching tips and product news
+        </label>
+      </p>
+    </>
+  );
+}
 
 function Status({ state }: { state: FormState }) {
   if (state?.error) return <p role="alert">{state.error}</p>;
@@ -30,19 +79,35 @@ export function GoogleButton() {
   );
 }
 
+/**
+ * Sign-up: the consent boxes sit in the same form as both buttons, so
+ * "Continue with Google" submits them too and can't proceed until the terms box is ticked.
+ */
 export function SignupForm() {
   const [state, action, pending] = useActionState(signUp, undefined);
+  const [googleState, googleAction, googlePending] = useActionState(signUpWithGoogle, undefined);
+  const [accepted, setAccepted] = useState(false);
   return (
     <form action={action}>
-      <Status state={state} />
+      <Status state={googleState ?? state} />
+      <ConsentCheckboxes onAcceptedChange={setAccepted} />
+      <p>
+        {/* formNoValidate: Google doesn't need the name/email/password fields; the server checks the terms box. */}
+        <button type="submit" formAction={googleAction} formNoValidate disabled={!accepted || googlePending}>
+          {googlePending ? "Opening Google…" : "Continue with Google"}
+        </button>
+        {!accepted && <small> Tick the box above to continue with Google.</small>}
+      </p>
+      <p>or sign up with email</p>
       <p>
         <label>
-          Full name <input name="full_name" autoComplete="name" required />
+          Full name <input name="full_name" autoComplete="name" defaultValue={state?.fields?.full_name} required />
         </label>
       </p>
       <p>
         <label>
-          Email <input name="email" type="email" autoComplete="email" required />
+          Email{" "}
+          <input name="email" type="email" autoComplete="email" defaultValue={state?.fields?.email} required />
         </label>
       </p>
       <p>
@@ -73,7 +138,8 @@ export function LoginForm() {
         <Status state={state} />
         <p>
           <label>
-            Email <input name="email" type="email" autoComplete="email" required />
+            Email{" "}
+            <input name="email" type="email" autoComplete="email" defaultValue={state?.fields?.email} required />
           </label>
         </p>
         <p>
@@ -116,6 +182,19 @@ export function CheckEmailNotice() {
       </p>
       {email && <ResendConfirmation email={email} />}
     </>
+  );
+}
+
+export function AcceptTermsForm() {
+  const [state, action, pending] = useActionState(acceptTerms, undefined);
+  return (
+    <form action={action}>
+      <Status state={state} />
+      <ConsentCheckboxes />
+      <button type="submit" disabled={pending}>
+        {pending ? "Saving…" : "Continue"}
+      </button>
+    </form>
   );
 }
 

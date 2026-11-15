@@ -15,6 +15,12 @@ export type Teacher = {
   timezone: string;
   plan: Plan;
   onboarding_completed: boolean;
+  terms_accepted_at: string | null;
+  terms_version: string | null;
+  privacy_version: string | null;
+  cross_border_consent_at: string | null;
+  marketing_opt_in: boolean;
+  marketing_opt_in_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -38,7 +44,12 @@ export type Database = {
       };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      accept_terms: {
+        Args: { p_terms_version: string; p_privacy_version: string; p_marketing_opt_in: boolean };
+        Returns: undefined;
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };
