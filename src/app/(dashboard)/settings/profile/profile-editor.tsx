@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { inputClass, labelClass } from "@/components/auth/ui";
 import { AddChip, ChipGroup, toggle } from "@/components/chips";
+import { SaveBar } from "@/components/dashboard/save-bar";
 import { SettingsTabs } from "@/components/dashboard/settings-tabs";
 import { countryNames } from "@/lib/countries";
 import {
@@ -88,6 +89,7 @@ export function ProfileEditor({ teacher, certifications, suggestedSlug, videoUpl
   const [, startRefresh] = useTransition();
   const [saved, setSaved] = useState(() => initialValues(teacher, suggestedSlug));
   const [values, setValues] = useState(saved);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const valuesRef = useRef(values);
   useEffect(() => {
     valuesRef.current = values;
@@ -100,6 +102,7 @@ export function ProfileEditor({ teacher, certifications, suggestedSlug, videoUpl
     const result = await saveProfile(prev, fd);
     if (result?.ok) {
       setSaved(valuesRef.current);
+      setSavedAt(Date.now());
       // Pull the saved link and public status back from the server.
       startRefresh(() => router.refresh());
     }
@@ -130,8 +133,6 @@ export function ProfileEditor({ teacher, certifications, suggestedSlug, videoUpl
     subjects: values.subjects,
   });
 
-  let barText = dirty ? "You have unsaved changes" : "All changes saved";
-  if (state?.error && dirty) barText = state.error;
 
   return (
     <main className="box-border flex flex-col gap-[22px] px-[clamp(20px,3vw,44px)] pt-7 pb-8">
@@ -255,33 +256,14 @@ export function ProfileEditor({ teacher, certifications, suggestedSlug, videoUpl
           </aside>
         </div>
 
-        <div
-          className={`sticky bottom-4 z-[5] flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink py-3 pr-3 pl-5 text-white shadow-[0_16px_40px_rgba(16,24,40,0.3)] max-sm:gap-2 max-sm:py-2.5 max-sm:pl-4 ${
-            // On phones, only show the bar when there's something to save or just saved.
-            !dirty && !state?.ok ? "max-sm:hidden" : ""
-          }`}
-        >
-          <span role="status" className={`text-[15px] ${state?.error && dirty ? "font-semibold text-[#FDA29B]" : ""}`}>
-            {barText}
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setValues(saved)}
-              disabled={!dirty || pending}
-              className="min-h-11 cursor-pointer rounded-[10px] border-0 bg-transparent px-4 text-[15px] font-semibold text-line disabled:cursor-default disabled:opacity-50"
-            >
-              Discard
-            </button>
-            <button
-              type="submit"
-              disabled={!dirty || pending}
-              className="min-h-11 cursor-pointer rounded-[10px] border-0 bg-sky px-[22px] text-[15px] font-semibold text-ink disabled:cursor-default disabled:opacity-60"
-            >
-              {pending ? "Saving…" : "Save changes"}
-            </button>
-          </div>
-        </div>
+        <SaveBar
+          dirty={dirty}
+          pending={pending}
+          savedAt={savedAt}
+          text={state?.error && dirty ? state.error : undefined}
+          error={Boolean(state?.error && dirty)}
+          onDiscard={() => setValues(saved)}
+        />
       </form>
     </main>
   );
