@@ -2,7 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { getUserId } from "@/lib/auth/dal";
-import { getBanks, payoutsConfigured, paystackMode, resolveAccount, saveSubaccount, type ResolveResult } from "@/lib/paystack";
+import {
+  getBanks,
+  payoutsConfigured,
+  paystackMode,
+  readBankCheck,
+  resolveAccount,
+  saveSubaccount,
+  signBankCheck,
+} from "@/lib/paystack";
 import { BUNDLE_SIZES, isValidDiscount, isValidPrice, PRICE_MAX_NGN, PRICE_MIN_NGN, naira } from "@/lib/pricing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { BundleSize, PayoutAccount } from "@/types/database";
@@ -14,18 +22,24 @@ async function requireTeacher() {
 }
 
 /** Live check while the teacher types: whose name is this account in? */
-export async function checkBankAccount(bankCode: string, accountNumber: string): Promise<ResolveResult> {
-  await requireTeacher();
+export async function checkBankAccount(
+  bankCode: string,
+  accountNumber: string,
+): Promise<{ accountName: string; proof: string } | { error: string }> {
+  const { userId } = await requireTeacher();
   if (!payoutsConfigured()) return { error: "Bank payouts are being set up. Please try again later." };
   if (typeof bankCode !== "string" || typeof accountNumber !== "string") return { error: "Please choose your bank." };
-  return resolveAccount(bankCode, accountNumber.replace(/\D/g, ""));
+  const number = accountNumber.replace(/\D/g, "");
+  const res = await resolveAccount(bankCode, number);
+  if ("error" in res) return res;
+  return { accountName: res.accountName, proof: signBankCheck(userId, bankCode, number, res.accountName) };
 }
 
 export type PaymentsInput = {
   priceNgn: number | null;
   bundles: { classes: BundleSize; discountPercent: number; enabled: boolean }[];
   /** Only sent when the teacher is adding or changing their bank account. */
-  bank?: { bankCode: string; accountNumber: string };
+  bank?: { bankCode: string; accountNumber: string; proof?: string };
 };
 
 export type PaymentsResult = { ok: true; payout: PayoutAccount | null } | { ok: false; error: string; field?: "bank" | "price" };
@@ -69,7 +83,9 @@ export async function savePayments(input: PaymentsInput): Promise<PaymentsResult
     }
     if (!bankName) return { ok: false, field: "bank", error: "Please choose your bank from the list." };
 
-    const resolved = await resolveAccount(bankCode, accountNumber);
+    // Reuse the signed result of the live check when it's for this exact account; ask the bank only if not.
+    const provenName = readBankCheck(input.bank.proof, userId, bankCode, accountNumber);
+    const resolved = provenName ? { accountName: provenName } : await resolveAccount(bankCode, accountNumber);
     if ("error" in resolved) return { ok: false, field: "bank", error: resolved.error };
 
     const admin = createAdminClient();

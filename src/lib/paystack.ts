@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { cacheLife, cacheTag } from "next/cache";
 import { VIKIDEMY_PERCENT } from "./pricing";
 
@@ -136,5 +137,46 @@ export async function saveSubaccount(input: {
       return { error: "Paystack couldn't use that bank account. Check the details and try again." };
     }
     return { error: "We couldn't reach Paystack. Please try again shortly." };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Proof of a bank check. The live check hands the browser a short-lived, signed note of
+// what the bank said, so Save can reuse it instead of asking the bank again (Paystack
+// rate-limits account checks). The signature means the browser can't invent a name.
+// ---------------------------------------------------------------------------
+
+const PROOF_TTL_MS = 30 * 60 * 1000;
+
+function proofKey() {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY || secretKey();
+  if (!secret) throw new Error("No signing secret");
+  return createHmac("sha256", secret).update("vikidemy-teachers:bank-check:v1").digest();
+}
+
+type Proof = { t: string; b: string; a: string; n: string; e: number };
+
+export function signBankCheck(teacherId: string, bankCode: string, accountNumber: string, accountName: string) {
+  const body = Buffer.from(
+    JSON.stringify({ t: teacherId, b: bankCode, a: accountNumber, n: accountName, e: Date.now() + PROOF_TTL_MS } satisfies Proof),
+  ).toString("base64url");
+  const sig = createHmac("sha256", proofKey()).update(body).digest("base64url");
+  return `${body}.${sig}`;
+}
+
+/** The account name from a valid proof for exactly this teacher, bank and number; otherwise null. */
+export function readBankCheck(token: unknown, teacherId: string, bankCode: string, accountNumber: string): string | null {
+  if (typeof token !== "string" || token.length > 2000) return null;
+  const [body, sig] = token.split(".");
+  if (!body || !sig) return null;
+  const expected = createHmac("sha256", proofKey()).update(body).digest();
+  const given = Buffer.from(sig, "base64url");
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  try {
+    const p = JSON.parse(Buffer.from(body, "base64url").toString()) as Proof;
+    if (p.t !== teacherId || p.b !== bankCode || p.a !== accountNumber || !(p.e > Date.now())) return null;
+    return typeof p.n === "string" && p.n ? p.n : null;
+  } catch {
+    return null;
   }
 }
