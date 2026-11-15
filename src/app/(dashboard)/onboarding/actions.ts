@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getUserId } from "@/lib/auth/dal";
 import { toE164 } from "@/lib/phone";
 import { getSupabaseEnv } from "@/lib/supabase/env";
-import { CURRICULA, LEVELS } from "@/lib/teacher-options";
+import { CURRICULA, LEVELS, PHONE_COUNTRIES } from "@/lib/teacher-options";
 
 export type StepState =
   | {
@@ -42,13 +42,15 @@ export async function saveAboutYou(_prev: StepState, formData: FormData): Promis
 
   const fullName = text(formData, "full_name");
   const rawPhone = text(formData, "phone");
-  const fields = { full_name: fullName, phone: rawPhone };
+  const country = text(formData, "phone_country");
+  const fields = { full_name: fullName, phone: rawPhone, phone_country: country };
   if (!fullName) return { error: "Please enter your name.", fields };
   if (fullName.length > 120) return { error: "That name is too long.", fields };
 
-  const phone = rawPhone ? toE164(rawPhone) : null;
+  const knownCountry = PHONE_COUNTRIES.some((c) => c.code === country);
+  const phone = rawPhone ? toE164(rawPhone, knownCountry ? country : undefined) : null;
   if (rawPhone && !phone) {
-    return { error: "Please enter a valid phone number, e.g. 0801 234 5678 or +44 7700 900123.", fields };
+    return { error: "Please check your phone number, e.g. 801 234 5678.", fields };
   }
 
   // Only accept photos from this teacher's own folder in our avatars bucket,

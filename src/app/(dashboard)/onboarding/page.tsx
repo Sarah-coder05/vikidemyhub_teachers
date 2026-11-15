@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import { getCurrentTeacher } from "@/lib/auth/dal";
 import { OnboardingWizard } from "./wizard";
 
+export const metadata = { title: "Welcome — Vikidemy Teachers" };
+
 export default function OnboardingPage() {
   return (
-    <Suspense fallback={<p>Loading…</p>}>
+    <Suspense fallback={<div className="min-h-screen bg-surface" aria-busy="true" />}>
       <Onboarding />
     </Suspense>
   );
@@ -16,6 +18,7 @@ async function Onboarding() {
     <OnboardingWizard
       teacher={{
         id: t.id,
+        email: t.email,
         full_name: t.full_name,
         photo_url: t.photo_url,
         phone: t.phone,
