@@ -3,10 +3,6 @@
 export const TERMS_VERSION = "2026-11-15";
 export const PRIVACY_VERSION = "2026-11-15";
 
-/** Holds sign-up consent choices across the Google OAuth round trip. */
-export const CONSENT_COOKIE = "vt_signup_consent";
-export const CONSENT_COOKIE_MAX_AGE = 60 * 10; // 10 minutes
-
 type ConsentFields = {
   terms_accepted_at: string | null;
   terms_version: string | null;
