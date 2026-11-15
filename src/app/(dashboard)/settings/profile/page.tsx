@@ -1,0 +1,45 @@
+import { Suspense } from "react";
+import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
+import { getCurrentTeacher } from "@/lib/auth/dal";
+import { getCloudinaryConfig } from "@/lib/cloudinary";
+import { slugify } from "@/lib/profile";
+import { createClient } from "@/lib/supabase/server";
+import { ProfileEditor } from "./profile-editor";
+
+export const metadata = { title: "Your profile — Vikidemy Teachers" };
+
+export default function ProfileSettingsPage() {
+  return (
+    <div className="min-h-screen w-full bg-surface text-ink">
+      <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+        <ProfileSettings />
+      </Suspense>
+    </div>
+  );
+}
+
+async function ProfileSettings() {
+  const teacher = await getCurrentTeacher("/dashboard");
+  const supabase = await createClient();
+  const { data: certifications } = await supabase
+    .from("teacher_certifications")
+    .select("*")
+    .eq("teacher_id", teacher.id)
+    .order("created_at");
+  const config = getCloudinaryConfig();
+
+  return (
+    <div className="flex min-h-screen">
+      <Sidebar current="/settings/profile" plan={teacher.plan} studentCount={0} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <MobileTopBar current="/settings/profile" />
+        <ProfileEditor
+          teacher={teacher}
+          certifications={certifications ?? []}
+          suggestedSlug={slugify(teacher.full_name ?? teacher.email.split("@")[0])}
+          videoUploadsEnabled={Boolean(config)}
+        />
+      </div>
+    </div>
+  );
+}

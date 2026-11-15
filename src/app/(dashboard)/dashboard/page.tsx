@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { BellIcon, CalendarPlusIcon, CheckIcon } from "@/components/dashboard/nav-icons";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
 import { getCurrentTeacher } from "@/lib/auth/dal";
 import { PLAN_STUDENT_LIMIT } from "@/lib/plans";
-import type { Teacher } from "@/types/database";
+import { createClient } from "@/lib/supabase/server";
+import type { ClassRequest, Teacher } from "@/types/database";
 
 export default function DashboardPage() {
   return (
@@ -21,6 +23,13 @@ async function Dashboard() {
   const studentCount = 0;
   const sessionsToday = 0;
   const logsToWrite = 0;
+  const supabase = await createClient();
+  const { data: requests } = await supabase
+    .from("class_requests")
+    .select("*")
+    .eq("teacher_id", teacher.id)
+    .order("created_at", { ascending: false })
+    .limit(5);
 
   return (
     <div className="flex min-h-screen">
@@ -29,7 +38,8 @@ async function Dashboard() {
         <MobileTopBar />
         <main className="flex flex-col gap-6 px-[clamp(20px,3vw,44px)] py-7">
           <Header teacher={teacher} />
-          <GettingStarted />
+          <GettingStarted profileDone={teacher.is_public} />
+          {requests && requests.length > 0 && <ClassRequests requests={requests} timezone={teacher.timezone} />}
           <Stats
             sessionsToday={sessionsToday}
             studentCount={studentCount}
@@ -94,9 +104,9 @@ function Header({ teacher }: { teacher: Teacher }) {
   );
 }
 
-type Step = { title: string; body: string; done?: boolean; action?: string; primary?: boolean };
+type Step = { title: string; body: string; done?: boolean; action?: string; href?: string; primary?: boolean };
 
-const STEPS: Step[] = [
+const BASE_STEPS: Step[] = [
   { title: "Create your account", body: "Your profile is set up.", done: true },
   {
     title: "Add your first student",
@@ -108,7 +118,19 @@ const STEPS: Step[] = [
   { title: "Test your camera and mic", body: "A 30-second check before your first live class.", action: "Test now" },
 ];
 
-function GettingStarted() {
+function GettingStarted({ profileDone }: { profileDone: boolean }) {
+  const STEPS: Step[] = [
+    ...BASE_STEPS,
+    {
+      title: "Complete your profile",
+      body: profileDone
+        ? "Your public profile is live."
+        : "Add a headline, bio, intro video and certificates so parents trust you.",
+      action: "Edit profile",
+      href: "/settings/profile",
+      done: profileDone,
+    },
+  ];
   const done = STEPS.filter((s) => s.done).length;
   return (
     <section className="vt-in flex flex-wrap gap-7 rounded-[28px_28px_28px_6px] bg-white p-[clamp(20px,3vw,32px)]">
@@ -117,7 +139,7 @@ function GettingStarted() {
           Let&apos;s get your first class booked
         </h2>
         <p className="m-0 text-[15px] leading-[1.6] text-muted">
-          Three quick steps and your first student can book a slot.
+          A few quick steps and your first student can book a slot.
         </p>
         <div className="flex items-center gap-3">
           <div aria-hidden="true" className="h-2 flex-1 rounded-full bg-line">
@@ -151,6 +173,15 @@ function GettingStarted() {
             </div>
             {s.done ? (
               <span className="text-sm font-semibold text-brand-dark">Done</span>
+            ) : s.href ? (
+              <Link
+                href={s.href}
+                className={`inline-flex min-h-11 items-center rounded-[10px] px-[18px] text-[15px] font-semibold whitespace-nowrap ${
+                  s.primary ? "bg-brand text-white hover:bg-brand-dark" : "border border-line-strong bg-white text-ink hover:border-ink"
+                }`}
+              >
+                {s.action}
+              </Link>
             ) : (
               // Students, availability and the camera check aren't built yet.
               <span
@@ -166,6 +197,50 @@ function GettingStarted() {
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+function ClassRequests({ requests, timezone }: { requests: ClassRequest[]; timezone: string }) {
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: timezone,
+  });
+  return (
+    <section className="flex flex-col gap-4 rounded-3xl bg-white p-[clamp(20px,3vw,32px)]">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="m-0 text-xl font-semibold">Class requests</h2>
+        <span className="text-sm text-muted">From your public profile</span>
+      </div>
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+        {requests.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-start gap-4 rounded-2xl border border-line p-4">
+            <div className="min-w-0 flex-[1_1_260px]">
+              <p className="m-0 text-base font-semibold">
+                {r.name}
+                {r.status === "new" && (
+                  <span className="ml-2 rounded-full bg-sky-tint px-2 py-0.5 align-middle text-xs font-semibold text-brand-dark">
+                    New
+                  </span>
+                )}
+              </p>
+              <p className="mt-0.5 mb-0 text-sm text-muted">
+                {[r.subject, r.level, fmt.format(new Date(r.created_at))].filter(Boolean).join(" · ")}
+              </p>
+              {r.message && <p className="mt-2 mb-0 text-[15px] leading-[1.55] whitespace-pre-line">{r.message}</p>}
+            </div>
+            <a
+              href={`mailto:${r.email}?subject=${encodeURIComponent("Your class request on Vikidemy Teachers")}`}
+              className="inline-flex min-h-11 items-center rounded-[10px] border border-line-strong bg-white px-[18px] text-[15px] font-semibold whitespace-nowrap text-ink hover:border-ink"
+            >
+              Reply by email
+            </a>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

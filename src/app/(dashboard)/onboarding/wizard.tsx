@@ -5,6 +5,7 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import { logOut } from "@/app/(auth)/actions";
 import { FormAlert, fieldClass, inputClass, labelClass } from "@/components/auth/ui";
 import { BrandLogo } from "@/components/brand-logo";
+import { ChipGroup, toggle } from "@/components/chips";
 import { splitE164 } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/client";
 import { CURRICULA, DEFAULT_TIMEZONE, LEVELS, PHONE_COUNTRIES, SUBJECTS } from "@/lib/teacher-options";
@@ -386,59 +387,6 @@ function AboutYouStep({
 // ---------------------------------------------------------------------------
 // Step 2: what you teach
 // ---------------------------------------------------------------------------
-
-function Chip({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onToggle}
-      className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-[18px] text-[15px] ${
-        on
-          ? "border-brand bg-brand font-semibold text-white"
-          : "border-line-strong bg-white font-medium text-ink hover:border-ink"
-      }`}
-    >
-      {on && <span aria-hidden="true">✓</span>}
-      {label}
-    </button>
-  );
-}
-
-function ChipGroup({
-  legend,
-  options,
-  selected,
-  onToggle,
-  name,
-  children,
-}: {
-  legend: string;
-  options: readonly string[];
-  selected: string[];
-  onToggle: (v: string) => void;
-  name: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-      <legend className="mb-3 p-0 text-base font-semibold">{legend}</legend>
-      <div className="flex flex-wrap gap-2.5">
-        {options.map((o) => (
-          <Chip key={o} label={o} on={selected.includes(o)} onToggle={() => onToggle(o)} />
-        ))}
-        {children}
-      </div>
-      {selected.map((v) => (
-        <input key={v} type="hidden" name={name} value={v} />
-      ))}
-    </fieldset>
-  );
-}
-
-function toggle(list: string[], v: string) {
-  return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
-}
 
 function TeachingStep({
   teacher,

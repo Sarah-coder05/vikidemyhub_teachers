@@ -4,11 +4,11 @@ import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { redirectWithCookies, updateSession } from "@/lib/supabase/proxy";
 
 /** Pages that need a signed-in teacher. */
-const PROTECTED_PREFIXES = ["/accept-terms", "/onboarding", "/dashboard"];
+const PROTECTED_PREFIXES = ["/accept-terms", "/onboarding", "/dashboard", "/settings"];
 /** Pages a signed-in teacher who is fully set up is sent away from. */
 const GUEST_ONLY = ["/login", "/signup"];
 /** Always reachable, whatever state the teacher is in. */
-const ALWAYS_ALLOWED = ["/auth", "/terms", "/privacy", "/reset-password"];
+const ALWAYS_ALLOWED = ["/auth", "/terms", "/privacy", "/reset-password", "/t"];
 
 function matches(pathname: string, prefixes: string[]) {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
