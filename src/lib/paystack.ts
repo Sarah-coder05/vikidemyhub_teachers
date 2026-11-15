@@ -95,7 +95,7 @@ export async function resolveAccount(bankCode: string, accountNumber: string): P
     const data = await paystack<{ account_name: string; account_number: string }>(
       `/bank/resolve?account_number=${accountNumber}&bank_code=${encodeURIComponent(bankCode)}`,
     );
-    const name = data.account_name?.trim();
+    const name = data.account_name?.replace(/\s+/g, " ").trim();
     if (!name) return { error: "We couldn't confirm that account. Check the number and bank." };
     return { accountName: name };
   } catch (e) {
