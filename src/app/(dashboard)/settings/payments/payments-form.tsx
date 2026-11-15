@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { inputClass, labelClass } from "@/components/auth/ui";
 import { BankIcon, CheckIcon, ShieldCheckIcon } from "@/components/dashboard/nav-icons";
+import { SaveBar } from "@/components/dashboard/save-bar";
 import { SettingsTabs } from "@/components/dashboard/settings-tabs";
 import {
   DISCOUNT_MAX,
@@ -94,6 +95,7 @@ export function PaymentsForm({
       : { status: "checking" };
 
   const [pending, startSave] = useTransition();
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const [result, setResult] = useState<{ ok: true; bankSaved?: boolean } | { ok: false; error: string; field?: string } | null>(
     null,
   );
@@ -183,6 +185,7 @@ export function PaymentsForm({
           setBankCode("");
           setAccountNumber("");
         }
+        setSavedAt(Date.now());
         setResult({ ok: true, bankSaved: Boolean(res.payout && check.status === "ok") });
       } else {
         setResult(res);
@@ -207,7 +210,7 @@ export function PaymentsForm({
 
   let barText = dirty ? "Changes apply to new purchases only" : "All changes saved";
   if (bankPending && !result) barText = check.status === "checking" ? "Checking your bank account…" : "Bank account not confirmed yet";
-  if (result?.ok && !dirty) barText = result.bankSaved ? "Saved. Your bank account is confirmed." : "Saved";
+  if (result?.ok && !dirty) barText = result.bankSaved ? "All changes saved. Your bank account is confirmed." : "All changes saved";
   if (result && !result.ok) barText = result.error;
 
   const accountNameWarning =
@@ -573,34 +576,16 @@ export function PaymentsForm({
           </div>
         </section>
 
-        {/* Save bar */}
-        <div
-          className={`sticky bottom-4 z-[5] flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink py-3 pr-3 pl-5 text-white shadow-[0_16px_40px_rgba(16,24,40,0.3)] max-sm:gap-2 max-sm:py-2.5 max-sm:pl-4 ${
-            !dirty && !result ? "max-sm:hidden" : ""
-          }`}
-        >
-          <span role="status" className={`text-[15px] ${result && !result.ok ? "font-semibold text-[#FDA29B]" : ""}`}>
-            {barText}
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={discard}
-              disabled={!dirty || pending}
-              className="min-h-11 cursor-pointer rounded-[10px] border-0 bg-transparent px-4 text-[15px] font-semibold text-line disabled:cursor-default disabled:opacity-50"
-            >
-              Discard
-            </button>
-            <button
-              type="button"
-              onClick={onSave}
-              disabled={!dirty || pending}
-              className="min-h-11 cursor-pointer rounded-[10px] border-0 bg-sky px-[22px] text-[15px] font-semibold text-ink disabled:cursor-default disabled:opacity-60"
-            >
-              {pending ? "Saving…" : "Save"}
-            </button>
-          </div>
-        </div>
+        <SaveBar
+          dirty={dirty}
+          pending={pending}
+          savedAt={savedAt}
+          text={barText}
+          error={Boolean(result && !result.ok)}
+          onDiscard={discard}
+          onSave={onSave}
+          saveLabel="Save"
+        />
       </div>
     </main>
   );
