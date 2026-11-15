@@ -38,7 +38,7 @@ type Props = {
 type Check =
   | { status: "idle" }
   | { status: "checking" }
-  | { status: "ok"; accountName: string }
+  | { status: "ok"; accountName: string; proof: string }
   | { status: "error"; error: string };
 
 const sectionClass = "box-border flex flex-col gap-5 rounded-3xl bg-white p-[clamp(20px,3vw,32px)]";
@@ -114,7 +114,9 @@ export function PaymentsForm({
       if (cancelled) return;
       setAnswer({
         key: checkKey,
-        check: "accountName" in res ? { status: "ok", accountName: res.accountName } : { status: "error", error: res.error },
+        check: "accountName" in res
+          ? { status: "ok", accountName: res.accountName, proof: res.proof }
+          : { status: "error", error: res.error },
       });
     }, 350);
     return () => {
@@ -159,7 +161,7 @@ export function PaymentsForm({
       const res = await savePayments({
         priceNgn: price === "" ? null : priceNum,
         bundles,
-        bank: bankReady ? { bankCode, accountNumber } : undefined,
+        bank: check.status === "ok" && editingBank ? { bankCode, accountNumber, proof: check.proof } : undefined,
       }).catch(() => ({ ok: false as const, error: "We couldn't save. Check your connection and try again." }));
       if (res.ok) {
         setSaved(snapshot);
