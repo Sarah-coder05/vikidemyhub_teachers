@@ -1,10 +1,9 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getNextStepPath } from "@/lib/auth/dal";
 import { getSiteUrl } from "@/lib/auth/site-url";
-import { CONSENT_COOKIE, CONSENT_COOKIE_MAX_AGE, PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
+import { PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
 import { createClient } from "@/lib/supabase/server";
 
 export type FormState =
@@ -110,26 +109,16 @@ async function startGoogle(errorPath: string) {
   redirect(data.url);
 }
 
-/** "Continue with Google" on the log-in page. New teachers will be asked to accept the terms afterwards. */
+/**
+ * "Continue with Google" on the log-in and sign-up pages. Teachers who haven't accepted
+ * the current Terms yet (every new Google account) are sent to /accept-terms afterwards.
+ */
 export async function signInWithGoogle() {
   await startGoogle("/login");
 }
 
-/** "Continue with Google" on the sign-up page: only proceeds once the terms box is ticked. */
-export async function signUpWithGoogle(_prev: FormState, formData: FormData): Promise<FormState> {
-  const consent = readConsent(formData);
-  if (!consent.accepted) return { error: CONSENT_REQUIRED };
-
-  // /auth/callback writes these to the teacher's row once Google signs them in.
-  (await cookies()).set(CONSENT_COOKIE, JSON.stringify({ marketing: consent.marketing }), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: CONSENT_COOKIE_MAX_AGE,
-  });
+export async function signUpWithGoogle() {
   await startGoogle("/signup");
-  return undefined;
 }
 
 /** /accept-terms: first Google sign-in from the log-in page, or a new Terms/Privacy version. */

@@ -27,6 +27,19 @@ import {
   secondaryButtonClass,
 } from "./ui";
 
+/** "Continue with Google" as its own small form. */
+function GoogleForm({ action }: { action: () => Promise<void> }) {
+  const [pending, setPending] = useState(false);
+  return (
+    <form action={action} onSubmit={() => setPending(true)}>
+      <button type="submit" disabled={pending} className={secondaryButtonClass}>
+        <GoogleIcon />
+        {pending ? "Opening Google…" : "Continue with Google"}
+      </button>
+    </form>
+  );
+}
+
 function Heading({ title, intro }: { title: string; intro?: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
@@ -82,36 +95,29 @@ function PasswordInput({
 // ---------------------------------------------------------------------------
 
 /**
- * Everything sits in one form so "Continue with Google" submits the consent
- * boxes too. Both buttons refuse (and nudge) until the terms box is ticked;
- * the server checks again.
+ * Google goes straight through; new Google accounts agree to the Terms on
+ * /accept-terms afterwards. Email sign-up needs the terms box ticked here
+ * (nudged in the browser, checked again on the server).
  */
 export function SignupForm() {
   const [state, action, pending] = useActionState(signUp, undefined);
-  const [googleState, googleAction, googlePending] = useActionState(signUpWithGoogle, undefined);
   const consent = useConsent();
   const guard = (e: React.MouseEvent) => {
     if (!consent.guard()) e.preventDefault();
   };
-  const error = (googleState ?? state)?.error;
 
   return (
     <>
       <Heading title="Create your free account" intro="Free plan includes 1 student. No card needed." />
+      <GoogleForm action={signUpWithGoogle} />
+      <OrDivider />
+      {!state && (
+        <Suspense>
+          <LinkError />
+        </Suspense>
+      )}
       <form action={action} className="flex flex-col gap-6">
-        <button
-          type="submit"
-          formAction={googleAction}
-          formNoValidate
-          onClick={guard}
-          disabled={googlePending}
-          className={secondaryButtonClass}
-        >
-          <GoogleIcon />
-          {googlePending ? "Opening Google…" : "Continue with Google"}
-        </button>
-        <OrDivider />
-        {error && <FormAlert error={error} />}
+        {state?.error && <FormAlert error={state.error} />}
         <div className="flex flex-col gap-[18px]">
           <div>
             <label htmlFor="su-name" className={labelClass}>
@@ -187,17 +193,11 @@ function LinkError() {
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(logIn, undefined);
-  const [googlePending, setGooglePending] = useState(false);
 
   return (
     <>
       <Heading title="Welcome back" intro="Log in to see today's classes." />
-      <form action={signInWithGoogle} onSubmit={() => setGooglePending(true)}>
-        <button type="submit" disabled={googlePending} className={secondaryButtonClass}>
-          <GoogleIcon />
-          {googlePending ? "Opening Google…" : "Continue with Google"}
-        </button>
-      </form>
+      <GoogleForm action={signInWithGoogle} />
       <OrDivider />
       {!state && (
         <Suspense>
