@@ -1,7 +1,16 @@
+import Link from "next/link";
+import { GoogleButton, SignupForm } from "@/components/auth/forms";
+
 export default function SignupPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center p-8">
-      <p>Sign up — placeholder</p>
+    <main>
+      <h1>Create your teacher account</h1>
+      <GoogleButton />
+      <p>or</p>
+      <SignupForm />
+      <p>
+        Already have an account? <Link href="/login">Log in</Link>
+      </p>
     </main>
   );
 }
