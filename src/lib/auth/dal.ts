@@ -32,10 +32,29 @@ export async function getUserId() {
   return { supabase, userId: data?.claims?.sub ?? null };
 }
 
-/** Where the signed-in teacher should go next. For redirects at the end of Server Actions. */
-export async function getNextStepPath(): Promise<StepPath | "/login"> {
+/** Where the signed-in person should go next (teachers: their next step; learners: /learn). */
+export async function getNextStepPath(): Promise<StepPath | "/learn" | "/login"> {
   const { supabase, userId } = await getUserId();
   if (!userId) return "/login";
   const { data } = await supabase.from("teachers").select(STEP_COLUMNS).eq("id", userId).maybeSingle();
-  return nextStepPath(data);
+  if (data) return nextStepPath(data);
+  const { data: learner } = await supabase.from("learners").select("id").eq("id", userId).maybeSingle();
+  if (learner) return "/learn";
+  return nextStepPath(null);
+}
+
+/**
+ * The signed-in learner's row. Sends teachers to their dashboard and everyone else to /login.
+ * Reads cookies, so call it inside a <Suspense> boundary.
+ */
+export async function getCurrentLearner() {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (!userId) redirect("/login");
+
+  const { data: learner } = await supabase.from("learners").select("*").eq("id", userId).maybeSingle();
+  if (learner) return learner;
+  const { data: teacher } = await supabase.from("teachers").select("id").eq("id", userId).maybeSingle();
+  redirect(teacher ? "/dashboard" : "/login");
 }

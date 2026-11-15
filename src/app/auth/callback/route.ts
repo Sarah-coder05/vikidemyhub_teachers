@@ -36,6 +36,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=${reason}`);
   }
 
-  // New Google accounts are sent on to /accept-terms by the proxy.
+  // Learners (the email template always says next=/onboarding) go back to the teacher they
+  // were joining, or to their own area. New Google teachers are sent to /accept-terms by the proxy.
+  const { data } = await supabase.auth.getClaims();
+  const meta = (data?.claims?.user_metadata ?? {}) as { account_type?: string; join_slug?: string };
+  if (meta.account_type === "learner" && next !== "/reset-password") {
+    const slug = typeof meta.join_slug === "string" && /^[a-z0-9-]{3,40}$/.test(meta.join_slug) ? meta.join_slug : null;
+    return NextResponse.redirect(`${origin}${slug ? `/t/${slug}/buy` : "/learn"}`);
+  }
   return NextResponse.redirect(`${origin}${next}`);
 }

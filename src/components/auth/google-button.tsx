@@ -61,13 +61,21 @@ async function sha256Hex(value: string) {
 export function GoogleSignInButton({
   context,
   fallbackAction,
+  onSignedIn,
 }: {
   context: "signin" | "signup";
+  /** Runs after a successful Google sign-in instead of going to the teacher dashboard. */
+  onSignedIn?: () => void | Promise<void>;
   /** Server action for the redirect flow, used if Google's script isn't available. */
   fallbackAction: () => Promise<void>;
 }) {
   const slot = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  // Latest handler without re-rendering Google's button whenever the parent re-renders.
+  const onSignedInRef = useRef(onSignedIn);
+  useEffect(() => {
+    onSignedInRef.current = onSignedIn;
+  }, [onSignedIn]);
   // Bumped after a failed attempt so the button re-renders with a fresh nonce.
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<"loading" | "ready" | "signing-in" | "fallback">(
@@ -103,6 +111,11 @@ export function GoogleSignInButton({
           setError("Google sign-in didn't work. Please try again.");
           setState("ready");
           setAttempt((a) => a + 1);
+          return;
+        }
+        if (onSignedInRef.current) {
+          await onSignedInRef.current();
+          setState("ready");
           return;
         }
         // The proxy (and the pages themselves) send new teachers to /accept-terms, then onboarding.

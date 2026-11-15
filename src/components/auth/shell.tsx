@@ -5,7 +5,7 @@ import { CalendarCheckIcon } from "@/components/icons";
 import { CheckMark } from "./ui";
 
 /** Two-column layout shared by sign-up, log-in, check-email, accept-terms and password screens. */
-export function AuthShell({ children }: { children: React.ReactNode }) {
+export function AuthShell({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
   return (
     <div className="flex min-h-screen w-full bg-white text-ink">
       <main className="box-border flex min-w-0 flex-[1_1_520px] flex-col justify-between gap-10 px-[clamp(24px,5vw,80px)] py-9">
@@ -23,7 +23,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           </Link>
         </footer>
       </main>
-      <PromoPanel />
+      {aside ?? <PromoPanel />}
     </div>
   );
 }

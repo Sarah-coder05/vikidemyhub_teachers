@@ -36,7 +36,7 @@ function Heading({ title, intro }: { title: string; intro?: React.ReactNode }) {
   );
 }
 
-function PasswordInput({
+export function PasswordInput({
   id,
   name,
   autoComplete,
@@ -178,6 +178,12 @@ function LinkError() {
   return message ? <FormAlert error={message} /> : null;
 }
 
+/** Carries ?next= through the log-in form (learners return to where they were). */
+function NextField() {
+  const next = useSearchParams().get("next");
+  return next ? <input type="hidden" name="next" value={next} /> : null;
+}
+
 export function LoginForm() {
   const [state, action, pending] = useActionState(logIn, undefined);
 
@@ -194,6 +200,9 @@ export function LoginForm() {
       {state?.error && <FormAlert error={state.error} />}
       {state?.unconfirmedEmail && <ResendButton email={state.unconfirmedEmail} cooldown={0} />}
       <form action={action} className="flex flex-col gap-[18px]">
+        <Suspense>
+          <NextField />
+        </Suspense>
         <div>
           <label htmlFor="li-email" className={labelClass}>
             Email

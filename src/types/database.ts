@@ -147,6 +147,65 @@ export type PayoutAccount = {
   updated_at: string;
 };
 
+export type Learner = {
+  id: string;
+  email: string;
+  full_name: string | null;
+  terms_accepted_at: string | null;
+  terms_version: string | null;
+  privacy_version: string | null;
+  cross_border_consent_at: string | null;
+  marketing_opt_in: boolean;
+  marketing_opt_in_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Student = {
+  id: string;
+  learner_id: string;
+  first_name: string;
+  level: string | null;
+  is_self: boolean;
+  created_at: string;
+};
+
+export type PaymentStatus = "pending" | "success" | "failed" | "abandoned";
+
+export type Payment = {
+  id: string;
+  reference: string;
+  learner_id: string | null;
+  student_id: string | null;
+  teacher_id: string | null;
+  student_name: string;
+  payer_name: string | null;
+  payer_email: string;
+  classes: BundleSize;
+  discount_percent: number;
+  amount_kobo: number;
+  paystack_fee_kobo: number;
+  vikidemy_fee_kobo: number;
+  teacher_share_kobo: number;
+  paystack_subaccount_code: string;
+  paystack_mode: "test" | "live";
+  status: PaymentStatus;
+  paystack_transaction_id: number | null;
+  channel: string | null;
+  paid_at: string | null;
+  last_checked_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ClassBalance = {
+  student_id: string;
+  teacher_id: string;
+  classes_purchased: number;
+  classes_used: number;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -175,6 +234,31 @@ export type Database = {
         Update: Partial<Omit<PayoutAccount, "teacher_id" | "created_at" | "updated_at">>;
         Relationships: [];
       };
+      learners: {
+        Row: Learner;
+        Insert: Pick<Learner, "id" | "email"> & Partial<Omit<Learner, "id" | "email" | "created_at" | "updated_at">>;
+        Update: Partial<Pick<Learner, "full_name" | "terms_accepted_at" | "terms_version" | "privacy_version" | "cross_border_consent_at" | "marketing_opt_in" | "marketing_opt_in_at">>;
+        Relationships: [];
+      };
+      students: {
+        Row: Student;
+        Insert: Pick<Student, "learner_id" | "first_name"> & Partial<Pick<Student, "level" | "is_self">>;
+        Update: Partial<Pick<Student, "first_name" | "level">>;
+        Relationships: [];
+      };
+      payments: {
+        Row: Payment;
+        Insert: Omit<Payment, "id" | "status" | "paystack_transaction_id" | "channel" | "paid_at" | "last_checked_at" | "created_at" | "updated_at"> &
+          Partial<Pick<Payment, "status">>;
+        Update: Partial<Pick<Payment, "status" | "last_checked_at">>;
+        Relationships: [];
+      };
+      class_balances: {
+        Row: ClassBalance;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       class_requests: {
         Row: ClassRequest;
         Insert: Pick<ClassRequest, "teacher_id" | "name" | "email"> &
@@ -185,6 +269,16 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      confirm_payment: {
+        Args: {
+          p_reference: string;
+          p_transaction_id: number;
+          p_channel: string | null;
+          p_paid_at: string | null;
+          p_paystack_fee_kobo: number | null;
+        };
+        Returns: boolean;
+      };
       accept_terms: {
         Args: { p_terms_version: string; p_privacy_version: string; p_marketing_opt_in: boolean };
         Returns: undefined;

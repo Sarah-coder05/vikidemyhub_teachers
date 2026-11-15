@@ -196,3 +196,64 @@ export function readBankCheck(token: unknown, teacherId: string, bankCode: strin
     return null;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Checkout. The learner pays on Paystack's page; the payment is split by Paystack:
+// Vikidemy gets `transaction_charge`, the teacher's subaccount gets the rest minus Paystack's fee
+// (bearer: subaccount), settled to the teacher's bank the next working day.
+// ---------------------------------------------------------------------------
+
+export async function initializeTransaction(input: {
+  email: string;
+  amountKobo: number;
+  reference: string;
+  subaccountCode: string;
+  vikidemyFeeKobo: number;
+  callbackUrl: string;
+  metadata: Record<string, string | number>;
+}): Promise<{ url: string } | { error: string }> {
+  try {
+    const data = await paystack<{ authorization_url: string; reference: string }>("/transaction/initialize", {
+      method: "POST",
+      body: {
+        email: input.email,
+        amount: input.amountKobo,
+        currency: "NGN",
+        reference: input.reference,
+        subaccount: input.subaccountCode,
+        transaction_charge: input.vikidemyFeeKobo,
+        bearer: "subaccount",
+        callback_url: input.callbackUrl,
+        metadata: { ...input.metadata, app: "vikidemy-teachers" },
+      },
+    });
+    if (!data.authorization_url?.startsWith("https://")) return { error: "Paystack didn't return a payment page." };
+    return { url: data.authorization_url };
+  } catch (e) {
+    console.warn("Paystack initialize failed", e instanceof PaystackError ? e.httpStatus : 0, e instanceof Error ? e.message : e);
+    return { error: "We couldn't open the payment page. Please try again in a moment." };
+  }
+}
+
+export type VerifiedTransaction = {
+  status: string;
+  reference: string;
+  amount: number;
+  currency: string;
+  id: number;
+  channel: string | null;
+  paid_at: string | null;
+  fees: number | null;
+  subaccount: { subaccount_code?: string } | null;
+};
+
+/** Paystack's own record of a payment (never trust the browser's redirect alone). Null if unknown. */
+export async function verifyTransaction(reference: string): Promise<VerifiedTransaction | null> {
+  try {
+    return await paystack<VerifiedTransaction>(`/transaction/verify/${encodeURIComponent(reference)}`);
+  } catch (e) {
+    const status = e instanceof PaystackError ? e.httpStatus : 0;
+    if (status !== 400 && status !== 404) console.warn("Paystack verify failed", status, e instanceof Error ? e.message : e);
+    return null;
+  }
+}
