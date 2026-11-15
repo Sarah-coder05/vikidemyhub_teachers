@@ -6,6 +6,7 @@ import { PLAN_LABEL, PLAN_STUDENT_LIMIT } from "@/lib/plans";
 import type { Plan } from "@/types/database";
 import {
   ClassroomIcon,
+  EarningsIcon,
   HomeIcon,
   LogOutIcon,
   ScheduleIcon,
@@ -14,7 +15,7 @@ import {
   StudentsIcon,
 } from "./nav-icons";
 
-type NavItem = { label: string; href?: string; Icon: ComponentType<SVGProps<SVGSVGElement> & { size?: number }> };
+type NavItem = { label: string; href?: string; section?: string; Icon: ComponentType<SVGProps<SVGSVGElement> & { size?: number }> };
 
 // Items without an href are sections that haven't been built yet.
 const NAV: NavItem[] = [
@@ -23,7 +24,8 @@ const NAV: NavItem[] = [
   { label: "Schedule", Icon: ScheduleIcon },
   { label: "Sessions", Icon: SessionsIcon },
   { label: "Classroom", Icon: ClassroomIcon },
-  { label: "Settings", href: "/settings/profile", Icon: SettingsIcon },
+  { label: "Settings", href: "/settings/profile", section: "/settings", Icon: SettingsIcon },
+  { label: "Earnings", Icon: EarningsIcon },
 ];
 
 export function Sidebar({ current, plan, studentCount }: { current: string; plan: Plan; studentCount: number }) {
@@ -43,8 +45,8 @@ export function Sidebar({ current, plan, studentCount }: { current: string; plan
       </div>
 
       <div className="flex flex-col gap-1">
-        {NAV.map(({ label, href, Icon }) => {
-          const active = href === current || (href !== "/dashboard" && current.startsWith(href ?? "\0"));
+        {NAV.map(({ label, href, section, Icon }) => {
+          const active = href === current || current.startsWith(section ?? "\0");
           const cls = `flex min-h-11 items-center gap-3 rounded-[10px] px-3.5 text-[15px] ${
             active ? "bg-sky-tint font-semibold text-brand-dark" : "font-medium text-muted"
           }`;
@@ -96,6 +98,7 @@ export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
   const links = [
     { label: "Home", href: "/dashboard", Icon: HomeIcon },
     { label: "Profile", href: "/settings/profile", Icon: SettingsIcon },
+    { label: "Payments", href: "/settings/payments", Icon: EarningsIcon },
   ];
   return (
     <div className="hidden flex-col gap-2 border-b border-line bg-white px-5 py-3 max-[960px]:flex max-sm:px-4">
@@ -116,7 +119,7 @@ export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
       </div>
       <nav aria-label="Main" className="flex gap-1">
         {links.map(({ label, href, Icon }) => {
-          const active = current === href || (href !== "/dashboard" && current.startsWith(href));
+          const active = current === href;
           return (
             <Link
               key={href}
