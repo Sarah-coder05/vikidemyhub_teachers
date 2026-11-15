@@ -5,6 +5,8 @@ import { redirectWithCookies, updateSession } from "@/lib/supabase/proxy";
 
 /** Pages that need a signed-in teacher. */
 const PROTECTED_PREFIXES = ["/accept-terms", "/onboarding", "/dashboard", "/settings"];
+/** The learner area (parents and adult learners). */
+const LEARNER_PREFIXES = ["/learn"];
 /** Pages a signed-in teacher who is fully set up is sent away from. */
 const GUEST_ONLY = ["/login", "/signup"];
 /** Always reachable, whatever state the teacher is in. */
@@ -30,7 +32,7 @@ export async function proxy(request: NextRequest) {
   if (request.method !== "GET" && request.method !== "HEAD") return getResponse();
 
   if (!userId) {
-    return matches(pathname, PROTECTED_PREFIXES) ? to("/login") : getResponse();
+    return matches(pathname, PROTECTED_PREFIXES) || matches(pathname, LEARNER_PREFIXES) ? to("/login") : getResponse();
   }
 
   // /reset-password stays open so a teacher at any stage can recover their account.
@@ -42,13 +44,27 @@ export async function proxy(request: NextRequest) {
     .eq("id", userId)
     .maybeSingle();
 
+  if (!teacher) {
+    // Learners have their own area and never see the teacher pages.
+    const { data: learner } = await supabase.from("learners").select("id").eq("id", userId).maybeSingle();
+    if (learner) {
+      if (matches(pathname, LEARNER_PREFIXES)) return getResponse();
+      return matches(pathname, PROTECTED_PREFIXES) || matches(pathname, GUEST_ONLY) ? to("/learn") : getResponse();
+    }
+  }
+
   // Terms first (e.g. a first Google sign-in from /login, or a newer Terms/Privacy version),
   // then onboarding, then the app.
   const step = nextStepPath(teacher);
   if (step !== "/dashboard") {
     return pathname === step ? getResponse() : to(step);
   }
-  if (matches(pathname, GUEST_ONLY) || pathname === "/onboarding" || pathname === "/accept-terms") {
+  if (
+    matches(pathname, GUEST_ONLY) ||
+    matches(pathname, LEARNER_PREFIXES) ||
+    pathname === "/onboarding" ||
+    pathname === "/accept-terms"
+  ) {
     return to("/dashboard");
   }
   return getResponse();

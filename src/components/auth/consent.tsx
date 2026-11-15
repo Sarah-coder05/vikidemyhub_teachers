@@ -31,7 +31,13 @@ export type Consent = ReturnType<typeof useConsent>;
 
 const checkboxClass = "mt-px size-5 flex-none cursor-pointer accent-brand";
 
-export function ConsentBox({ consent }: { consent: Consent }) {
+export function ConsentBox({
+  consent,
+  marketingLabel = "Send me teaching tips and product news (optional)",
+}: {
+  consent: Consent;
+  marketingLabel?: string;
+}) {
   const { accepted, setAccepted, marketing, setMarketing, nudge, shaking } = consent;
   return (
     <div
@@ -68,7 +74,7 @@ export function ConsentBox({ consent }: { consent: Consent }) {
           onChange={(e) => setMarketing(e.target.checked)}
           className={checkboxClass}
         />
-        <span>Send me teaching tips and product news (optional)</span>
+        <span>{marketingLabel}</span>
       </label>
       {nudge && (
         <p role="alert" className="m-0 text-sm font-semibold text-[#B54708]">

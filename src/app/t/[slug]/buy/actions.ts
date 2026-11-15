@@ -1,0 +1,80 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { getSiteUrl } from "@/lib/auth/site-url";
+import { loadTeacherOffer } from "@/lib/offers";
+import { newPaymentReference } from "@/lib/payments";
+import { initializeTransaction, paystackMode } from "@/lib/paystack";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+
+/** "Pay": records the payment as pending, then sends the learner to Paystack's secure page. */
+export async function startCheckout(slug: string, studentId: string, classes: number): Promise<{ error: string }> {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (!userId) redirect(`/t/${slug}/join`);
+
+  // RLS: a learner only sees their own account and students.
+  const [{ data: learner }, { data: student }] = await Promise.all([
+    supabase.from("learners").select("id, email, full_name").eq("id", userId).maybeSingle(),
+    supabase.from("students").select("id, first_name").eq("id", String(studentId)).maybeSingle(),
+  ]);
+  if (!learner) return { error: "Please log in with your learner account to buy classes." };
+  if (!student) return { error: "Please choose who the classes are for." };
+
+  const offer = await loadTeacherOffer(slug);
+  if (!offer) return { error: "This teacher isn't taking new bookings right now." };
+  const quote = offer.bundles.find((b) => b.classes === classes);
+  if (!quote) return { error: "That bundle isn't available any more. Please choose another." };
+
+  const mode = paystackMode();
+  const admin = createAdminClient();
+  const { data: payout } = await admin
+    .from("teacher_payout_accounts")
+    .select("paystack_subaccount_code, paystack_mode")
+    .eq("teacher_id", offer.teacherId)
+    .maybeSingle();
+  if (!mode || !payout || payout.paystack_mode !== mode) return { error: "This teacher isn't taking new bookings right now." };
+
+  const reference = newPaymentReference();
+  const { error } = await admin.from("payments").insert({
+    reference,
+    learner_id: learner.id,
+    student_id: student.id,
+    teacher_id: offer.teacherId,
+    student_name: student.first_name,
+    payer_name: learner.full_name,
+    payer_email: learner.email,
+    classes: quote.classes,
+    discount_percent: quote.discountPercent,
+    amount_kobo: quote.totalNgn * 100,
+    paystack_fee_kobo: quote.paystackFeeKobo,
+    vikidemy_fee_kobo: quote.vikidemyFeeKobo,
+    teacher_share_kobo: quote.teacherReceivesKobo,
+    paystack_subaccount_code: payout.paystack_subaccount_code,
+    paystack_mode: mode,
+  });
+  if (error) {
+    console.error("Creating payment failed", error.message);
+    return { error: "We couldn't start the payment. Please try again." };
+  }
+
+  const siteUrl = await getSiteUrl();
+  const checkout = await initializeTransaction({
+    email: learner.email,
+    amountKobo: quote.totalNgn * 100,
+    reference,
+    subaccountCode: payout.paystack_subaccount_code,
+    vikidemyFeeKobo: quote.vikidemyFeeKobo,
+    // Paystack adds ?reference=... when it sends the learner back.
+    callbackUrl: `${siteUrl}/learn/paid`,
+    metadata: { student: student.first_name, teacher: offer.fullName, classes: quote.classes },
+  });
+  if ("error" in checkout) {
+    // Nothing was charged and the learner never saw a payment page: don't keep it as a "payment".
+    await admin.from("payments").delete().eq("reference", reference).eq("status", "pending");
+    return { error: checkout.error };
+  }
+  redirect(checkout.url);
+}

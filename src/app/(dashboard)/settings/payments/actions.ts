@@ -1,5 +1,6 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { getUserId } from "@/lib/auth/dal";
 import {
@@ -12,6 +13,7 @@ import {
   signBankCheck,
 } from "@/lib/paystack";
 import { BUNDLE_SIZES, isValidDiscount, isValidPrice, PRICE_MAX_NGN, PRICE_MIN_NGN, naira } from "@/lib/pricing";
+import { profileTag } from "@/lib/profile";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { BundleSize, PayoutAccount } from "@/types/database";
 
@@ -136,6 +138,10 @@ export async function savePayments(input: PaymentsInput): Promise<PaymentsResult
     .from("teacher_bundles")
     .upsert(rows as NonNullable<(typeof rows)[number]>[], { onConflict: "teacher_id,classes" });
   if (bundleError) return { ok: false, error: "We couldn't save your bundles. Please try again." };
+
+  // Show the new prices on the teacher's public page straight away.
+  const { data: me } = await supabase.from("teachers").select("public_slug").eq("id", userId).single();
+  if (me?.public_slug) updateTag(profileTag(me.public_slug));
 
   return { ok: true, payout };
 }

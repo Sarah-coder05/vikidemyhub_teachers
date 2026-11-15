@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getNextStepPath } from "@/lib/auth/dal";
-import { getSiteUrl } from "@/lib/auth/site-url";
+import { getSiteUrl, safeNextPath } from "@/lib/auth/site-url";
 import { PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
 import { createClient } from "@/lib/supabase/server";
 
@@ -95,7 +95,9 @@ export async function logIn(_prev: FormState, formData: FormData): Promise<FormS
     return { error: error.message, fields };
   }
   // Straight to the right step: Server Action redirects bypass the proxy.
-  redirect(await getNextStepPath());
+  // Learners can be sent back to where they were (e.g. choosing a bundle).
+  const dest = await getNextStepPath();
+  redirect(dest === "/learn" ? safeNextPath(field(formData, "next"), "/learn") : dest);
 }
 
 async function startGoogle(errorPath: string) {
