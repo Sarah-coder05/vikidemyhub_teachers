@@ -1,26 +1,142 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  /* Text */
+  --color-ink: #101828;
+  --color-muted: #4a5565;
+  --color-on-dark: #c9d1dc;
+
+  /* Brand */
+  --color-brand: #11809f;
+  --color-brand-dark: #0c6e8c;
+  --color-sky: #1ea8d1;
+  --color-sky-light: #2eb6dc;
+  --color-sky-tint: #e8f6fb;
+
+  /* Surfaces */
+  --color-navy: #1a2236;
+  --color-navy-raised: #2a3550;
+  --color-night: #0b1220;
+  --color-surface: #f3f4f6;
+  --color-warn-tint: #fff4e5;
+
+  /* Lines */
+  --color-line: #e5e7eb;
+  --color-line-strong: #d1d5dc;
+  --color-line-dashed: #9aa4b2;
+
+  /* Status */
+  --color-live: #f04438;
+  --color-danger: #d92d20;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: var(--color-ink);
+}
+
+/* Sticky header offset for in-page anchors */
+section[id] {
+  scroll-margin-top: 72px;
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes vtFadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes vtFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes vtPulse {
+  0% { box-shadow: 0 0 0 0 rgba(30, 168, 209, 0.55); }
+  70% { box-shadow: 0 0 0 12px rgba(30, 168, 209, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(30, 168, 209, 0); }
+}
+@keyframes vtBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes vtMarquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes vtToast {
+  0%, 6% { opacity: 0; transform: translateY(14px); }
+  12%, 44% { opacity: 1; transform: none; }
+  52%, 100% { opacity: 0; transform: translateY(-8px); }
+}
+@keyframes vtBar { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+@keyframes vtChatA { 0%, 2% { opacity: 0; transform: translateY(10px) scale(0.96); } 4%, 90% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes vtChatB { 0%, 12% { opacity: 0; transform: translateY(10px) scale(0.96); } 14%, 90% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes vtChatC { 0%, 21.5% { opacity: 0; transform: translateY(10px) scale(0.96); } 23.5%, 90% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes vtChatD { 0%, 57.5% { opacity: 0; transform: translateY(10px) scale(0.96); } 59.5%, 90% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes vtProgress { from { width: 0; } to { width: 100%; } }
+@keyframes vtSpeak { 0%, 100% { box-shadow: 0 0 0 2px #1ea8d1; } 50% { box-shadow: 0 0 0 6px rgba(30, 168, 209, 0.55); } }
+@keyframes vtDraw {
+  0%, 37% { stroke-dashoffset: 800; opacity: 1; }
+  50%, 88% { stroke-dashoffset: 0; opacity: 1; }
+  94%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes vtSlot {
+  0%, 28% { background: #ffffff; color: #101828; border-color: #e5e7eb; }
+  34%, 62% { background: #11809f; color: #ffffff; border-color: #11809f; }
+  68%, 100% { background: #ffffff; color: #101828; border-color: #e5e7eb; }
+}
+@keyframes vtLine { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes vtWords {
+  0%, 20% { transform: translateY(0); }
+  25%, 45% { transform: translateY(-1.15em); }
+  50%, 70% { transform: translateY(-2.3em); }
+  75%, 95% { transform: translateY(-3.45em); }
+  100% { transform: translateY(-4.6em); }
+}
+@keyframes vtSweep { 0% { transform: scaleX(0); } 30%, 70% { transform: scaleX(1); } 85%, 100% { transform: scaleX(0); } }
+@keyframes vtBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+
+.vt-words { animation: vtWords 10s cubic-bezier(0.7, 0, 0.2, 1) infinite; }
+.vt-sweep { animation: vtSweep 2.5s cubic-bezier(0.7, 0, 0.2, 1) infinite; transform-origin: left; }
+.vt-in { animation: vtFadeUp 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.vt-d1 { animation-delay: 0.1s; }
+.vt-d2 { animation-delay: 0.2s; }
+.vt-d3 { animation-delay: 0.3s; }
+.vt-d4 { animation-delay: 0.45s; }
+.vt-float { animation: vtFloat 6s ease-in-out infinite; }
+.vt-pulse { animation: vtPulse 2s ease-out infinite; }
+.vt-blink { animation: vtBlink 1.4s ease-in-out infinite; }
+.vt-marquee { animation: vtMarquee 40s linear infinite; }
+.vt-toast { animation: vtToast 9s ease-in-out infinite; }
+.vt-bar { transform-origin: bottom; animation: vtBar 1s ease-in-out infinite; }
+.vt-chat-a { animation: vtChatA 24s linear infinite both; }
+.vt-chat-b { animation: vtChatB 24s linear infinite both; }
+.vt-chat-c { animation: vtChatC 24s linear infinite both; }
+.vt-chat-d { animation: vtChatD 24s linear infinite both; }
+.vt-progress { animation: vtProgress 24s linear infinite; }
+.vt-speak { animation: vtSpeak 1.6s ease-in-out infinite; }
+.vt-draw { stroke-dasharray: 800; animation: vtDraw 24s linear infinite; }
+.vt-slot { animation: vtSlot 7.5s ease-in-out infinite; }
+.vt-line { transform-origin: top; animation: vtLine 1.6s ease-out both; }
+.vt-bob { animation: vtBob 5s ease-in-out infinite; }
+
+@supports (animation-timeline: view()) {
+  .vt-reveal {
+    animation: vtFadeUp linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 28%;
+  }
+}
+
+/* The classroom demo only animates while "playing" */
+.vt-paused,
+.vt-paused * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
 }
