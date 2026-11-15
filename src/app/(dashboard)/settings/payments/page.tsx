@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
 import { getCurrentTeacher } from "@/lib/auth/dal";
-import { getBanks, payoutsConfigured, paystackMode, type Bank } from "@/lib/paystack";
+import { getPayoutBanks, payoutsConfigured, paystackMode, type Bank } from "@/lib/paystack";
 import { BUNDLE_SIZES, DEFAULT_DISCOUNT } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 import { PaymentsForm, type BundleValue } from "./payments-form";
@@ -40,7 +40,7 @@ async function PaymentsSettings() {
   let banksFailed = false;
   if (configured) {
     try {
-      banks = await getBanks();
+      banks = await getPayoutBanks();
     } catch (e) {
       banksFailed = true;
       console.warn("Loading Paystack banks failed", e instanceof Error ? e.message : e);

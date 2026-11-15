@@ -85,6 +85,7 @@ export function PaymentsForm({
   const [accountNumber, setAccountNumber] = useState("");
   // The last bank answer, tagged with the bank + number it was for.
   const [answer, setAnswer] = useState<{ key: string; check: Check } | null>(null);
+  const [retry, setRetry] = useState(0);
   const checkKey = editingBank && bankCode && accountNumber.length === 10 ? `${bankCode}:${accountNumber}` : null;
   const check: Check = !checkKey
     ? { status: "idle" }
@@ -93,13 +94,17 @@ export function PaymentsForm({
       : { status: "checking" };
 
   const [pending, startSave] = useTransition();
-  const [result, setResult] = useState<{ ok: true } | { ok: false; error: string; field?: string } | null>(null);
+  const [result, setResult] = useState<{ ok: true; bankSaved?: boolean } | { ok: false; error: string; field?: string } | null>(
+    null,
+  );
 
   const priceNum = /^\d+$/.test(price) ? Number(price) : NaN;
   const priceOk = isValidPrice(priceNum);
   const bankReady = editingBank && check.status === "ok";
   const pricesDirty = price !== saved.price || JSON.stringify(bundles) !== JSON.stringify(saved.bundles);
-  const dirty = pricesDirty || bankReady;
+  // Bank details typed in but not (yet) confirmed by the bank: never save around them silently.
+  const bankPending = editingBank && Boolean(bankCode || accountNumber) && check.status !== "ok";
+  const dirty = pricesDirty || bankReady || bankPending;
   const priceError = price !== "" && !priceOk;
 
   // Ask the bank whose account this is once the number is complete.
@@ -123,7 +128,7 @@ export function PaymentsForm({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [checkKey]);
+  }, [checkKey, retry]);
 
   // Warn before leaving with unsaved changes.
   useEffect(() => {
@@ -152,8 +157,15 @@ export function PaymentsForm({
       setResult({ ok: false, field: "price", error: `Please set a price between ${naira(PRICE_MIN_NGN)} and ${naira(PRICE_MAX_NGN)}.` });
       return;
     }
-    if (editingBank && accountNumber && check.status !== "ok" && !pricesDirty) {
-      setResult({ ok: false, field: "bank", error: "Please finish confirming your bank account." });
+    if (bankPending) {
+      setResult({
+        ok: false,
+        field: "bank",
+        error:
+          check.status === "checking"
+            ? "Still checking your bank account. Save again in a moment."
+            : "Your bank account isn't confirmed yet. Choose your bank and enter all 10 digits, then wait for the ✓.",
+      });
       return;
     }
     const snapshot = { price, bundles };
@@ -171,7 +183,7 @@ export function PaymentsForm({
           setBankCode("");
           setAccountNumber("");
         }
-        setResult({ ok: true });
+        setResult({ ok: true, bankSaved: Boolean(res.payout && check.status === "ok") });
       } else {
         setResult(res);
       }
@@ -194,7 +206,8 @@ export function PaymentsForm({
   const selectedQuote = quotes.get(selected) ?? null;
 
   let barText = dirty ? "Changes apply to new purchases only" : "All changes saved";
-  if (result?.ok && !dirty) barText = "Saved";
+  if (bankPending && !result) barText = check.status === "checking" ? "Checking your bank account…" : "Bank account not confirmed yet";
+  if (result?.ok && !dirty) barText = result.bankSaved ? "Saved. Your bank account is confirmed." : "Saved";
   if (result && !result.ok) barText = result.error;
 
   const accountNameWarning =
@@ -362,7 +375,19 @@ export function PaymentsForm({
                   </p>
                 )}
                 {check.status === "error" && (
-                  <p className="m-0 rounded-xl bg-[#FEF3F2] px-4 py-3 text-[15px] text-[#B42318]">{check.error}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FEF3F2] px-4 py-3 text-[15px] text-[#B42318]">
+                    <span>{check.error}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAnswer(null);
+                        setRetry((n) => n + 1);
+                      }}
+                      className="cursor-pointer border-0 bg-transparent p-0 text-[15px] font-semibold text-[#B42318] underline underline-offset-2"
+                    >
+                      Check again
+                    </button>
+                  </div>
                 )}
                 {accountNameWarning && <p className="mt-2 mb-0 rounded-xl bg-warn-tint px-4 py-3 text-sm">{accountNameWarning}</p>}
               </div>

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { getUserId } from "@/lib/auth/dal";
 import {
-  getBanks,
+  getPayoutBanks,
   payoutsConfigured,
   paystackMode,
   readBankCheck,
@@ -77,7 +77,7 @@ export async function savePayments(input: PaymentsInput): Promise<PaymentsResult
 
     let bankName: string | undefined;
     try {
-      bankName = (await getBanks()).find((b) => b.code === bankCode)?.name;
+      bankName = (await getPayoutBanks()).find((b) => b.code === bankCode)?.name;
     } catch {
       return { ok: false, field: "bank", error: "We couldn't load the list of banks. Please try again shortly." };
     }
