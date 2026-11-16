@@ -238,6 +238,20 @@ export type Booking = {
   updated_at: string;
 };
 
+export type TestCallStat = {
+  id: number;
+  room: string;
+  user_id: string;
+  network: string | null;
+  quality: "normal" | "saver" | "audio";
+  rtt_ms: number | null;
+  loss_pct: number | null;
+  kbps_in: number | null;
+  kbps_out: number | null;
+  mb_total: number | null;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -301,6 +315,12 @@ export type Database = {
       bookings: {
         Row: Booking;
         Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      test_call_stats: {
+        Row: TestCallStat;
+        Insert: Omit<TestCallStat, "id" | "created_at">;
         Update: never;
         Relationships: [];
       };
