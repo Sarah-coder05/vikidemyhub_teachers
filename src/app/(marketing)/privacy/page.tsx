@@ -34,7 +34,7 @@ export default function PrivacyPage() {
     >
       <H2>1. Who we are and the law we follow</H2>
       <P>
-        {entityLine()}, Nigeria, runs Vikidemy Teachers at teachers.vikidemyhub.com. We follow the Nigeria Data Protection Act 2023 (NDPA) and the NDPA
+        Vikidemy Teachers at teachers.vikidemyhub.com is run by {entityLine()}, in Nigeria. We follow the Nigeria Data Protection Act 2023 (NDPA) and the NDPA
         General Application and Implementation Directive (GAID), in force since 19 September 2025.
       </P>
       <P>Our two roles:</P>
@@ -208,7 +208,7 @@ export default function PrivacyPage() {
           shows the current version.
         </li>
         <li>
-          <strong>Contact.</strong> {entityLine()}. Privacy questions: {mail}.
+          <strong>Contact.</strong> {entityLine()}, Vikidemy Teachers. Privacy questions: {mail}.
         </li>
       </UL>
     </LegalDoc>
