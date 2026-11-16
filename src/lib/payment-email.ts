@@ -9,19 +9,21 @@ const SITE = process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? process.e
 
 /**
  * "You've been paid" email to the teacher, sent once when a payment is first confirmed.
+ * Pass the confirmed payment as it is now (status "success", paid_at set).
  * Best effort: a failed email never affects the payment. Skipped until RESEND_API_KEY is set.
  */
-export async function emailTeacherAboutPayment(reference: string) {
+export async function emailTeacherAboutPayment(p: Payment) {
   if (!process.env.RESEND_API_KEY) {
     console.warn("Payment email skipped: RESEND_API_KEY is not set");
     return false;
   }
-  const admin = createAdminClient();
-  const { data: p } = await admin.from("payments").select("*").eq("reference", reference).maybeSingle();
-  if (!p || p.status !== "success" || !p.teacher_id || !p.paid_at) {
-    console.warn("Payment email skipped: payment not ready", { found: Boolean(p), status: p?.status, teacher: Boolean(p?.teacher_id), paidAt: Boolean(p?.paid_at) });
+  // The caller passes the just-confirmed payment. (Re-reading it here could return the copy
+  // fetched earlier in the same request, still marked "pending".)
+  if (p.status !== "success" || !p.teacher_id || !p.paid_at) {
+    console.warn("Payment email skipped: payment not ready", { status: p.status, teacher: Boolean(p.teacher_id), paidAt: Boolean(p.paid_at) });
     return false;
   }
+  const admin = createAdminClient();
 
   const [{ data: teacher }, { data: payout }] = await Promise.all([
     admin.from("teachers").select("email, full_name").eq("id", p.teacher_id).maybeSingle(),
