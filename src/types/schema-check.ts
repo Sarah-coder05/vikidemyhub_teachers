@@ -1,0 +1,54 @@
+// Compile-time check that the hand-written types in ./database.ts match the real database.
+// The column lists below come from Supabase's generated types (generate_typescript_types, 17 Nov 2026,
+// after the classes → credits rename). If a column is added, removed or renamed in one place but not
+// the other, `npx tsc` fails here. Update both when the schema changes.
+
+import type { Database } from "./database";
+
+type Tables = Database["public"]["Tables"];
+type Cols<T extends keyof Tables> = keyof Tables[T]["Row"];
+
+/** True only when A and B are exactly the same set of keys. */
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+type Expect<T extends true> = T;
+
+type Generated = {
+  bookings:
+    | "cancel_message" | "cancelled_at" | "cancelled_by" | "created_at" | "credit_returned" | "day_before_sent_at" | "ends_at" | "id"
+    | "learner_id" | "reminder_sent_at" | "rescheduled_at" | "starts_at" | "status" | "student_id" | "teacher_id" | "updated_at";
+  class_requests: "consent_at" | "created_at" | "email" | "id" | "level" | "message" | "name" | "status" | "subject" | "teacher_id";
+  credit_balances: "credits_purchased" | "credits_used" | "low_warned_at_purchased" | "student_id" | "teacher_id" | "updated_at";
+  credit_ledger: "booking_ids" | "change" | "created_at" | "id" | "other_student_id" | "payment_id" | "reason" | "student_id" | "teacher_id";
+  learners:
+    | "created_at" | "cross_border_consent_at" | "email" | "email_day_before" | "email_hour_before" | "email_running_low" | "email_summaries"
+    | "full_name" | "id" | "marketing_opt_in" | "marketing_opt_in_at" | "phone" | "privacy_version" | "save_data_default" | "terms_accepted_at"
+    | "terms_version" | "timezone" | "updated_at";
+  payments:
+    | "amount_kobo" | "card_last4" | "card_type" | "channel" | "created_at" | "credits" | "discount_percent" | "id" | "last_checked_at"
+    | "learner_id" | "paid_at" | "payer_email" | "payer_name" | "paystack_fee_kobo" | "paystack_mode" | "paystack_subaccount_code"
+    | "paystack_transaction_id" | "reference" | "refund_terms_accepted_at" | "status" | "student_id" | "student_name" | "subjects"
+    | "teacher_id" | "teacher_share_kobo" | "updated_at" | "vikidemy_fee_kobo";
+  students: "age" | "created_at" | "first_name" | "guardian_consent_at" | "id" | "is_self" | "last_name" | "learner_id" | "level" | "subject";
+  teacher_availability: "book_ahead_weeks" | "break_minutes" | "created_at" | "days_off" | "min_notice_hours" | "teacher_id" | "updated_at" | "weekly";
+  teacher_bundles: "credits" | "discount_percent" | "enabled" | "teacher_id" | "updated_at";
+  test_call_stats: "created_at" | "id" | "kbps_in" | "kbps_out" | "loss_pct" | "mb_total" | "network" | "quality" | "room" | "rtt_ms" | "user_id";
+};
+
+type GeneratedFunctions =
+  | "accept_terms" | "book_classes" | "cancel_booking" | "check_reminders_secret" | "confirm_payment"
+  | "is_valid_legal_version" | "move_credits" | "reschedule_booking";
+
+export type SchemaChecks = [
+  Expect<Same<Cols<"bookings">, Generated["bookings"]>>,
+  Expect<Same<Cols<"class_requests">, Generated["class_requests"]>>,
+  Expect<Same<Cols<"credit_balances">, Generated["credit_balances"]>>,
+  Expect<Same<Cols<"credit_ledger">, Generated["credit_ledger"]>>,
+  Expect<Same<Cols<"learners">, Generated["learners"]>>,
+  Expect<Same<Cols<"payments">, Generated["payments"]>>,
+  Expect<Same<Cols<"students">, Generated["students"]>>,
+  Expect<Same<Cols<"teacher_availability">, Generated["teacher_availability"]>>,
+  Expect<Same<Cols<"teacher_bundles">, Generated["teacher_bundles"]>>,
+  Expect<Same<Cols<"test_call_stats">, Generated["test_call_stats"]>>,
+  // Every database function we call is typed (is_valid_legal_version is only used inside SQL).
+  Expect<Same<Exclude<GeneratedFunctions, "is_valid_legal_version">, Exclude<keyof Database["public"]["Functions"], never>>>,
+];
