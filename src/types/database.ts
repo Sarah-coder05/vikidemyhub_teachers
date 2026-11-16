@@ -197,6 +197,7 @@ export type Payment = {
   channel: string | null;
   paid_at: string | null;
   last_checked_at: string | null;
+  refund_terms_accepted_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -286,8 +287,8 @@ export type Database = {
       };
       payments: {
         Row: Payment;
-        Insert: Omit<Payment, "id" | "status" | "subjects" | "paystack_transaction_id" | "channel" | "paid_at" | "last_checked_at" | "created_at" | "updated_at"> &
-          Partial<Pick<Payment, "status" | "subjects">>;
+        Insert: Omit<Payment, "id" | "status" | "subjects" | "refund_terms_accepted_at" | "paystack_transaction_id" | "channel" | "paid_at" | "last_checked_at" | "created_at" | "updated_at"> &
+          Partial<Pick<Payment, "status" | "subjects" | "refund_terms_accepted_at">>;
         Update: Partial<Pick<Payment, "status" | "last_checked_at">>;
         Relationships: [];
       };
@@ -334,6 +335,10 @@ export type Database = {
       reschedule_booking: {
         Args: { p_booking_id: string; p_starts_at: string };
         Returns: Booking;
+      };
+      move_classes: {
+        Args: { p_learner_id: string; p_from_student: string; p_to_student: string; p_teacher_id: string; p_count: number };
+        Returns: undefined;
       };
       accept_terms: {
         Args: { p_terms_version: string; p_privacy_version: string; p_marketing_opt_in: boolean };

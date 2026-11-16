@@ -33,6 +33,7 @@ export function BundlePicker({
   const [showAll, setShowAll] = useState(false);
   const [subjectError, setSubjectError] = useState(false);
   const [error, setError] = useState("");
+  const [ack, setAck] = useState(false);
   const [pending, start] = useTransition();
 
   const bundle = bundles.find((b) => b.classes === selected) ?? bundles[0];
@@ -59,8 +60,12 @@ export function BundlePicker({
       document.getElementById("subjects")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    if (!ack) {
+      setError("Please tick the box to confirm you understand payments are non-refundable.");
+      return;
+    }
     start(async () => {
-      const res = await startCheckout(slug, student.id, bundle.classes, subjects).catch(() => ({
+      const res = await startCheckout(slug, student.id, bundle.classes, subjects, ack).catch(() => ({
         error: "We couldn't start the payment. Check your connection and try again.",
       }));
       // On success the server redirects to Paystack, so we only get here on an error.
@@ -209,8 +214,12 @@ export function BundlePicker({
             i
           </span>
           <span>
-            Your classes don&apos;t expire. Cancel 24 hours or more before a class and it goes back into your bundle. From 1 to 24
-            hours before, you can reschedule. Missed classes count as used.
+            Your classes never expire, and you can move unused classes to another child on your account. Cancel 24 hours or more
+            before a class and it goes back into your bundle. From 1 to 24 hours before, you can reschedule. Missed classes count as
+            used.{" "}
+            <Link href="/terms" target="_blank" className="font-semibold text-brand-dark underline underline-offset-2">
+              Read the class rules
+            </Link>
           </span>
         </p>
       </div>
@@ -252,6 +261,34 @@ export function BundlePicker({
           <span className="font-semibold">Total</span>
           <span className="text-[clamp(26px,3.4vw,32px)] font-bold tabular-nums">{naira(bundle.totalNgn)}</span>
         </div>
+        <p className="m-0 flex gap-2.5 rounded-xl bg-[#FFFAEB] px-3.5 py-3 text-sm leading-[1.5]">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B54708" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-px flex-none">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v4" />
+            <path d="M12 16h.01" />
+          </svg>
+          <span>
+            <strong>All payments are final.</strong> There are no cash refunds, but your classes never expire.
+          </span>
+        </p>
+        <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-[1.5]">
+          <input
+            type="checkbox"
+            checked={ack}
+            onChange={(e) => {
+              setAck(e.target.checked);
+              setError("");
+            }}
+            className="mt-0.5 size-5 flex-none accent-brand"
+          />
+          <span>
+            I understand this payment is non-refundable and agree to the{" "}
+            <Link href="/terms" target="_blank" className="font-semibold text-brand-dark underline underline-offset-2">
+              class rules
+            </Link>
+            .
+          </span>
+        </label>
         {error && <FormAlert error={error} />}
         <button
           type="button"

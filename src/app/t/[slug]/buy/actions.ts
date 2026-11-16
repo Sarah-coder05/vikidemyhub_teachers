@@ -15,7 +15,9 @@ export async function startCheckout(
   studentId: string,
   classes: number,
   subjectsInput: string[],
+  acceptedRefundTerms: boolean,
 ): Promise<{ error: string }> {
+  if (acceptedRefundTerms !== true) return { error: "Please tick the box to confirm you understand payments are non-refundable." };
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
@@ -71,6 +73,7 @@ export async function startCheckout(
     teacher_share_kobo: quote.teacherReceivesKobo,
     paystack_subaccount_code: payout.paystack_subaccount_code,
     paystack_mode: mode,
+    refund_terms_accepted_at: new Date().toISOString(),
   });
   if (error) {
     console.error("Creating payment failed", error.message);
