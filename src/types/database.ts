@@ -234,6 +234,7 @@ export type Booking = {
   cancelled_at: string | null;
   class_returned: boolean;
   rescheduled_at: string | null;
+  reminder_sent_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -315,7 +316,8 @@ export type Database = {
       bookings: {
         Row: Booking;
         Insert: never;
-        Update: never;
+        /** Server only (service role); learners and teachers can't write bookings directly. */
+        Update: Partial<Pick<Booking, "reminder_sent_at">>;
         Relationships: [];
       };
       test_call_stats: {
@@ -359,6 +361,10 @@ export type Database = {
       move_classes: {
         Args: { p_learner_id: string; p_from_student: string; p_to_student: string; p_teacher_id: string; p_count: number };
         Returns: undefined;
+      };
+      check_reminders_secret: {
+        Args: { p_token: string };
+        Returns: boolean;
       };
       accept_terms: {
         Args: { p_terms_version: string; p_privacy_version: string; p_marketing_opt_in: boolean };

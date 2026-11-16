@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ComponentType, SVGProps } from "react";
 import { logOut } from "@/app/(auth)/actions";
 import { BrandLogo } from "@/components/brand-logo";
-import { PLAN_LABEL, PLAN_STUDENT_LIMIT } from "@/lib/plans";
 import type { Plan } from "@/types/database";
 import {
   ClassroomIcon,
@@ -28,10 +27,8 @@ const NAV: NavItem[] = [
   { label: "Earnings", href: "/earnings", section: "/earnings", Icon: EarningsIcon },
 ];
 
-export function Sidebar({ current, plan, studentCount }: { current: string; plan: Plan; studentCount: number }) {
-  const limit = PLAN_STUDENT_LIMIT[plan];
-  // Keep a sliver of bar visible at zero, as in the design.
-  const percent = limit ? Math.max(4, Math.min(100, (studentCount / limit) * 100)) : 4;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- plan/studentCount kept so existing callers don't change
+export function Sidebar({ current, plan, studentCount }: { current: string; plan?: Plan; studentCount?: number }) {
 
   return (
     <nav
@@ -65,20 +62,6 @@ export function Sidebar({ current, plan, studentCount }: { current: string; plan
       </div>
 
       <div className="mt-auto flex flex-col gap-3">
-        <div className="flex flex-col gap-3 rounded-[18px] bg-navy p-[18px] text-white">
-          <p className="m-0 text-[13px] font-semibold tracking-[0.06em] text-sky-light uppercase">{PLAN_LABEL[plan]}</p>
-          <p className="m-0 text-[15px]">
-            {limit ? `${studentCount} of ${limit} ${limit === 1 ? "student" : "students"}` : `${studentCount} students`}
-          </p>
-          <div aria-hidden="true" className="h-1.5 rounded-full bg-navy-raised">
-            <div className="h-full rounded-full bg-sky" style={{ width: `${percent}%` }} />
-          </div>
-          {plan !== "pro" && (
-            <Link href="/#pricing" className="text-sm font-semibold text-white underline hover:text-sky-light">
-              Upgrade for more students
-            </Link>
-          )}
-        </div>
         <form action={logOut}>
           <button
             type="submit"

@@ -217,7 +217,7 @@ export function BundlePicker({
             Your classes never expire, and you can move unused classes to another child on your account. Cancel 24 hours or more
             before a class and it goes back into your bundle. From 1 to 24 hours before, you can reschedule. Missed classes count as
             used.{" "}
-            <Link href="/terms" target="_blank" className="font-semibold text-brand-dark underline underline-offset-2">
+            <Link href="/terms#class-rules" target="_blank" className="font-semibold text-brand-dark underline underline-offset-2">
               Read the class rules
             </Link>
           </span>
@@ -283,7 +283,7 @@ export function BundlePicker({
           />
           <span>
             I understand this payment is non-refundable and agree to the{" "}
-            <Link href="/terms" target="_blank" className="font-semibold text-brand-dark underline underline-offset-2">
+            <Link href="/terms#class-rules" target="_blank" className="font-semibold text-brand-dark underline underline-offset-2">
               class rules
             </Link>
             .

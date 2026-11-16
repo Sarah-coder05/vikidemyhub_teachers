@@ -7,15 +7,15 @@ const faqs = [
   },
   {
     q: "Can I bring students I already teach?",
-    a: "Yes. Vikidemy Teachers is for your own private students. You add them and manage them yourself.",
+    a: "Yes. Send them your profile link. They sign up, buy classes from you and book your free slots.",
   },
   {
     q: "How is this different from Vikidemy Hub?",
     a: "On Vikidemy Hub, we match students with our educators. Here, you run your own tutoring with your own students, using the same tools.",
   },
   {
-    q: "Can I change plans later?",
-    a: "Yes. Start on Free and upgrade when you add more students. Pay monthly or yearly.",
+    q: "How and when do I get paid?",
+    a: "Learners pay through Paystack when they buy a bundle. Your share, after Vikidemy's 5% and Paystack's card fee, goes straight to your bank account the next working day. You see a breakdown of every payment.",
   },
 ];
 

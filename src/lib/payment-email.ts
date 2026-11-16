@@ -170,7 +170,7 @@ export function buildLearnerPaymentEmail(p: {
     <tr><td colspan="2" style="border-top:1px solid #e5e7eb;padding-top:4px"></td></tr>
     ${row("Total paid", total, true)}
   </table>
-  <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#4a5565;background:#f9fafb;border-radius:12px;padding:14px 16px">Your classes never expire. Cancel 24 hours or more before a class and it goes back into your bundle. Payments are final and non-refundable. <a href="${SITE}/terms" style="color:#11809f">Class rules</a></p>
+  <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#4a5565;background:#f9fafb;border-radius:12px;padding:14px 16px">Your classes never expire. Cancel 24 hours or more before a class and it goes back into your bundle. Payments are final and non-refundable. <a href="${SITE}/terms#class-rules" style="color:#11809f">Class rules</a></p>
 </td></tr></table>
 <p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#4a5565;text-align:center">Vikidemy Teachers · payments processed securely by Paystack<br>Questions about your classes? Reply to reach ${teacherFirst}.</p>
 </td></tr></table></body></html>`;

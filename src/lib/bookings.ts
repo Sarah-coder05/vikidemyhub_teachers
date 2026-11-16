@@ -1,7 +1,7 @@
 import "server-only";
 import { availabilityFromRow, todayIn, type AvailabilityValue } from "./availability";
 import { escapeHtml, sendEmail } from "./email";
-import { addDays, classTime, computeSlots, type Slot } from "./slots";
+import { addDays, classTime, clock, computeSlots, type Slot } from "./slots";
 import { createAdminClient } from "./supabase/admin";
 import type { Booking } from "@/types/database";
 
@@ -213,6 +213,63 @@ export async function emailClassMoved(people: People, from: string, to: string, 
       ),
     });
   }
+}
+
+/** "Your class starts in about an hour" to the learner and the teacher. */
+export async function emailClassReminder(people: People, startsAt: string, subjects: string[]) {
+  const { teacher, learner, studentName } = people;
+  const student = escapeHtml(studentName);
+  const teacherName = escapeHtml(teacher.full_name ?? "your teacher");
+  const learnerZone = learner.timezone || teacher.timezone;
+  const subject = subjects.length ? `${escapeHtml(subjectLine(subjects))} with ` : "Class with ";
+  await Promise.all([
+    sendEmail({
+      to: learner.email,
+      subject: `Reminder: ${studentName}'s class starts at ${clock(startsAt, learnerZone)}`,
+      html: layout(
+        `${p(`Hi ${first(learner.full_name)},`, "font-size:15px;margin-bottom:6px")}${h1(`${student}'s class starts in about an hour`)}${p(
+          `${subject}${teacherName}, <strong>${escapeHtml(classTime(startsAt, learnerZone, { weekday: "long" }))}</strong>. ${zoneNote(learnerZone)}`,
+        )}${p("Find a quiet spot with good internet, and have a notebook ready. It's too late to reschedule now, but you can still join a few minutes late.", "font-size:14px")}${button(`${SITE}/learn`, "See my classes")}`,
+        LEARNER_FOOTER,
+      ),
+    }),
+    sendEmail({
+      to: teacher.email,
+      subject: `Reminder: class with ${studentName} at ${clock(startsAt, teacher.timezone)}`,
+      html: layout(
+        `${p(`Hi ${first(teacher.full_name)},`, "font-size:15px;margin-bottom:6px")}${h1(`Class with ${student} in about an hour`)}${p(
+          `${subjects.length ? `${escapeHtml(subjectLine(subjects))}, ` : ""}<strong>${escapeHtml(classTime(startsAt, teacher.timezone, { weekday: "long" }))}</strong>. ${zoneNote(teacher.timezone)}`,
+        )}${button(`${SITE}/schedule`, "Open my calendar")}`,
+        TEACHER_FOOTER,
+      ),
+    }),
+  ]);
+}
+
+/**
+ * Sends reminders for classes starting within the next 70 minutes that haven't had one.
+ * Each booking is claimed first (reminder_sent_at set), so two runs never email twice.
+ */
+export async function sendDueReminders(now = new Date()) {
+  const admin = createAdminClient();
+  const { data: due, error } = await admin
+    .from("bookings")
+    .update({ reminder_sent_at: now.toISOString() })
+    .eq("status", "booked")
+    .is("reminder_sent_at", null)
+    .gt("starts_at", now.toISOString())
+    .lte("starts_at", new Date(now.getTime() + 70 * 60_000).toISOString())
+    .select("*");
+  if (error) throw new Error(error.message);
+  let sent = 0;
+  for (const b of due ?? []) {
+    const people = await bookingPeople(b);
+    if (!people) continue;
+    await emailClassReminder(people, b.starts_at, await subjectsFor(b.student_id, b.teacher_id))
+      .then(() => sent++)
+      .catch((e) => console.warn("Reminder email failed", b.id, e instanceof Error ? e.message : e));
+  }
+  return { due: due?.length ?? 0, sent };
 }
 
 /** Friendly message for errors from the booking functions. */

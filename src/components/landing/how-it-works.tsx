@@ -2,8 +2,8 @@ import Image from "next/image";
 import { CheckIcon } from "@/components/icons";
 
 const steps = [
-  { title: "Create your account", body: "Sign up in under a minute. No approval needed, so you can start right away." },
-  { title: "Add your students", body: "Enter their details and send each one an invite to set up their login." },
+  { title: "Create your account", body: "Sign up free, then add your bank account and your price per class. No approval needed." },
+  { title: "Share your link", body: "Send your profile link to learners. They sign up, pick a bundle and pay." },
   { title: "Set your availability", body: "Choose the hours you teach. Students pick a slot that works for them." },
   { title: "Teach live", body: "When it's time, you both click Join and class starts in the browser." },
 ];

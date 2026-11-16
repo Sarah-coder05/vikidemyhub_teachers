@@ -95,7 +95,7 @@ export function SignupForm() {
 
   return (
     <>
-      <Heading title="Create your free account" intro="Free plan includes 1 student. No card needed." />
+      <Heading title="Create your free account" intro="Free to join, no monthly fees. We only earn when you do." />
       <GoogleSignInButton context="signup" fallbackAction={signUpWithGoogle} />
       <OrDivider />
       {!state && (
