@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { FormAlert, inputClass, labelClass } from "@/components/auth/ui";
 import { SaveBar } from "@/components/dashboard/save-bar";
@@ -194,10 +195,19 @@ export function AvailabilityForm({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="m-0 text-sm text-muted">
-            <span>Schedule</span> / Availability
+            <Link href="/schedule" className="text-muted underline underline-offset-2 hover:text-ink">
+              Schedule
+            </Link>{" "}
+            / Availability
           </p>
           <h1 className="m-0 text-[30px] font-medium tracking-[-0.02em]">When can learners book you?</h1>
         </div>
+        <Link
+          href="/schedule"
+          className="inline-flex min-h-11 items-center rounded-[10px] border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink hover:border-ink"
+        >
+          View my calendar
+        </Link>
       </header>
 
       <div className="flex flex-wrap items-start gap-5">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getCurrentLearner } from "@/lib/auth/dal";
 import { settlePayment } from "@/lib/payments";
@@ -32,6 +33,11 @@ async function Paid({ searchParams }: { searchParams: PageProps<"/learn/paid">["
 
   let status = payment?.status ?? null;
   if (payment) status = (await settlePayment(payment.reference).catch(() => null)) ?? payment.status;
+
+  // Paid: straight on to picking class times.
+  if (payment && status === "success" && payment.student_id && payment.teacher_id) {
+    redirect(`/learn/book/${payment.student_id}/${payment.teacher_id}?paid=${encodeURIComponent(payment.reference)}`);
+  }
 
   const { data: teacher } = payment?.teacher_id
     ? await createAdminClient().from("teachers").select("full_name, public_slug").eq("id", payment.teacher_id).maybeSingle()

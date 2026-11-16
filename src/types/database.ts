@@ -157,6 +157,8 @@ export type Learner = {
   cross_border_consent_at: string | null;
   marketing_opt_in: boolean;
   marketing_opt_in_at: string | null;
+  /** The learner's device time zone, saved when they book (for emails). */
+  timezone: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -219,6 +221,22 @@ export type TeacherAvailability = {
   updated_at: string;
 };
 
+export type Booking = {
+  id: string;
+  teacher_id: string;
+  student_id: string;
+  learner_id: string;
+  starts_at: string;
+  ends_at: string;
+  status: "booked" | "cancelled";
+  cancelled_by: "learner" | "teacher" | null;
+  cancelled_at: string | null;
+  class_returned: boolean;
+  rescheduled_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -257,7 +275,7 @@ export type Database = {
       learners: {
         Row: Learner;
         Insert: Pick<Learner, "id" | "email"> & Partial<Omit<Learner, "id" | "email" | "created_at" | "updated_at">>;
-        Update: Partial<Pick<Learner, "full_name" | "terms_accepted_at" | "terms_version" | "privacy_version" | "cross_border_consent_at" | "marketing_opt_in" | "marketing_opt_in_at">>;
+        Update: Partial<Pick<Learner, "full_name" | "terms_accepted_at" | "terms_version" | "privacy_version" | "cross_border_consent_at" | "marketing_opt_in" | "marketing_opt_in_at" | "timezone">>;
         Relationships: [];
       };
       students: {
@@ -275,6 +293,12 @@ export type Database = {
       };
       class_balances: {
         Row: ClassBalance;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      bookings: {
+        Row: Booking;
         Insert: never;
         Update: never;
         Relationships: [];
@@ -298,6 +322,18 @@ export type Database = {
           p_paystack_fee_kobo: number | null;
         };
         Returns: boolean;
+      };
+      book_classes: {
+        Args: { p_learner_id: string; p_student_id: string; p_teacher_id: string; p_starts: string[] };
+        Returns: Booking[];
+      };
+      cancel_booking: {
+        Args: { p_booking_id: string; p_by: "learner" | "teacher"; p_return: boolean };
+        Returns: Booking;
+      };
+      reschedule_booking: {
+        Args: { p_booking_id: string; p_starts_at: string };
+        Returns: Booking;
       };
       accept_terms: {
         Args: { p_terms_version: string; p_privacy_version: string; p_marketing_opt_in: boolean };
