@@ -9,7 +9,7 @@ import type { PaymentStatus } from "@/types/database";
  * Payment confirmation without a webhook (the Paystack account's one webhook belongs to Vikidemy Hub).
  * We ask Paystack directly whether a payment went through:
  *  - when the learner comes back from Paystack's page,
- *  - when the learner opens their dashboard (catches anyone who closed the page early),
+ *  - when the learner opens their dashboard, or the teacher opens Earnings or their dashboard,
  *  - once a day from a scheduled job, for anything still pending.
  * Classes are only added when Paystack says "success", the amount and currency match, and the
  * money went to the right teacher's subaccount. Confirming twice is harmless.
@@ -76,6 +76,20 @@ export async function settleLearnerPayments(learnerId: string) {
     .from("payments")
     .select("reference")
     .eq("learner_id", learnerId)
+    .in("status", ["pending", "abandoned"])
+    .gte("created_at", since)
+    .limit(10);
+  await Promise.all((data ?? []).map((p) => settlePayment(p.reference)));
+}
+
+/** Re-checks a teacher's recent unfinished payments (e.g. the parent paid but never came back). */
+export async function settleTeacherPayments(teacherId: string) {
+  const admin = createAdminClient();
+  const since = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+  const { data } = await admin
+    .from("payments")
+    .select("reference")
+    .eq("teacher_id", teacherId)
     .in("status", ["pending", "abandoned"])
     .gte("created_at", since)
     .limit(10);

@@ -7,8 +7,9 @@ const SAVED_VISIBLE_MS = 30_000;
 
 /**
  * The dark bar at the bottom of a settings page.
- * Hidden until something changes; after a save it says so for 30 seconds, then slides away.
- * Discarding hides it straight away (there's nothing left to save).
+ * Hidden until something changes. After a save it says so for 30 seconds, with an Undo button
+ * that puts back what was there before; if Undo isn't clicked, the bar slides away.
+ * Discarding unsaved changes hides it straight away.
  */
 export function SaveBar({
   dirty,
@@ -17,6 +18,7 @@ export function SaveBar({
   text,
   error,
   onDiscard,
+  onUndo,
   onSave,
   saveLabel = "Save changes",
 }: {
@@ -28,6 +30,8 @@ export function SaveBar({
   text?: string;
   error?: boolean;
   onDiscard: () => void;
+  /** Puts back what was saved before the last save. Offered for 30 seconds after saving. */
+  onUndo?: () => void;
   /** Leave out to make Save a form submit button. */
   onSave?: () => void;
   saveLabel?: string;
@@ -42,6 +46,7 @@ export function SaveBar({
   const recentlySaved = savedAt !== null && expired !== savedAt;
   const visible = dirty || pending || Boolean(error) || recentlySaved;
   const message = text ?? (dirty ? "You have unsaved changes" : "All changes saved");
+  const canUndo = !dirty && !pending && recentlySaved && Boolean(onUndo);
 
   return (
     <div
@@ -55,14 +60,24 @@ export function SaveBar({
         {visible ? message : ""}
       </span>
       <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onDiscard}
-          disabled={!dirty || pending}
-          className="min-h-11 cursor-pointer rounded-[10px] border-0 bg-transparent px-4 text-[15px] font-semibold text-line disabled:cursor-default disabled:opacity-50"
-        >
-          Discard
-        </button>
+        {canUndo ? (
+          <button
+            type="button"
+            onClick={onUndo}
+            className="min-h-11 cursor-pointer rounded-[10px] border border-white/30 bg-transparent px-4 text-[15px] font-semibold text-white hover:border-white"
+          >
+            Undo
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onDiscard}
+            disabled={!dirty || pending}
+            className="min-h-11 cursor-pointer rounded-[10px] border-0 bg-transparent px-4 text-[15px] font-semibold text-line disabled:cursor-default disabled:opacity-50"
+          >
+            Discard
+          </button>
+        )}
         <button
           type={onSave ? "button" : "submit"}
           onClick={onSave}

@@ -16,7 +16,10 @@ export async function sendEmail({
   replyTo?: string;
 }) {
   const key = process.env.RESEND_API_KEY;
-  if (!key) return false;
+  if (!key) {
+    console.warn("Email not sent: RESEND_API_KEY is not set");
+    return false;
+  }
   const from = process.env.EMAIL_FROM || "Vikidemy Teachers <no-reply@vikidemyhub.com>";
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -25,8 +28,10 @@ export async function sendEmail({
       body: JSON.stringify({ from, to, subject, html, reply_to: replyTo }),
       cache: "no-store",
     });
+    if (!res.ok) console.warn("Resend refused email", res.status, (await res.text().catch(() => "")).slice(0, 300));
     return res.ok;
-  } catch {
+  } catch (e) {
+    console.warn("Resend request failed", e instanceof Error ? e.message : e);
     return false;
   }
 }

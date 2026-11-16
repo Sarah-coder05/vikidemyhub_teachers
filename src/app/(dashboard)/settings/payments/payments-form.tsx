@@ -96,6 +96,8 @@ export function PaymentsForm({
 
   const [pending, startSave] = useTransition();
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  // The price and bundles before the last save, for Undo (bank changes can't be undone this way).
+  const [previous, setPrevious] = useState<{ price: string; bundles: BundleValue[] } | null>(null);
   const [result, setResult] = useState<{ ok: true; bankSaved?: boolean } | { ok: false; error: string; field?: string } | null>(
     null,
   );
@@ -171,6 +173,7 @@ export function PaymentsForm({
       return;
     }
     const snapshot = { price, bundles };
+    const before = pricesDirty ? saved : null;
     startSave(async () => {
       const res = await savePayments({
         priceNgn: price === "" ? null : priceNum,
@@ -178,6 +181,7 @@ export function PaymentsForm({
         bank: check.status === "ok" && editingBank ? { bankCode, accountNumber, proof: check.proof } : undefined,
       }).catch(() => ({ ok: false as const, error: "We couldn't save. Check your connection and try again." }));
       if (res.ok) {
+        setPrevious(before);
         setSaved(snapshot);
         setPayout(res.payout);
         if (res.payout) {
@@ -187,6 +191,28 @@ export function PaymentsForm({
         }
         setSavedAt(Date.now());
         setResult({ ok: true, bankSaved: Boolean(res.payout && check.status === "ok") });
+      } else {
+        setResult(res);
+      }
+    });
+  }
+
+  /** Puts back the price and bundles from before the last save, and saves them. */
+  function onUndo() {
+    if (!previous) return;
+    const back = previous;
+    setPrevious(null);
+    setPrice(back.price);
+    setBundles(back.bundles);
+    startSave(async () => {
+      const res = await savePayments({
+        priceNgn: back.price === "" ? null : Number(back.price),
+        bundles: back.bundles,
+      }).catch(() => ({ ok: false as const, error: "We couldn't undo. Check your connection and try again." }));
+      if (res.ok) {
+        setSaved(back);
+        setSavedAt(Date.now());
+        setResult({ ok: true });
       } else {
         setResult(res);
       }
@@ -583,6 +609,7 @@ export function PaymentsForm({
           text={barText}
           error={Boolean(result && !result.ok)}
           onDiscard={discard}
+          onUndo={previous ? onUndo : undefined}
           onSave={onSave}
           saveLabel="Save"
         />

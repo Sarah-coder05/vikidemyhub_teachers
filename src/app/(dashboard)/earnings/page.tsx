@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
 import { getCurrentTeacher } from "@/lib/auth/dal";
 import { dayMonth, expectedPayoutDay, isPaidOut, summarise, teacherReceivesKobo, weekdayDayMonth } from "@/lib/earnings";
+import { settleTeacherPayments } from "@/lib/payments";
 import { nairaFromKobo } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 import type { Payment } from "@/types/database";
@@ -44,6 +45,8 @@ function buildView(payments: Payment[]) {
 
 async function Earnings() {
   const teacher = await getCurrentTeacher("/dashboard");
+  // Confirm anything paid but not yet checked (e.g. the parent closed Paystack's page early).
+  await settleTeacherPayments(teacher.id).catch(() => {});
   const supabase = await createClient();
   const [{ data: payments }, { data: payout }] = await Promise.all([
     supabase

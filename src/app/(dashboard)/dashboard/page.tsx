@@ -4,6 +4,7 @@ import { BellIcon, CalendarPlusIcon, CheckIcon } from "@/components/dashboard/na
 import { ProfileMenu } from "@/components/dashboard/profile-menu";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
 import { getCurrentTeacher } from "@/lib/auth/dal";
+import { settleTeacherPayments } from "@/lib/payments";
 import { PLAN_STUDENT_LIMIT } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import type { ClassRequest, Teacher } from "@/types/database";
@@ -20,6 +21,7 @@ export default function DashboardPage() {
 
 async function Dashboard() {
   const teacher = await getCurrentTeacher("/dashboard");
+  await settleTeacherPayments(teacher.id).catch(() => {});
   // TODO: count from the students / sessions tables once they exist.
   const studentCount = 0;
   const sessionsToday = 0;
