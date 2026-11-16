@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { sendDueReminders } from "@/lib/bookings";
+import { sendDueReminders } from "@/lib/class-emails";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**

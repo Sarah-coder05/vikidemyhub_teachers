@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getCurrentLearner } from "@/lib/auth/dal";
+import { getLearnerContext } from "@/lib/learner-context";
 import { settlePayment } from "@/lib/payments";
 import { nairaFromKobo } from "@/lib/pricing";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,7 +21,7 @@ export default function PaidPage({ searchParams }: PageProps<"/learn/paid">) {
 }
 
 async function Paid({ searchParams }: { searchParams: PageProps<"/learn/paid">["searchParams"] }) {
-  const learner = await getCurrentLearner();
+  const ctx = await getLearnerContext();
   const sp = await searchParams;
   const reference = String(sp.reference ?? sp.trxref ?? "").slice(0, 100);
 
@@ -66,7 +66,7 @@ async function Paid({ searchParams }: { searchParams: PageProps<"/learn/paid">["
   }
 
   return (
-    <LearnerShell name={learner.full_name ?? learner.email}>
+    <LearnerShell ctx={ctx} current="payments">
       <main className="mx-auto box-border flex max-w-[560px] flex-col items-center gap-4 px-6 py-16 text-center max-sm:px-4">
         <span aria-hidden="true" className={`flex size-16 items-center justify-center rounded-full text-3xl font-bold ${tone}`}>
           {icon}

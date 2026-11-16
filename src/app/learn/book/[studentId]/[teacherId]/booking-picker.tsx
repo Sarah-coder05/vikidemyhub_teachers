@@ -22,6 +22,8 @@ type Props = {
   /** Set when moving one booked class to a new time. */
   move: { id: string; startsAt: string } | null;
   nowIso: string;
+  /** The learner's chosen time zone; the device's zone is used when not set. */
+  zone?: string | null;
 };
 
 const dayHead = (date: string) => {
@@ -42,7 +44,8 @@ function weekLabel(monday: string) {
 }
 
 export function BookingPicker(props: Props) {
-  const zone = useDeviceTimeZone();
+  const device = useDeviceTimeZone();
+  const zone = device && (props.zone || device);
   if (!zone) {
     return <div aria-busy="true" className="h-[420px] rounded-3xl bg-white" />;
   }

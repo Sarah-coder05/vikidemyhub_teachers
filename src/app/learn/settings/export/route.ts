@@ -1,0 +1,41 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { getUserId } from "@/lib/auth/dal";
+
+/** "Download my data": the account, its learners, classes, class history and payments, as JSON. */
+export async function GET(request: NextRequest) {
+  const { supabase, userId } = await getUserId();
+  if (!userId) return NextResponse.redirect(new URL("/login", request.url));
+  // RLS limits every query to this account's own rows.
+  const [account, learners, bookings, ledger, balances, payments] = await Promise.all([
+    supabase.from("learners").select("*").eq("id", userId).maybeSingle(),
+    supabase.from("students").select("*").eq("learner_id", userId),
+    supabase.from("bookings").select("id, student_id, teacher_id, starts_at, ends_at, status, cancelled_by, cancelled_at, class_returned, cancel_message, created_at").eq("learner_id", userId),
+    supabase.from("class_ledger").select("*"),
+    supabase.from("class_balances").select("*"),
+    supabase
+      .from("payments")
+      .select("reference, student_name, payer_name, payer_email, classes, subjects, amount_kobo, status, channel, card_last4, paid_at, created_at")
+      .eq("learner_id", userId),
+  ]);
+  const body = JSON.stringify(
+    {
+      exported_at: new Date().toISOString(),
+      note: "Your Vikidemy Teachers data. Amounts are in kobo (₦1 = 100 kobo). Session logs will be included once teachers can share them.",
+      account: account.data,
+      learners: learners.data ?? [],
+      classes: bookings.data ?? [],
+      class_history: ledger.data ?? [],
+      bundles: balances.data ?? [],
+      payments: payments.data ?? [],
+    },
+    null,
+    2,
+  );
+  return new NextResponse(body, {
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Disposition": `attachment; filename="vikidemy-my-data-${new Date().toISOString().slice(0, 10)}.json"`,
+      "Cache-Control": "private, no-store",
+    },
+  });
+}

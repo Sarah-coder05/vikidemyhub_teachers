@@ -3,9 +3,14 @@ import Image from "next/image";
 type BrandLogoProps = {
   /** Use the light variant on dark backgrounds */
   onDark?: boolean;
+  /** Just the mark (for small headers on phones). */
+  compact?: boolean;
 };
 
-export function BrandLogo({ onDark = false }: BrandLogoProps) {
+export function BrandLogo({ onDark = false, compact = false }: BrandLogoProps) {
+  if (compact) {
+    return <Image src={onDark ? "/landing/logo-on-dark.svg" : "/landing/logo.svg"} alt="" width={44} height={37} className="block h-[37px] w-11" />;
+  }
   return (
     <span className="flex items-center gap-3">
       <Image

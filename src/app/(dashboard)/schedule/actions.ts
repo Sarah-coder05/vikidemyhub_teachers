@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { getUserId } from "@/lib/auth/dal";
-import { bookingError, bookingPeople, emailClassCancelled, emailClassMoved, loadTeacherSchedule, openSlots } from "@/lib/bookings";
+import { bookingError, loadTeacherSchedule, openSlots } from "@/lib/bookings";
+import { classPeople, emailClassCancelled, emailClassMoved } from "@/lib/class-emails";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type TeacherChangeResult = { ok: true } | { ok: false; error: string };
@@ -17,16 +18,17 @@ async function ownBooking(bookingId: string) {
 }
 
 /** The teacher cancels a class that hasn't started. It always goes back into the learner's bundle. */
-export async function teacherCancelClass(bookingId: string): Promise<TeacherChangeResult> {
+export async function teacherCancelClass(bookingId: string, message?: string): Promise<TeacherChangeResult> {
   const booking = await ownBooking(bookingId);
   if (!booking || booking.status !== "booked") return { ok: false, error: "That class has already been cancelled." };
   if (Date.parse(booking.starts_at) <= Date.now()) return { ok: false, error: "This class has already started." };
 
-  const { error } = await createAdminClient().rpc("cancel_booking", { p_booking_id: booking.id, p_by: "teacher", p_return: true });
+  const note = typeof message === "string" ? message.trim().slice(0, 500) : "";
+  const { error } = await createAdminClient().rpc("cancel_booking", { p_booking_id: booking.id, p_by: "teacher", p_return: true, p_message: note || null });
   if (error) return { ok: false, error: bookingError(error) };
 
-  const people = await bookingPeople(booking);
-  if (people) await emailClassCancelled(people, booking.starts_at, "teacher", true).catch(() => {});
+  const people = await classPeople(booking);
+  if (people) await emailClassCancelled(people, booking.starts_at, "teacher", note || null).catch(() => {});
   return { ok: true };
 }
 
@@ -48,7 +50,7 @@ export async function teacherRescheduleClass(bookingId: string, newStart: string
   const { error } = await createAdminClient().rpc("reschedule_booking", { p_booking_id: booking.id, p_starts_at: target });
   if (error) return { ok: false, error: bookingError(error) };
 
-  const people = await bookingPeople(booking);
+  const people = await classPeople(booking);
   if (people) await emailClassMoved(people, booking.starts_at, target, "teacher").catch(() => {});
   return { ok: true };
 }

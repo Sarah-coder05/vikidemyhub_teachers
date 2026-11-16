@@ -3,19 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isValidTimezone } from "@/lib/availability";
-import { LEARNER_LEVELS } from "@/lib/learner-options";
 import { getUserId } from "@/lib/auth/dal";
-import {
-  bookingError,
-  bookingPeople,
-  emailClassCancelled,
-  emailClassesBooked,
-  emailClassMoved,
-  loadTeacherSchedule,
-  openSlots,
-  subjectsFor,
-} from "@/lib/bookings";
-import { learnerOptions } from "@/lib/slots";
+import { bookingError, loadTeacherSchedule, openSlots } from "@/lib/bookings";
+import { classCounts, classPeople, emailClassCancelled, emailClassesBooked, emailClassesMovedToSibling, emailClassMoved } from "@/lib/class-emails";
+import { changeRule } from "@/lib/learner-rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 async function requireLearner() {
@@ -80,41 +71,44 @@ export async function bookClasses(studentId: string, teacherId: string, starts: 
 
   await rememberTimezone(learner.id, learner.timezone, timezone);
   const booked = (rows ?? []).map((r) => r.starts_at);
-  const people = await bookingPeople({ teacher_id: teacherId, learner_id: learner.id, student_id: studentId });
+  const people = await classPeople({ teacher_id: teacherId, learner_id: learner.id, student_id: studentId });
   if (people) {
-    if (isValidTimezone(timezone)) people.learner.timezone = timezone;
-    await emailClassesBooked(people, normalised, await subjectsFor(studentId, teacherId)).catch((e) =>
+    await emailClassesBooked(people, booked.length ? booked : normalised, (rows ?? []).map((r) => r.id)).catch((e: unknown) =>
       console.warn("Booking emails failed", e instanceof Error ? e.message : e),
     );
   }
+  revalidatePath("/learn", "layout");
   return { ok: true, starts: booked.length ? booked : normalised };
 }
 
 export type ChangeResult = { ok: true } | { ok: false; error: string; refresh?: boolean };
 
 /** Learner cancels: only 24 hours or more ahead, and the class goes back into the bundle. */
-export async function cancelClass(bookingId: string): Promise<ChangeResult> {
+export async function cancelClass(bookingId: string, reason?: string): Promise<ChangeResult & { toBook?: number }> {
   const { supabase, learner } = await requireLearner();
   const { data: booking } = await supabase.from("bookings").select("*").eq("id", bookingId).eq("learner_id", learner.id).maybeSingle();
   if (!booking || booking.status !== "booked") return { ok: false, refresh: true, error: "That class has already been cancelled." };
-  if (!learnerOptions(booking.starts_at, new Date()).canCancel) {
-    return { ok: false, error: "Classes can only be cancelled 24 hours or more before they start. You can still reschedule up to 1 hour before." };
+  if (changeRule(booking.starts_at, new Date()) !== "cancel_or_move") {
+    return { ok: false, error: "Too late to cancel. Classes can be cancelled 24 hours or more before they start. You can still move it up to 1 hour before." };
   }
-  const { error } = await createAdminClient().rpc("cancel_booking", { p_booking_id: bookingId, p_by: "learner", p_return: true });
+  const message = typeof reason === "string" ? reason.trim().slice(0, 500) : "";
+  const { error } = await createAdminClient().rpc("cancel_booking", { p_booking_id: bookingId, p_by: "learner", p_return: true, p_message: message || null });
   if (error) return { ok: false, refresh: true, error: bookingError(error) };
 
-  const people = await bookingPeople(booking);
-  if (people) await emailClassCancelled(people, booking.starts_at, "learner", true).catch(() => {});
-  return { ok: true };
+  const people = await classPeople(booking);
+  if (people) await emailClassCancelled(people, booking.starts_at, "learner", message || null).catch(() => {});
+  const counts = await classCounts(booking.student_id, booking.teacher_id);
+  revalidatePath("/learn", "layout");
+  return { ok: true, toBook: counts.toBook };
 }
 
 /** Learner moves a class: up to 1 hour before it starts, to any free time the teacher offers. */
-export async function rescheduleClass(bookingId: string, newStart: string, timezone: string): Promise<ChangeResult> {
+export async function rescheduleClass(bookingId: string, newStart: string, timezone: string, reason?: string): Promise<ChangeResult> {
   const { supabase, learner } = await requireLearner();
   const { data: booking } = await supabase.from("bookings").select("*").eq("id", bookingId).eq("learner_id", learner.id).maybeSingle();
   if (!booking || booking.status !== "booked") return { ok: false, refresh: true, error: "That class has been cancelled." };
   const now = new Date();
-  if (!learnerOptions(booking.starts_at, now).canReschedule) {
+  if (changeRule(booking.starts_at, now) === "locked") {
     return { ok: false, error: "Classes can be moved up to 1 hour before they start." };
   }
   const t = Date.parse(newStart);
@@ -126,30 +120,18 @@ export async function rescheduleClass(bookingId: string, newStart: string, timez
   const open = openSlots(schedule, now, { ignoreBookingId: booking.id }).some((s) => s.start === target && !s.tooSoon);
   if (!open) return { ok: false, refresh: true, error: "That time was just taken or is no longer free. Please pick another." };
 
+  // One update: the class keeps its place in the bundle and simply gets the new time.
   const { error } = await createAdminClient().rpc("reschedule_booking", { p_booking_id: bookingId, p_starts_at: target });
   if (error) return { ok: false, refresh: true, error: bookingError(error) };
 
   await rememberTimezone(learner.id, learner.timezone, timezone);
-  const people = await bookingPeople(booking);
-  if (people) await emailClassMoved(people, booking.starts_at, target, "learner").catch(() => {});
+  const people = await classPeople(booking);
+  if (people) await emailClassMoved(people, booking.starts_at, target, "learner", typeof reason === "string" ? reason.slice(0, 500) : null).catch(() => {});
+  revalidatePath("/learn", "layout");
   return { ok: true };
 }
 
 export type SimpleResult = { ok: true } | { ok: false; error: string };
-
-/** Adds a child (or another learner) to the account. */
-export async function addStudent(firstName: string, level: string): Promise<SimpleResult> {
-  const { supabase, learner } = await requireLearner();
-  const name = typeof firstName === "string" ? firstName.trim().replace(/\s+/g, " ") : "";
-  if (name.length < 1 || name.length > 40) return { ok: false, error: "Please enter their first name (up to 40 letters)." };
-  const lvl = typeof level === "string" && LEARNER_LEVELS.includes(level as never) ? level : null;
-  const { error } = await supabase.from("students").insert({ learner_id: learner.id, first_name: name, level: lvl });
-  if (error) {
-    return { ok: false, error: error.hint === "too_many_students" ? "You can add up to 10 learners." : "We couldn't add them. Please try again." };
-  }
-  revalidatePath("/learn");
-  return { ok: true };
-}
 
 /** Moves unused (not booked) classes with one teacher from one of the learner's students to another. */
 export async function moveClasses(fromStudent: string, toStudent: string, teacherId: string, count: number): Promise<SimpleResult> {
@@ -170,6 +152,14 @@ export async function moveClasses(fromStudent: string, toStudent: string, teache
       error: error.hint === "balance" ? "There aren't that many unused classes to move. Booked classes can't be moved." : "We couldn't move the classes. Please try again.",
     };
   }
-  revalidatePath("/learn");
+  const admin = createAdminClient();
+  const [{ data: kids }, { data: teacher }, { data: me }] = await Promise.all([
+    admin.from("students").select("id, first_name").in("id", [fromStudent, toStudent]),
+    admin.from("teachers").select("email, full_name").eq("id", teacherId).maybeSingle(),
+    admin.from("learners").select("full_name").eq("id", learner.id).maybeSingle(),
+  ]);
+  const nameOf = (id: string) => kids?.find((k) => k.id === id)?.first_name ?? "another child";
+  if (teacher) await emailClassesMovedToSibling(teacher, me?.full_name ?? null, nameOf(fromStudent), nameOf(toStudent), count).catch(() => {});
+  revalidatePath("/learn", "layout");
   return { ok: true };
 }

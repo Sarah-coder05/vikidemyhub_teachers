@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getCurrentLearner } from "@/lib/auth/dal";
+import { getLearnerContext } from "@/lib/learner-context";
 import { loadTeacherSchedule, openSlots } from "@/lib/bookings";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "../../../shell";
@@ -18,7 +18,7 @@ export default function BookPage(props: PageProps<"/learn/book/[studentId]/[teac
 }
 
 async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]/[teacherId]">) {
-  const learner = await getCurrentLearner();
+  const ctx = await getLearnerContext();
   const { studentId, teacherId } = await params;
   const sp = await searchParams;
   const paidRef = typeof sp.paid === "string" ? sp.paid.slice(0, 100) : "";
@@ -48,7 +48,7 @@ async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]
   const teacherFirst = t.full_name?.split(" ")[0] ?? "your teacher";
 
   return (
-    <LearnerShell name={learner.full_name ?? learner.email}>
+    <LearnerShell ctx={ctx} current="classes">
       <main className="mx-auto box-border flex max-w-[1240px] flex-col gap-5 px-6 py-7 max-sm:px-4">
         {payment?.status === "success" && !move && (
           <div role="status" className="flex items-center gap-4 rounded-2xl bg-ink px-6 py-4 text-white max-sm:flex-col max-sm:items-start">
@@ -85,6 +85,7 @@ async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]
           minNoticeHours={schedule.availability.minNoticeHours}
           move={move}
           nowIso={now.toISOString()}
+          zone={ctx.learner.timezone}
         />
       </main>
     </LearnerShell>
