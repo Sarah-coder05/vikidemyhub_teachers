@@ -1,27 +1,12 @@
-/**
- * Marketing copy values that are still being decided.
- * Anything marked TODO shows on the live landing page; fill these in before launch.
- */
+/** Contact details and legal details shown on the site. */
 export const siteConfig = {
-  // TODO: real support inbox
-  contactEmail: "[EMAIL]",
+  contactEmail: "hello@vikidemyhub.com",
   hubUrl: "https://vikidemyhub.com",
 
-  pricing: {
-    // TODO: yearly saving, e.g. "17"
-    yearlySavingPercent: "[X]",
-    basic: {
-      // TODO: Naira amounts, e.g. "5,000"
-      monthly: "[PRICE]",
-      yearly: "[PRICE]",
-      // TODO: e.g. "10"
-      studentLimit: "Up to [X] students",
-    },
-    pro: {
-      monthly: "[PRICE]",
-      yearly: "[PRICE]",
-      // TODO: e.g. "Unlimited students"
-      studentLimit: "[UNLIMITED / X] students",
-    },
+  /** For the Terms and Privacy Policy. Fill in from the CAC certificate; empty parts are left out of the pages. */
+  legal: {
+    entityName: null as string | null, // e.g. "Vikidemy Hub Ltd"
+    rcNumber: null as string | null, // CAC registration number
+    address: null as string | null, // registered address, e.g. "12 Example Street, Ikeja, Lagos"
   },
-} as const;
+};

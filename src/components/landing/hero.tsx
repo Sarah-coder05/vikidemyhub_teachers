@@ -11,7 +11,7 @@ import {
 } from "@/components/icons";
 import { LiveClock } from "./live-clock";
 
-const rotatingWords = ["your classes.", "your students.", "your bookings.", "your tutoring.", "your classes."];
+const rotatingWords = ["your classes.", "your students.", "your payments.", "your tutoring.", "your classes."];
 
 export function Hero() {
   return (
@@ -38,8 +38,8 @@ export function Hero() {
         </h1>
 
         <p className="vt-in vt-d2 m-0 max-w-[520px] text-[19px] leading-[1.6] text-muted">
-          Add your students, let them book your free slots, and teach live classes right in the browser. No Zoom
-          links, no spreadsheets, no chasing.
+          Share your link, sell class bundles and teach live in the browser. Learners book your free slots, and you get
+          paid straight to your bank. No Zoom links, no chasing payments.
         </p>
 
         <div className="vt-in vt-d3 flex flex-wrap gap-3 pt-2">
@@ -75,9 +75,9 @@ export function Hero() {
             ))}
           </div>
           <p className="m-0 text-sm leading-[1.45] text-muted">
-            Free plan includes 1 student.
+            Free to join, no monthly fees.
             <br />
-            No card needed.
+            We only earn when you do.
           </p>
         </div>
       </div>
@@ -107,7 +107,7 @@ function DashboardPreview() {
               </div>
             </div>
             <span className="rounded-full bg-sky-tint px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-brand-dark max-sm:hidden">
-              Basic plan
+              +₦56,748 paid today
             </span>
           </div>
 

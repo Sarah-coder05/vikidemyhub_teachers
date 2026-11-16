@@ -44,7 +44,7 @@ export function Features() {
             <div className="flex flex-col gap-2.5">
               <h3 className="m-0 text-2xl font-semibold tracking-[-0.01em]">Your students, organised</h3>
               <p className="m-0 text-base leading-[1.6] text-line">
-                Add each student with their subject, level and parent contact. Invite them to log in with one link.
+                Learners sign up from your link. See each one&apos;s subject, level and classes left in one place.
               </p>
             </div>
             <div
@@ -71,7 +71,7 @@ export function Features() {
               </div>
               <div className="flex items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed border-line-dashed p-2 text-[13px] font-semibold text-brand">
                 <PlusIcon size={16} />
-                Add student
+                Share your link
               </div>
             </div>
           </div>

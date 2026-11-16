@@ -74,7 +74,7 @@ function PromoPanel() {
             Your students, your schedule, your classroom. All in one place.
           </p>
           <div className="flex flex-wrap gap-x-[22px] gap-y-2.5 text-[15px] text-line">
-            {["Free for 1 student", "No card needed", "Classes in the browser"].map((t) => (
+            {["Free to join", "No monthly fees", "Classes in the browser"].map((t) => (
               <span key={t} className="inline-flex items-center gap-2">
                 <span className="text-sky-light">
                   <CheckMark />

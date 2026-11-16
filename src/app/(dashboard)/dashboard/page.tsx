@@ -5,7 +5,7 @@ import { ProfileMenu } from "@/components/dashboard/profile-menu";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
 import { getCurrentTeacher } from "@/lib/auth/dal";
 import { settleTeacherPayments } from "@/lib/payments";
-import { PLAN_STUDENT_LIMIT } from "@/lib/plans";
+import { paystackMode } from "@/lib/paystack";
 import { createClient } from "@/lib/supabase/server";
 import type { ClassRequest, Teacher } from "@/types/database";
 
@@ -27,12 +27,13 @@ async function Dashboard() {
   const sessionsToday = 0;
   const logsToWrite = 0;
   const supabase = await createClient();
-  const { data: requests } = await supabase
-    .from("class_requests")
-    .select("*")
-    .eq("teacher_id", teacher.id)
-    .order("created_at", { ascending: false })
-    .limit(5);
+  const [{ data: requests }, { data: payout }, { data: availability }] = await Promise.all([
+    supabase.from("class_requests").select("*").eq("teacher_id", teacher.id).order("created_at", { ascending: false }).limit(5),
+    supabase.from("teacher_payout_accounts").select("paystack_mode").eq("teacher_id", teacher.id).maybeSingle(),
+    supabase.from("teacher_availability").select("weekly").eq("teacher_id", teacher.id).maybeSingle(),
+  ]);
+  const paymentsDone = Boolean(payout && payout.paystack_mode === paystackMode() && teacher.class_price_ngn);
+  const availabilityDone = Boolean(availability && Object.keys(availability.weekly ?? {}).length);
 
   return (
     <div className="flex min-h-screen">
@@ -41,12 +42,14 @@ async function Dashboard() {
         <MobileTopBar />
         <main className="flex flex-col gap-6 px-[clamp(20px,3vw,44px)] py-7">
           <Header teacher={teacher} />
-          <GettingStarted profileDone={teacher.is_public} />
+          {!(teacher.is_public && paymentsDone && availabilityDone) && (
+            <GettingStarted profileDone={teacher.is_public} paymentsDone={paymentsDone} availabilityDone={availabilityDone} />
+          )}
           {requests && requests.length > 0 && <ClassRequests requests={requests} timezone={teacher.timezone} />}
           <Stats
             sessionsToday={sessionsToday}
             studentCount={studentCount}
-            limit={PLAN_STUDENT_LIMIT[teacher.plan]}
+            limit={null}
             logsToWrite={logsToWrite}
           />
           <UpcomingSessions />
@@ -97,31 +100,33 @@ function Header({ teacher }: { teacher: Teacher }) {
 
 type Step = { title: string; body: string; done?: boolean; action?: string; href?: string; primary?: boolean };
 
-const BASE_STEPS: Step[] = [
-  { title: "Create your account", body: "Your profile is set up.", done: true },
-  {
-    title: "Add your first student",
-    body: "Free plan includes 1 student. They'll get an invite by email.",
-    action: "Add student",
-    primary: true,
-  },
-  { title: "Set your availability", body: "Choose the hours students can book.", action: "Set hours" },
-  { title: "Test your camera and mic", body: "A 30-second check before your first live class.", action: "Test now" },
-];
-
-function GettingStarted({ profileDone }: { profileDone: boolean }) {
+function GettingStarted({ profileDone, paymentsDone, availabilityDone }: { profileDone: boolean; paymentsDone: boolean; availabilityDone: boolean }) {
   const STEPS: Step[] = [
-    ...BASE_STEPS,
+    { title: "Create your account", body: "Your account is set up.", done: true },
     {
-      title: "Complete your profile",
-      body: profileDone
-        ? "Your public profile is live."
-        : "Add a headline, bio, intro video and certificates so parents trust you.",
+      title: "Add your bank and price",
+      body: paymentsDone ? "Learners can pay you, straight to your bank." : "Set your price per class and the bank account you're paid into.",
+      action: "Set up payments",
+      href: "/settings/payments",
+      done: paymentsDone,
+    },
+    {
+      title: "Set your availability",
+      body: availabilityDone ? "Learners can book your free hours." : "Choose the hours learners can book.",
+      action: "Set hours",
+      href: "/schedule/availability",
+      done: availabilityDone,
+    },
+    {
+      title: "Make your profile public and share your link",
+      body: profileDone ? "Your page is live. Share the link with learners." : "Add a headline, bio and photo, then share your link with learners.",
       action: "Edit profile",
       href: "/settings/profile",
       done: profileDone,
     },
   ];
+  const firstOpen = STEPS.findIndex((x) => !x.done);
+  STEPS.forEach((x, i) => (x.primary = i === firstOpen));
   const done = STEPS.filter((s) => s.done).length;
   return (
     <section className="vt-in flex flex-wrap gap-7 rounded-[28px_28px_28px_6px] bg-white p-[clamp(20px,3vw,32px)]">
