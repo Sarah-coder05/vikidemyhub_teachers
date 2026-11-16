@@ -90,10 +90,21 @@ export function ProfileEditor({ teacher, certifications, suggestedSlug, videoUpl
   const [saved, setSaved] = useState(() => initialValues(teacher, suggestedSlug));
   const [values, setValues] = useState(saved);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  // What was saved before the last save, for Undo.
+  const [previous, setPrevious] = useState<FormValues | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const undoing = useRef(false);
   const valuesRef = useRef(values);
+  const savedRef = useRef(saved);
   useEffect(() => {
     valuesRef.current = values;
-  }, [values]);
+    savedRef.current = saved;
+    // Undo: the old values are now in the form, so save them.
+    if (undoing.current) {
+      undoing.current = false;
+      formRef.current?.requestSubmit();
+    }
+  }, [values, saved]);
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
   const dirty = useMemo(() => JSON.stringify(values) !== JSON.stringify(saved), [values, saved]);
@@ -101,6 +112,7 @@ export function ProfileEditor({ teacher, certifications, suggestedSlug, videoUpl
   const [state, action, pending] = useActionState(async (prev: Awaited<ReturnType<typeof saveProfile>>, fd: FormData) => {
     const result = await saveProfile(prev, fd);
     if (result?.ok) {
+      setPrevious(undoing.current ? null : savedRef.current);
       setSaved(valuesRef.current);
       setSavedAt(Date.now());
       // Pull the saved link and public status back from the server.
@@ -143,7 +155,7 @@ export function ProfileEditor({ teacher, certifications, suggestedSlug, videoUpl
       </header>
 
       {/* React resets a form after each action; every field here is controlled, so that's harmless. */}
-      <form action={action} className="flex flex-col gap-[22px]">
+      <form ref={formRef} action={action} className="flex flex-col gap-[22px]">
         <div className="flex flex-wrap items-start gap-[22px]">
           <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-[18px]">
             <BasicsSection teacher={teacher} values={values} set={set} />
@@ -263,6 +275,15 @@ export function ProfileEditor({ teacher, certifications, suggestedSlug, videoUpl
           text={state?.error && dirty ? state.error : undefined}
           error={Boolean(state?.error && dirty)}
           onDiscard={() => setValues(saved)}
+          onUndo={
+            previous
+              ? () => {
+                  undoing.current = true;
+                  setPrevious(null);
+                  setValues(previous);
+                }
+              : undefined
+          }
         />
       </form>
     </main>
