@@ -20,8 +20,8 @@ export default function TermsPage() {
     <LegalDoc title="Terms of Service" updated="16 November 2026">
       <H2>1. About these terms</H2>
       <P>
-        These Terms of Service are an agreement between you and {entityLine()}, Nigeria (&quot;Vikidemy&quot;, &quot;we&quot;, &quot;us&quot;). They
-        cover your use of Vikidemy Teachers at teachers.vikidemyhub.com and any related apps and emails (the &quot;Service&quot;).
+        These Terms of Service are an agreement between you and {entityLine()}, who runs Vikidemy Teachers in Nigeria (&quot;Vikidemy&quot;,
+        &quot;we&quot;, &quot;us&quot;). They cover your use of Vikidemy Teachers at teachers.vikidemyhub.com and any related apps and emails (the &quot;Service&quot;).
       </P>
       <P>
         Vikidemy Teachers lets independent tutors (&quot;teachers&quot;) take bookings and payments from their own learners and teach live classes in the
@@ -248,7 +248,7 @@ export default function TermsPage() {
           after we have first tried to settle them informally for at least 30 days.
         </li>
         <li>
-          <strong>Contact.</strong> {entityLine()}. Email: {mail}.
+          <strong>Contact.</strong> {entityLine()}, Vikidemy Teachers. Email: {mail}.
         </li>
       </UL>
     </LegalDoc>

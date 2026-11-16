@@ -3,7 +3,7 @@ import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 import { siteConfig } from "@/lib/site-config";
 
-/** "Vikidemy Hub Ltd (RC 1234567), of 1 Example Street, Lagos, Nigeria" — parts that aren't filled in yet are left out. */
+/** "Sarah Moses" (plus RC number and address if set) — parts that aren't filled in are left out. */
 export function entityLine() {
   const { entityName, rcNumber, address } = siteConfig.legal;
   return [entityName ?? "Vikidemy Hub", rcNumber ? ` (RC ${rcNumber})` : "", address ? `, of ${address}` : ""].join("");
