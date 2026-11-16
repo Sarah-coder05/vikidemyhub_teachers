@@ -245,6 +245,7 @@ export type VerifiedTransaction = {
   paid_at: string | null;
   fees: number | null;
   subaccount: { subaccount_code?: string } | null;
+  authorization?: { last4?: string | null; card_type?: string | null; bank?: string | null; channel?: string | null } | null;
 };
 
 /** Paystack's own record of a payment (never trust the browser's redirect alone). Null if unknown. */

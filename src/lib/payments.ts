@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { emailTeacherAboutPayment } from "./payment-email";
+import { emailLearnerAboutPayment, emailTeacherAboutPayment, paymentMethodLabel } from "./payment-email";
 import { verifyTransaction } from "./paystack";
 import { createAdminClient } from "./supabase/admin";
 import type { PaymentStatus } from "@/types/database";
@@ -57,7 +57,12 @@ export async function settlePayment(reference: string): Promise<PaymentStatus | 
         paid_at: tx.paid_at ?? now,
         paystack_fee_kobo: typeof tx.fees === "number" ? tx.fees : payment.paystack_fee_kobo,
       };
-      await emailTeacherAboutPayment(confirmed).catch((e) => console.warn("Payment email failed", e instanceof Error ? e.message : e));
+      await Promise.all([
+        emailTeacherAboutPayment(confirmed).catch((e) => console.warn("Payment email failed", e instanceof Error ? e.message : e)),
+        emailLearnerAboutPayment(confirmed, paymentMethodLabel(tx.channel, tx.authorization?.last4)).catch((e) =>
+          console.warn("Learner payment email failed", e instanceof Error ? e.message : e),
+        ),
+      ]);
     }
     return "success";
   }
