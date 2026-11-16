@@ -7,6 +7,7 @@ import { nairaFromKobo } from "@/lib/pricing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "./shell";
+import { AddStudent, MoveClasses } from "./student-tools";
 import { UpcomingClasses } from "./upcoming-classes";
 
 export const metadata = { title: "Your classes — Vikidemy Teachers" };
@@ -125,12 +126,23 @@ async function Learn() {
                       nowIso={now.toISOString()}
                       classes={upcoming.map((k) => ({ id: k.id, startsAt: k.starts_at, studentId: k.student_id, teacherId: k.teacher_id }))}
                     />
+                    <MoveClasses
+                      fromStudent={s.id}
+                      fromName={s.first_name}
+                      isSelf={s.is_self}
+                      teacherId={b.teacher_id}
+                      teacherFirst={teacherFirst}
+                      unused={left}
+                      others={(students ?? []).filter((o) => o.id !== s.id).map((o) => ({ id: o.id, name: o.is_self ? `${o.first_name} (me)` : o.first_name }))}
+                    />
                   </div>
                 );
               })}
             </section>
           );
         })}
+
+        <AddStudent />
 
         <section aria-labelledby="payments-heading" className={card}>
           <h2 id="payments-heading" className="m-0 text-xl font-semibold">
