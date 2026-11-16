@@ -207,6 +207,18 @@ export type ClassBalance = {
   updated_at: string;
 };
 
+/** Weekly hours etc. See src/lib/availability.ts for the shapes inside the JSON columns. */
+export type TeacherAvailability = {
+  teacher_id: string;
+  weekly: Partial<Record<string, [number, number][]>>;
+  min_notice_hours: number;
+  book_ahead_weeks: number;
+  break_minutes: number;
+  days_off: { from: string; to: string }[];
+  created_at: string;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -233,6 +245,13 @@ export type Database = {
         Row: PayoutAccount;
         Insert: Omit<PayoutAccount, "created_at" | "updated_at">;
         Update: Partial<Omit<PayoutAccount, "teacher_id" | "created_at" | "updated_at">>;
+        Relationships: [];
+      };
+      teacher_availability: {
+        Row: TeacherAvailability;
+        Insert: Pick<TeacherAvailability, "teacher_id"> &
+          Partial<Omit<TeacherAvailability, "teacher_id" | "created_at" | "updated_at">>;
+        Update: Partial<Omit<TeacherAvailability, "teacher_id" | "created_at" | "updated_at">>;
         Relationships: [];
       };
       learners: {
