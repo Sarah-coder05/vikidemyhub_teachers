@@ -50,6 +50,7 @@ export async function settlePayment(reference: string): Promise<PaymentStatus | 
       p_paystack_fee_kobo: typeof tx.fees === "number" ? tx.fees : null,
     });
     // Only the call that actually confirmed it sends the teacher's email (so it's sent once).
+    console.info("Payment confirmed", { reference, confirmedNow });
     if (confirmedNow === true) {
       await emailTeacherAboutPayment(reference).catch((e) => console.warn("Payment email failed", e instanceof Error ? e.message : e));
     }

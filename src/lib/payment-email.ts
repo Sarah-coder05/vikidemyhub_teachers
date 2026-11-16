@@ -12,16 +12,25 @@ const SITE = process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? process.e
  * Best effort: a failed email never affects the payment. Skipped until RESEND_API_KEY is set.
  */
 export async function emailTeacherAboutPayment(reference: string) {
-  if (!process.env.RESEND_API_KEY) return false;
+  if (!process.env.RESEND_API_KEY) {
+    console.warn("Payment email skipped: RESEND_API_KEY is not set");
+    return false;
+  }
   const admin = createAdminClient();
   const { data: p } = await admin.from("payments").select("*").eq("reference", reference).maybeSingle();
-  if (!p || p.status !== "success" || !p.teacher_id || !p.paid_at) return false;
+  if (!p || p.status !== "success" || !p.teacher_id || !p.paid_at) {
+    console.warn("Payment email skipped: payment not ready", { found: Boolean(p), status: p?.status, teacher: Boolean(p?.teacher_id), paidAt: Boolean(p?.paid_at) });
+    return false;
+  }
 
   const [{ data: teacher }, { data: payout }] = await Promise.all([
     admin.from("teachers").select("email, full_name").eq("id", p.teacher_id).maybeSingle(),
     admin.from("teacher_payout_accounts").select("bank_name, account_last4").eq("teacher_id", p.teacher_id).maybeSingle(),
   ]);
-  if (!teacher?.email) return false;
+  if (!teacher?.email) {
+    console.warn("Payment email skipped: teacher has no email");
+    return false;
+  }
 
   const { subject, html } = buildPaymentEmail({ ...p, paid_at: p.paid_at }, teacher.full_name, payout);
   return sendEmail({ to: teacher.email, subject, html });
