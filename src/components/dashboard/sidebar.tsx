@@ -21,7 +21,7 @@ type NavItem = { label: string; href?: string; section?: string; Icon: Component
 const NAV: NavItem[] = [
   { label: "Home", href: "/dashboard", Icon: HomeIcon },
   { label: "Students", Icon: StudentsIcon },
-  { label: "Schedule", href: "/schedule/availability", section: "/schedule", Icon: ScheduleIcon },
+  { label: "Schedule", href: "/schedule", section: "/schedule", Icon: ScheduleIcon },
   { label: "Sessions", Icon: SessionsIcon },
   { label: "Classroom", Icon: ClassroomIcon },
   { label: "Settings", href: "/settings/profile", section: "/settings", Icon: SettingsIcon },
@@ -97,7 +97,7 @@ export function Sidebar({ current, plan, studentCount }: { current: string; plan
 export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
   const links = [
     { label: "Home", href: "/dashboard", Icon: HomeIcon },
-    { label: "Schedule", href: "/schedule/availability", Icon: ScheduleIcon },
+    { label: "Schedule", href: "/schedule", Icon: ScheduleIcon },
     { label: "Profile", href: "/settings/profile", Icon: SettingsIcon },
     { label: "Earnings", href: "/earnings", Icon: EarningsIcon },
   ];

@@ -7,6 +7,7 @@ import { nairaFromKobo } from "@/lib/pricing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "./shell";
+import { UpcomingClasses } from "./upcoming-classes";
 
 export const metadata = { title: "Your classes — Vikidemy Teachers" };
 
@@ -33,10 +34,19 @@ async function Learn() {
   await settleLearnerPayments(learner.id).catch(() => {});
 
   const supabase = await createClient();
-  const [{ data: students }, { data: balances }, { data: payments }] = await Promise.all([
+  const now = new Date();
+  const [{ data: students }, { data: balances }, { data: payments }, { data: bookings }] = await Promise.all([
     supabase.from("students").select("*").eq("learner_id", learner.id).order("created_at"),
     supabase.from("class_balances").select("*"),
     supabase.from("payments").select("*").eq("learner_id", learner.id).order("created_at", { ascending: false }).limit(20),
+    supabase
+      .from("bookings")
+      .select("id, starts_at, student_id, teacher_id")
+      .eq("learner_id", learner.id)
+      .eq("status", "booked")
+      .gt("ends_at", now.toISOString())
+      .order("starts_at")
+      .limit(200),
   ]);
 
   // Teacher names and links (server-only read; learners can't read the teachers table).
@@ -68,41 +78,53 @@ async function Learn() {
               {mine.map((b) => {
                 const t = teacherById.get(b.teacher_id);
                 const left = b.classes_purchased - b.classes_used;
+                const upcoming = (bookings ?? []).filter((k) => k.student_id === s.id && k.teacher_id === b.teacher_id);
                 const pct = b.classes_purchased ? Math.max(3, (left / b.classes_purchased) * 100) : 0;
+                const teacherFirst = t?.full_name?.split(" ")[0] ?? "your teacher";
                 return (
-                  <div key={b.teacher_id} className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-2xl border border-line p-5">
-                    <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2.5">
-                      <div className="flex items-center gap-3">
-                        <Avatar url={t?.photo_url ?? null} name={t?.full_name ?? "Teacher"} size={40} />
-                        <p className="m-0 text-sm text-muted">
-                          Classes left with <span className="font-semibold text-ink">{t?.full_name ?? "your teacher"}</span>
+                  <div key={b.teacher_id} className="flex flex-col gap-4 rounded-2xl border border-line p-5">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                      <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2.5">
+                        <div className="flex items-center gap-3">
+                          <Avatar url={t?.photo_url ?? null} name={t?.full_name ?? "Teacher"} size={40} />
+                          <p className="m-0 text-sm text-muted">
+                            Classes with <span className="font-semibold text-ink">{t?.full_name ?? "your teacher"}</span>
+                          </p>
+                        </div>
+                        <p className="m-0 flex flex-wrap items-baseline gap-x-2">
+                          <span className="text-[40px] leading-none font-semibold tabular-nums">{left}</span>
+                          <span className="text-lg text-muted">
+                            of {b.classes_purchased} left to book
+                            {upcoming.length > 0 && ` · ${upcoming.length} booked`}
+                          </span>
                         </p>
+                        <div aria-hidden="true" className="h-2 rounded-full bg-line">
+                          <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+                        </div>
                       </div>
-                      <p className="m-0 flex items-baseline gap-2">
-                        <span className="text-[40px] leading-none font-semibold tabular-nums">{left}</span>
-                        <span className="text-lg text-muted">of {b.classes_purchased}</span>
-                      </p>
-                      <div aria-hidden="true" className="h-2 rounded-full bg-line">
-                        <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+                      <div className="flex flex-wrap gap-2.5">
+                        {left > 0 && (
+                          <Link
+                            href={`/learn/book/${s.id}/${b.teacher_id}`}
+                            className="inline-flex min-h-12 items-center rounded-[12px] bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-dark"
+                          >
+                            Book {left === 1 ? "a class" : "classes"} with {teacherFirst}
+                          </Link>
+                        )}
+                        {t?.public_slug && t.is_public && (
+                          <Link
+                            href={`/t/${t.public_slug}/buy`}
+                            className="inline-flex min-h-12 items-center rounded-[12px] border border-line-strong bg-white px-5 text-[15px] font-semibold text-ink hover:border-ink"
+                          >
+                            Buy more
+                          </Link>
+                        )}
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-2.5">
-                      <span
-                        aria-disabled="true"
-                        title="Booking opens soon"
-                        className="inline-flex min-h-12 cursor-default items-center rounded-[12px] bg-brand px-5 text-[15px] font-semibold text-white opacity-60"
-                      >
-                        Book a class · soon
-                      </span>
-                      {t?.public_slug && t.is_public && (
-                        <Link
-                          href={`/t/${t.public_slug}/buy`}
-                          className="inline-flex min-h-12 items-center rounded-[12px] border border-line-strong bg-white px-5 text-[15px] font-semibold text-ink hover:border-ink"
-                        >
-                          Buy more
-                        </Link>
-                      )}
-                    </div>
+                    <UpcomingClasses
+                      nowIso={now.toISOString()}
+                      classes={upcoming.map((k) => ({ id: k.id, startsAt: k.starts_at, studentId: k.student_id, teacherId: k.teacher_id }))}
+                    />
                   </div>
                 );
               })}
