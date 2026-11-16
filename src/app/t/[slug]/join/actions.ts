@@ -101,7 +101,7 @@ export type ClaimInput = {
  * details, so the database makes them a (blank) teacher by default; this turns a brand-new
  * account into a learner. An existing learner just carries on; an existing teacher is refused.
  */
-export async function claimLearnerAccount(slug: string, input: ClaimInput): Promise<{ ok: true } | { error: string }> {
+export async function claimLearnerAccount(slug: string, input: ClaimInput): Promise<{ error: string }> {
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
@@ -114,7 +114,7 @@ export async function claimLearnerAccount(slug: string, input: ClaimInput): Prom
 
   const admin = createAdminClient();
   const { data: existingLearner } = await admin.from("learners").select("id").eq("id", userId).maybeSingle();
-  if (existingLearner) return { ok: true };
+  if (existingLearner) redirect(`/t/${slug}/buy`);
 
   const learner = readLearner({
     who: String(input?.who ?? ""),
@@ -169,5 +169,6 @@ export async function claimLearnerAccount(slug: string, input: ClaimInput): Prom
   });
   // Mark the account as a learner's, so email links and future sign-ins treat it that way.
   await admin.auth.admin.updateUserById(userId, { user_metadata: { account_type: "learner", join_slug: slug } });
-  return { ok: true };
+  // One clean move to choosing a bundle (handled by Next.js, no client-side race).
+  redirect(`/t/${slug}/buy`);
 }

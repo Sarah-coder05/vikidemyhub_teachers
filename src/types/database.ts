@@ -181,6 +181,7 @@ export type Payment = {
   student_name: string;
   payer_name: string | null;
   payer_email: string;
+  subjects: string[];
   classes: BundleSize;
   discount_percent: number;
   amount_kobo: number;
@@ -248,8 +249,8 @@ export type Database = {
       };
       payments: {
         Row: Payment;
-        Insert: Omit<Payment, "id" | "status" | "paystack_transaction_id" | "channel" | "paid_at" | "last_checked_at" | "created_at" | "updated_at"> &
-          Partial<Pick<Payment, "status">>;
+        Insert: Omit<Payment, "id" | "status" | "subjects" | "paystack_transaction_id" | "channel" | "paid_at" | "last_checked_at" | "created_at" | "updated_at"> &
+          Partial<Pick<Payment, "status" | "subjects">>;
         Update: Partial<Pick<Payment, "status" | "last_checked_at">>;
         Relationships: [];
       };

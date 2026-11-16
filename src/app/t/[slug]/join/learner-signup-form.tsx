@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { ConsentBox, useConsent } from "@/components/auth/consent";
 import { GoogleSignInButton } from "@/components/auth/google-button";
@@ -15,7 +14,6 @@ import { claimLearnerAccount, signUpLearner } from "./actions";
 type Who = "me" | "child";
 
 export function LearnerSignupForm({ slug, teacher }: { slug: string; teacher: { fullName: string; photoUrl: string | null } }) {
-  const router = useRouter();
   const [state, action, pending] = useActionState(signUpLearner.bind(null, slug), undefined);
   const consent = useConsent();
   const [who, setWho] = useState<Who>(state?.fields?.who === "me" ? "me" : "child");
@@ -36,12 +34,8 @@ export function LearnerSignupForm({ slug, teacher }: { slug: string; teacher: { 
     const res = await claimLearnerAccount(slug, values.current).catch(() => ({
       error: "Something went wrong. Please try again.",
     }));
-    if ("ok" in res) {
-      router.replace(`/t/${slug}/buy`);
-      router.refresh();
-      return;
-    }
-    setClaimError(res.error);
+    // On success the server sends the learner on to choosing a bundle, so we only get here on an error.
+    if (res?.error) setClaimError(res.error);
   }
 
   const onGoogle = async () => {

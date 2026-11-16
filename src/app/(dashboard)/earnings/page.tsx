@@ -31,6 +31,7 @@ function buildView(payments: Payment[]) {
       id: p.id,
       date: dayMonth(p.paid_at as string),
       student: p.student_name,
+      subjects: p.subjects ?? [],
       payer: p.payer_name,
       classes: p.classes,
       paid: nairaFromKobo(p.amount_kobo),

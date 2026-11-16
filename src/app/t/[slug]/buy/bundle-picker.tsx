@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { FormAlert } from "@/components/auth/ui";
 import { Avatar } from "@/components/avatar";
+import { AddChip, Chip, toggle } from "@/components/chips";
+import { MAX_BUNDLE_SUBJECTS, SUBJECT_GROUPS } from "@/lib/learner-options";
 import { naira } from "@/lib/pricing";
 import type { BundleSize } from "@/types/database";
 import { startCheckout } from "./actions";
@@ -26,6 +28,10 @@ export function BundlePicker({
   const popular = bundles.length === 3 ? bundles[1].classes : bundles.find((b) => b.classes === 8)?.classes;
   const [selected, setSelected] = useState<BundleSize>(popular ?? bundles[0].classes);
   const [studentId, setStudentId] = useState(students[0]?.id ?? "");
+  // What the classes are for. With a one-subject teacher, that subject is picked already.
+  const [subjects, setSubjects] = useState<string[]>(teacher.subjects.length === 1 ? [...teacher.subjects] : []);
+  const [showAll, setShowAll] = useState(false);
+  const [subjectError, setSubjectError] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
@@ -34,14 +40,27 @@ export function BundlePicker({
   const forWhom = student ? (student.is_self ? "your" : `${student.first_name}'s`) : "your";
   const title = `Choose ${forWhom} classes with ${teacher.firstName}`;
 
+  function pick(v: string) {
+    setSubjectError(false);
+    setError("");
+    setSubjects((list) => (list.includes(v) || list.length < MAX_BUNDLE_SUBJECTS ? toggle(list, v) : list));
+  }
+  const custom = subjects.filter((v) => !teacher.subjects.includes(v) && !SUBJECT_GROUPS.some((g) => g.options.includes(v)));
+
   function pay() {
     setError("");
     if (!student) {
       setError("Please choose who the classes are for.");
       return;
     }
+    if (!subjects.length) {
+      setSubjectError(true);
+      setError("Please choose what the classes are for.");
+      document.getElementById("subjects")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     start(async () => {
-      const res = await startCheckout(slug, student.id, bundle.classes).catch(() => ({
+      const res = await startCheckout(slug, student.id, bundle.classes, subjects).catch(() => ({
         error: "We couldn't start the payment. Check your connection and try again.",
       }));
       // On success the server redirects to Paystack, so we only get here on an error.
@@ -82,6 +101,69 @@ export function BundlePicker({
             </div>
           </div>
         )}
+
+        <fieldset
+          id="subjects"
+          className={`m-0 flex flex-col gap-3.5 rounded-2xl border bg-white p-5 ${subjectError ? "border-[#F79009]" : "border-line"}`}
+        >
+          <legend className="sr-only">What are these classes for?</legend>
+          <div>
+            <p aria-hidden="true" className="m-0 text-lg font-semibold">
+              What are these classes for?
+            </p>
+            <p className="mt-0.5 mb-0 text-sm text-muted">
+              Pick up to {MAX_BUNDLE_SUBJECTS}, so {teacher.firstName} can plan the first class.
+              {subjects.length > 0 && <span className="font-semibold text-ink"> {subjects.length} chosen.</span>}
+            </p>
+          </div>
+
+          {teacher.subjects.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <p className="m-0 text-[13px] font-semibold tracking-[0.04em] text-muted uppercase">{teacher.firstName} teaches</p>
+              <div className="flex flex-wrap gap-2">
+                {teacher.subjects.map((v) => (
+                  <Chip key={v} label={v} on={subjects.includes(v)} onToggle={() => pick(v)} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {custom.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {custom.map((v) => (
+                <Chip key={v} label={v} on onToggle={() => pick(v)} />
+              ))}
+            </div>
+          )}
+
+          {showAll ? (
+            SUBJECT_GROUPS.map((g) => {
+              const options = g.options.filter((o) => !teacher.subjects.includes(o));
+              return (
+                <div key={g.label} className="flex flex-col gap-2">
+                  <p className="m-0 text-[13px] font-semibold tracking-[0.04em] text-muted uppercase">{g.label}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {options.map((v) => (
+                      <Chip key={v} label={v} on={subjects.includes(v)} onToggle={() => pick(v)} />
+                    ))}
+                    {g.label === "Exams" && <AddChip onAdd={pick} placeholder="Something else" />}
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowAll(true)}
+              className="cursor-pointer self-start border-0 bg-transparent p-0 text-[15px] font-semibold text-brand-dark underline underline-offset-2"
+            >
+              {teacher.subjects.length ? "Something else? See all subjects, languages and exams" : "See subjects, languages and exams"}
+            </button>
+          )}
+          {subjects.length >= MAX_BUNDLE_SUBJECTS && (
+            <p className="m-0 text-[13px] text-muted">That&apos;s the most you can pick. Tap one to remove it.</p>
+          )}
+        </fieldset>
 
         <div role="radiogroup" aria-label="Bundle" className="flex flex-col gap-3">
           {bundles.map((b) => {
@@ -153,6 +235,12 @@ export function BundlePicker({
             </dt>
             <dd className="m-0 tabular-nums">{naira(bundle.totalNgn)}</dd>
           </div>
+          {subjects.length > 0 && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">For</dt>
+              <dd className="m-0 text-right">{subjects.join(", ")}</dd>
+            </div>
+          )}
           {bundle.savingNgn > 0 && (
             <div className="flex justify-between gap-3 text-brand-dark">
               <dt>Bundle saving included</dt>
