@@ -17,7 +17,8 @@ type Props = {
   isSelf: boolean;
   teacher: { fullName: string; firstName: string; photoUrl: string | null; slug: string | null };
   slots: Slot[];
-  left: number;
+  /** Credits not yet booked. */
+  creditsLeft: number;
   minNoticeHours: number;
   /** Set when moving one booked class to a new time. */
   move: { id: string; startsAt: string } | null;
@@ -52,7 +53,7 @@ export function BookingPicker(props: Props) {
   return <Picker {...props} zone={zone} />;
 }
 
-function Picker({ studentId, teacherId, studentName, isSelf, teacher, slots, left, minNoticeHours, move, nowIso, zone }: Props & { zone: string }) {
+function Picker({ studentId, teacherId, studentName, isSelf, teacher, slots, creditsLeft: left, minNoticeHours, move, nowIso, zone }: Props & { zone: string }) {
   const router = useRouter();
   const whose = isSelf ? "Your" : `${studentName}'s`;
   const max = move ? 1 : left;
@@ -306,14 +307,14 @@ function Picker({ studentId, teacherId, studentName, isSelf, teacher, slots, lef
           <>
             <h2 className="m-0 text-xl font-semibold">{whose} classes</h2>
             <p className="m-0 text-[15px] leading-[1.6] text-muted">
-              All of {isSelf ? "your" : `${studentName}'s`} classes with {teacher.firstName} are booked.
+              {isSelf ? "You have" : `${studentName} has`} no credits left with {teacher.firstName}. Every credit is booked or used.
             </p>
             {teacher.slug && (
               <Link
                 href={`/t/${teacher.slug}/buy`}
                 className="flex min-h-[52px] items-center justify-center rounded-[10px] bg-brand text-base font-semibold text-white hover:bg-brand-dark"
               >
-                Buy more classes
+                Buy more credits
               </Link>
             )}
             <Link href="/learn" className="text-center text-sm font-semibold text-brand-dark underline-offset-2 hover:underline">
@@ -325,7 +326,7 @@ function Picker({ studentId, teacherId, studentName, isSelf, teacher, slots, lef
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="m-0 text-xl font-semibold">{whose} classes</h2>
               <span className="text-sm whitespace-nowrap text-muted tabular-nums">
-                {n} of {left} picked
+                Uses {n} of {isSelf ? "your" : `${studentName}'s`} {left} {left === 1 ? "credit" : "credits"}
               </span>
             </div>
             <div aria-hidden="true" className="h-2 rounded-full bg-line">
@@ -373,7 +374,7 @@ function Picker({ studentId, teacherId, studentName, isSelf, teacher, slots, lef
                         ? `Books ${n} ${n === 1 ? "class" : "classes"} over ${weeksSpan} ${weeksSpan === 1 ? "week" : "weeks"}${
                             n < left ? ` (the other weeks aren't free)` : ""
                           }`
-                        : `Use your picks each week until your ${left} classes are used`}
+                        : `Repeats your picks each week until your ${left} credits are used`}
                   </span>
                 </span>
               </label>
@@ -388,7 +389,7 @@ function Picker({ studentId, teacherId, studentName, isSelf, teacher, slots, lef
               {pending ? "Booking…" : n ? `Book ${n} ${n === 1 ? "class" : "classes"}` : "Pick a time"}
             </button>
             <p className="m-0 text-[13px] leading-[1.5] text-muted">
-              Cancel 24 hours or more before a class and it goes back into your bundle. From 1 to 24 hours before, you can reschedule.
+              Cancel 24 hours or more before a class and you get the credit back. From 1 to 24 hours before, you can reschedule.
             </p>
           </>
         )}

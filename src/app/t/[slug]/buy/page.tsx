@@ -8,7 +8,7 @@ import { getTeacherOffer } from "@/lib/offers";
 import { createClient } from "@/lib/supabase/server";
 import { BundlePicker } from "./bundle-picker";
 
-export const metadata: Metadata = { title: "Choose your classes — Vikidemy Teachers", robots: { index: false } };
+export const metadata: Metadata = { title: "Buy credits — Vikidemy Teachers", robots: { index: false } };
 
 export default function BuyPage({ params }: PageProps<"/t/[slug]/buy">) {
   return (
@@ -48,7 +48,7 @@ async function Buy({ params }: { params: PageProps<"/t/[slug]/buy">["params"] })
     return (
       <main className="mx-auto max-w-[560px] px-6 py-16 text-center">
         <h1 className="m-0 text-2xl font-semibold">You&apos;re logged in as a teacher</h1>
-        <p className="mt-2 mb-6 text-muted">To buy classes, log out and create a learner account.</p>
+        <p className="mt-2 mb-6 text-muted">To buy credits, log out and create a learner account.</p>
         <Link href={`/t/${slug}`} className="font-semibold text-brand-dark underline">
           Back to {offer.firstName}&apos;s page
         </Link>
@@ -72,7 +72,7 @@ async function Buy({ params }: { params: PageProps<"/t/[slug]/buy">["params"] })
         subjects: offer.subjects,
       }}
       bundles={offer.bundles.map((b) => ({
-        classes: b.classes,
+        credits: b.credits,
         totalNgn: b.totalNgn,
         perClassNgn: b.perClassNgn,
         savingNgn: b.savingNgn,

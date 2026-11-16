@@ -6,9 +6,9 @@ import { ArrowRightIcon } from "@/components/dashboard/nav-icons";
 import { planMove } from "@/lib/learner-rules";
 import { moveClasses } from "../actions";
 
-type Kid = { id: string; name: string; toBook: number };
+type Kid = { id: string; name: string; creditsLeft: number };
 
-/** "Move unused classes" button and its dialog. Only unbooked classes move, between children on this account, same teacher. */
+/** "Move unused credits" button and its dialog. Only credits not yet booked move, between children on this account, same teacher. */
 export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { from: Kid; others: Kid[]; teacherId: string; teacherFirst: string }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -18,10 +18,10 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
   const [done, setDone] = useState("");
   const [pending, start] = useTransition();
   const to = others.find((o) => o.id === toId) ?? others[0];
-  const plan = planMove(from.toBook, to?.toBook ?? 0, count);
+  const plan = planMove(from.creditsLeft, to?.creditsLeft ?? 0, count);
 
   function openDialog() {
-    setCount((c) => Math.min(Math.max(1, c), Math.max(1, from.toBook)));
+    setCount((c) => Math.min(Math.max(1, c), Math.max(1, from.creditsLeft)));
     setError("");
     setDone("");
     dialog.current?.showModal();
@@ -33,7 +33,7 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
     start(async () => {
       const res = await moveClasses(from.id, to.id, teacherId, count).catch(() => ({ ok: false as const, error: "Check your connection and try again." }));
       if (res.ok) {
-        setDone(`Moved ${count} ${count === 1 ? "class" : "classes"} to ${to.name}. We've let ${teacherFirst} know.`);
+        setDone(`Moved ${count} ${count === 1 ? "credit" : "credits"} to ${to.name}. We've let ${teacherFirst} know.`);
         dialog.current?.close();
         router.refresh();
       } else setError(res.error);
@@ -48,7 +48,7 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
         className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[12px] border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink hover:border-ink"
       >
         <ArrowRightIcon size={18} />
-        Move unused classes
+        Move unused credits
       </button>
       {done && (
         <p role="status" className="m-0 w-full text-sm font-semibold text-[#067647]">
@@ -62,9 +62,9 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
       >
         <div className="flex flex-col gap-4 p-6">
           <h2 id={`move-title-${from.id}`} className="m-0 text-xl font-semibold">
-            Move unused classes
+            Move unused credits to another child
           </h2>
-          <p className="m-0 text-sm text-muted">Only classes that aren&apos;t booked can move, to another child on your account, with {teacherFirst}.</p>
+          <p className="m-0 text-sm text-muted">Only credits not yet booked can move, to another child on your account, for classes with {teacherFirst}.</p>
 
           <div className="flex items-end gap-3">
             <div className="flex-1">
@@ -95,7 +95,7 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
 
           <div>
             <p id={`move-count-${from.id}`} className="m-0 mb-2 text-sm font-semibold">
-              How many classes
+              How many credits
             </p>
             <div role="group" aria-labelledby={`move-count-${from.id}`} className="inline-flex items-center gap-2">
               <button
@@ -113,13 +113,13 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
               <button
                 type="button"
                 aria-label="One more"
-                disabled={count >= from.toBook}
-                onClick={() => setCount((c) => Math.min(from.toBook, c + 1))}
+                disabled={count >= from.creditsLeft}
+                onClick={() => setCount((c) => Math.min(from.creditsLeft, c + 1))}
                 className="size-11 cursor-pointer rounded-full border border-line-strong bg-white text-xl disabled:opacity-40"
               >
                 +
               </button>
-              <span className="text-sm text-muted">of {from.toBook} unbooked</span>
+              <span className="text-sm text-muted">of {from.creditsLeft} unbooked</span>
             </div>
           </div>
 
@@ -127,11 +127,11 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
             <dl className="m-0 grid grid-cols-2 gap-3 rounded-2xl bg-surface p-4 text-sm">
               <div>
                 <dt className="text-muted">{from.name} after</dt>
-                <dd className="m-0 text-lg font-semibold">{plan.fromAfter} to book</dd>
+                <dd className="m-0 text-lg font-semibold">{plan.fromAfter} {plan.fromAfter === 1 ? "credit" : "credits"}</dd>
               </div>
               <div>
                 <dt className="text-muted">{to.name} after</dt>
-                <dd className="m-0 text-lg font-semibold">{plan.toAfter} to book</dd>
+                <dd className="m-0 text-lg font-semibold">{plan.toAfter} {plan.toAfter === 1 ? "credit" : "credits"}</dd>
               </div>
             </dl>
           )}
@@ -147,7 +147,7 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
               disabled={pending || !plan.ok || !to}
               className="inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-[12px] border-0 bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
             >
-              {pending ? "Moving…" : `Move ${count} ${count === 1 ? "class" : "classes"} to ${to?.name ?? ""}`}
+              {pending ? "Moving…" : `Move ${count} ${count === 1 ? "credit" : "credits"} to ${to?.name ?? ""}`}
             </button>
             <button
               type="button"

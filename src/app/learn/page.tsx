@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { subjectLine } from "@/lib/bookings";
 import { getLearnerContext, possessive } from "@/lib/learner-context";
+import { isRunningLow } from "@/lib/learner-rules";
 import { settleLearnerPayments } from "@/lib/payments";
 import { clock, utcToZoned } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
@@ -69,7 +70,7 @@ async function Home() {
     if (d === today) return "Today";
     return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: zone }).format(new Date(iso));
   };
-  const total = s.toBook + s.booked;
+  const total = s.creditsLeft + s.booked;
   const bookHref = teacher ? `/learn/book/${s.id}/${teacher.id}` : null;
   const buyHref = teacher?.slug && teacher.isPublic ? `/t/${teacher.slug}/buy` : null;
 
@@ -112,36 +113,49 @@ async function Home() {
               </section>
             ) : null}
 
-            {/* Classes to book */}
+            {/* Credits */}
             <section aria-labelledby="bundle-heading" className={card}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="bundle-heading" className="m-0 text-base font-medium text-muted">
-                  {possessive(s)} classes{teacher ? ` with ${teacher.firstName}` : ""}
+                  {possessive(s)} credits{teacher ? ` with ${teacher.firstName}` : ""}
                 </h2>
                 <p className="m-0 text-[15px]">
-                  <span className="text-[22px] font-semibold tabular-nums">{s.toBook}</span> to book ·{" "}
-                  <span className="font-semibold tabular-nums">{s.booked}</span> booked
+                  <span className="text-[22px] font-semibold tabular-nums">{s.creditsLeft}</span> {s.creditsLeft === 1 ? "credit" : "credits"} left ·{" "}
+                  <span className="font-semibold tabular-nums">{s.booked}</span> {s.booked === 1 ? "class" : "classes"} booked
                 </p>
               </div>
               {s.balance ? (
                 <>
                   <div aria-hidden="true" className="flex h-2 gap-1 overflow-hidden rounded-full">
                     {s.booked > 0 && <div className="h-full rounded-full bg-brand" style={{ flex: s.booked }} />}
-                    {s.toBook > 0 && <div className="h-full rounded-full bg-[#A5DDEE]" style={{ flex: s.toBook }} />}
+                    {s.creditsLeft > 0 && <div className="h-full rounded-full bg-[#A5DDEE]" style={{ flex: s.creditsLeft }} />}
                     {total === 0 && <div className="h-full flex-1 rounded-full bg-line" />}
                   </div>
-                  {s.toBook > 0 && bookHref ? (
+                  {isRunningLow(s.creditsLeft) && (
+                    <p className="m-0 rounded-xl bg-warn-tint px-3.5 py-2.5 text-sm text-[#93370D]">
+                      {s.creditsLeft === 0
+                        ? `No credits left. Buy more credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`
+                        : `Running low: ${s.creditsLeft} ${s.creditsLeft === 1 ? "credit" : "credits"} left. Buy more credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`}
+                    </p>
+                  )}
+                  {s.creditsLeft > 0 && bookHref && (
                     <Link href={bookHref} className="flex min-h-12 items-center justify-center rounded-[12px] bg-brand text-base font-semibold text-white hover:bg-brand-dark">
                       Book classes
                     </Link>
-                  ) : buyHref ? (
-                    <Link href={buyHref} className="flex min-h-12 items-center justify-center rounded-[12px] bg-brand text-base font-semibold text-white hover:bg-brand-dark">
-                      Buy more classes
+                  )}
+                  {isRunningLow(s.creditsLeft) && buyHref && (
+                    <Link
+                      href={buyHref}
+                      className={`flex min-h-12 items-center justify-center rounded-[12px] text-base font-semibold ${
+                        s.creditsLeft > 0 ? "border border-line-strong bg-white text-ink hover:border-ink" : "bg-brand text-white hover:bg-brand-dark"
+                      }`}
+                    >
+                      Buy more credits
                     </Link>
-                  ) : null}
+                  )}
                 </>
               ) : (
-                <p className="m-0 text-[15px] text-muted">No classes bought yet for {s.is_self ? "you" : s.first_name}.</p>
+                <p className="m-0 text-[15px] text-muted">No credits yet for {s.is_self ? "you" : s.first_name}.</p>
               )}
             </section>
           </div>

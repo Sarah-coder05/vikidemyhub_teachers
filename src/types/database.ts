@@ -129,7 +129,7 @@ export type BundleSize = 4 | 8 | 12;
 
 export type TeacherBundle = {
   teacher_id: string;
-  classes: BundleSize;
+  credits: BundleSize;
   discount_percent: number;
   enabled: boolean;
   updated_at: string;
@@ -194,7 +194,7 @@ export type Payment = {
   payer_name: string | null;
   payer_email: string;
   subjects: string[];
-  classes: BundleSize;
+  credits: BundleSize;
   discount_percent: number;
   amount_kobo: number;
   paystack_fee_kobo: number;
@@ -214,11 +214,11 @@ export type Payment = {
   updated_at: string;
 };
 
-export type ClassBalance = {
+export type CreditBalance = {
   student_id: string;
   teacher_id: string;
-  classes_purchased: number;
-  classes_used: number;
+  credits_purchased: number;
+  credits_used: number;
   low_warned_at_purchased: number | null;
   updated_at: string;
 };
@@ -259,7 +259,7 @@ export type Booking = {
   status: "booked" | "cancelled";
   cancelled_by: "learner" | "teacher" | null;
   cancelled_at: string | null;
-  class_returned: boolean;
+  credit_returned: boolean;
   rescheduled_at: string | null;
   reminder_sent_at: string | null;
   day_before_sent_at: string | null;
@@ -300,7 +300,7 @@ export type Database = {
       };
       teacher_bundles: {
         Row: TeacherBundle;
-        Insert: Pick<TeacherBundle, "teacher_id" | "classes"> & Partial<Pick<TeacherBundle, "discount_percent" | "enabled">>;
+        Insert: Pick<TeacherBundle, "teacher_id" | "credits"> & Partial<Pick<TeacherBundle, "discount_percent" | "enabled">>;
         Update: Partial<Pick<TeacherBundle, "discount_percent" | "enabled">>;
         Relationships: [];
       };
@@ -337,11 +337,11 @@ export type Database = {
         Update: Partial<Pick<Payment, "status" | "last_checked_at" | "card_last4" | "card_type">>;
         Relationships: [];
       };
-      class_balances: {
-        Row: ClassBalance;
+      credit_balances: {
+        Row: CreditBalance;
         Insert: never;
         /** Server only (service role). */
-        Update: Partial<Pick<ClassBalance, "low_warned_at_purchased">>;
+        Update: Partial<Pick<CreditBalance, "low_warned_at_purchased">>;
         Relationships: [];
       };
       bookings: {
@@ -357,7 +357,7 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
-      class_ledger: {
+      credit_ledger: {
         Row: LedgerRow;
         Insert: never;
         Update: never;
@@ -395,7 +395,7 @@ export type Database = {
         Args: { p_booking_id: string; p_starts_at: string };
         Returns: Booking;
       };
-      move_classes: {
+      move_credits: {
         Args: { p_learner_id: string; p_from_student: string; p_to_student: string; p_teacher_id: string; p_count: number };
         Returns: undefined;
       };

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { getCurrentLearner } from "./auth/dal";
 import { createAdminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
-import type { ClassBalance, Learner, Student } from "@/types/database";
+import type { CreditBalance, Learner, Student } from "@/types/database";
 
 /** Which learner (child) the account holder is looking at. */
 export const STUDENT_COOKIE = "vt_student";
@@ -13,11 +13,11 @@ export type TeacherInfo = { id: string; fullName: string; firstName: string; pho
 
 export type StudentSummary = Student & {
   /** Their main bundle (most recently active teacher), if they have one. */
-  balance: ClassBalance | null;
+  balance: CreditBalance | null;
   teacher: TeacherInfo | null;
-  toBook: number;
+  creditsLeft: number;
   booked: number;
-  done: number;
+  used: number;
 };
 
 export type LearnerContext = {
@@ -36,7 +36,7 @@ export async function getLearnerContext(): Promise<LearnerContext> {
   const now = new Date();
   const [{ data: students }, { data: balances }, { data: upcoming }, cookieStore] = await Promise.all([
     supabase.from("students").select("*").eq("learner_id", learner.id).order("created_at"),
-    supabase.from("class_balances").select("*").order("updated_at", { ascending: false }),
+    supabase.from("credit_balances").select("*").order("updated_at", { ascending: false }),
     supabase
       .from("bookings")
       .select("student_id, teacher_id")
@@ -66,17 +66,17 @@ export async function getLearnerContext(): Promise<LearnerContext> {
   );
 
   const summaries: StudentSummary[] = (students ?? []).map((s) => {
-    const mine = (balances ?? []).filter((b) => b.student_id === s.id && b.classes_purchased > 0);
+    const mine = (balances ?? []).filter((b) => b.student_id === s.id && b.credits_purchased > 0);
     const balance = mine[0] ?? null;
     const booked = balance ? (upcoming ?? []).filter((u) => u.student_id === s.id && u.teacher_id === balance.teacher_id).length : 0;
-    const toBook = balance ? balance.classes_purchased - balance.classes_used : 0;
+    const creditsLeft = balance ? balance.credits_purchased - balance.credits_used : 0;
     return {
       ...s,
       balance,
       teacher: balance ? (teacherById.get(balance.teacher_id) ?? null) : null,
-      toBook,
+      creditsLeft,
       booked,
-      done: balance ? Math.max(0, balance.classes_used - booked) : 0,
+      used: balance ? Math.max(0, balance.credits_used - booked) : 0,
     };
   });
 

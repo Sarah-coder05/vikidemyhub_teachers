@@ -51,7 +51,7 @@ async function Schedule({ searchParams }: PageProps<"/schedule">) {
       .eq("status", "booked")
       .gte("ends_at", now.toISOString())
       .lte("starts_at", new Date(now.getTime() + 70 * 86_400_000).toISOString()),
-    supabase.from("class_balances").select("student_id, classes_purchased, classes_used").eq("teacher_id", teacher.id),
+    supabase.from("credit_balances").select("student_id, credits_purchased, credits_used").eq("teacher_id", teacher.id),
     supabase
       .from("payments")
       .select("student_id, subjects, paid_at")
@@ -89,8 +89,8 @@ async function Schedule({ searchParams }: PageProps<"/schedule">) {
       payerName: learner?.full_name ?? null,
       learnerTz: learner?.timezone ?? null,
       subject: subjectLine(subjectsByStudent.get(b.student_id) ?? []),
-      left: bal ? bal.classes_purchased - bal.classes_used : 0,
-      purchased: bal?.classes_purchased ?? 0,
+      creditsLeft: bal ? bal.credits_purchased - bal.credits_used : 0,
+      creditsBought: bal?.credits_purchased ?? 0,
       colour: colourFor(b.student_id),
     };
   });

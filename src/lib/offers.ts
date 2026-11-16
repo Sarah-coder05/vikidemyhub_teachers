@@ -48,17 +48,17 @@ export async function loadTeacherOffer(slug: string): Promise<TeacherOffer | nul
 
   const [{ data: payout }, { data: rows }] = await Promise.all([
     admin.from("teacher_payout_accounts").select("paystack_mode").eq("teacher_id", t.id).maybeSingle(),
-    admin.from("teacher_bundles").select("classes, discount_percent, enabled").eq("teacher_id", t.id),
+    admin.from("teacher_bundles").select("credits, discount_percent, enabled").eq("teacher_id", t.id),
   ]);
   if (!payout || payout.paystack_mode !== mode) return null;
 
   const defaults = { 4: 0, 8: 5, 12: 10 } as const;
-  const bundles = BUNDLE_SIZES.map((classes) => {
-    const row = rows?.find((r) => r.classes === classes);
-    return { classes, discount: row?.discount_percent ?? defaults[classes], enabled: row?.enabled ?? true };
+  const bundles = BUNDLE_SIZES.map((credits) => {
+    const row = rows?.find((r) => r.credits === credits);
+    return { credits, discount: row?.discount_percent ?? defaults[credits], enabled: row?.enabled ?? true };
   })
     .filter((b) => b.enabled)
-    .map((b) => quoteBundle(t.class_price_ngn as number, b.classes, b.discount));
+    .map((b) => quoteBundle(t.class_price_ngn as number, b.credits, b.discount));
   if (!bundles.length) return null;
 
   const fullName = t.full_name?.trim() || "Your tutor";

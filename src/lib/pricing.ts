@@ -1,7 +1,8 @@
 import type { BundleSize } from "@/types/database";
 
 /**
- * Class prices and how a payment splits. Shared by the teacher's "Get paid" page and
+ * Prices and how a payment splits. Learners buy credits in bundles; 1 credit = one 60-minute class,
+ * and teachers set their price per class. Shared by the teacher's "Get paid" page and
  * (later) checkout, so what a teacher is shown is exactly what Paystack is asked to do.
  * Amounts are worked out in kobo (₦1 = 100 kobo) to avoid rounding drift.
  */
@@ -26,7 +27,8 @@ export function paystackFeeKobo(amountKobo: number) {
 }
 
 export type BundleQuote = {
-  classes: BundleSize;
+  /** How many credits the bundle gives (1 credit = 1 class). */
+  credits: BundleSize;
   discountPercent: number;
   /** What the learner pays, in whole naira. */
   totalNgn: number;
@@ -37,17 +39,17 @@ export type BundleQuote = {
   teacherReceivesKobo: number;
 };
 
-export function quoteBundle(priceNgn: number, classes: BundleSize, discountPercent: number): BundleQuote {
-  const full = priceNgn * classes;
+export function quoteBundle(priceNgn: number, credits: BundleSize, discountPercent: number): BundleQuote {
+  const full = priceNgn * credits;
   const totalNgn = Math.round((full * (100 - discountPercent)) / 100);
   const totalKobo = totalNgn * 100;
   const paystack = paystackFeeKobo(totalKobo);
   const vikidemy = Math.round((totalKobo * VIKIDEMY_PERCENT) / 100);
   return {
-    classes,
+    credits,
     discountPercent,
     totalNgn,
-    perClassNgn: Math.round(totalNgn / classes),
+    perClassNgn: Math.round(totalNgn / credits),
     savingNgn: full - totalNgn,
     paystackFeeKobo: paystack,
     vikidemyFeeKobo: vikidemy,

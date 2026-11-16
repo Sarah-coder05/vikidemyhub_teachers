@@ -39,7 +39,7 @@ export async function checkBankAccount(
 
 export type PaymentsInput = {
   priceNgn: number | null;
-  bundles: { classes: BundleSize; discountPercent: number; enabled: boolean }[];
+  bundles: { credits: BundleSize; discountPercent: number; enabled: boolean }[];
   /** Only sent when the teacher is adding or changing their bank account. */
   bank?: { bankCode: string; accountNumber: string; proof?: string };
 };
@@ -59,10 +59,10 @@ export async function savePayments(input: PaymentsInput): Promise<PaymentsResult
     };
   }
   const bundles = Array.isArray(input?.bundles) ? input.bundles : [];
-  const rows = BUNDLE_SIZES.map((classes) => {
-    const b = bundles.find((x) => x?.classes === classes);
+  const rows = BUNDLE_SIZES.map((credits) => {
+    const b = bundles.find((x) => x?.credits === credits);
     return b && isValidDiscount(b.discountPercent) && typeof b.enabled === "boolean"
-      ? { teacher_id: userId, classes, discount_percent: b.discountPercent, enabled: b.enabled }
+      ? { teacher_id: userId, credits, discount_percent: b.discountPercent, enabled: b.enabled }
       : null;
   });
   if (rows.some((r) => r === null)) return { ok: false, error: "Something didn't look right. Please refresh and try again." };
@@ -136,7 +136,7 @@ export async function savePayments(input: PaymentsInput): Promise<PaymentsResult
 
   const { error: bundleError } = await supabase
     .from("teacher_bundles")
-    .upsert(rows as NonNullable<(typeof rows)[number]>[], { onConflict: "teacher_id,classes" });
+    .upsert(rows as NonNullable<(typeof rows)[number]>[], { onConflict: "teacher_id,credits" });
   if (bundleError) return { ok: false, error: "We couldn't save your bundles. Please try again." };
 
   // Show the new prices on the teacher's public page straight away.

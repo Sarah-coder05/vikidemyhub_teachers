@@ -28,9 +28,9 @@ async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]
   const supabase = await createClient();
   const [{ data: student }, { data: balance }, { data: payment }, { data: moving }] = await Promise.all([
     supabase.from("students").select("id, first_name, is_self").eq("id", studentId).maybeSingle(),
-    supabase.from("class_balances").select("*").eq("student_id", studentId).eq("teacher_id", teacherId).maybeSingle(),
+    supabase.from("credit_balances").select("*").eq("student_id", studentId).eq("teacher_id", teacherId).maybeSingle(),
     paidRef
-      ? supabase.from("payments").select("classes, status").eq("reference", paidRef).eq("student_id", studentId).maybeSingle()
+      ? supabase.from("payments").select("credits, status").eq("reference", paidRef).eq("student_id", studentId).maybeSingle()
       : Promise.resolve({ data: null }),
     moveId
       ? supabase.from("bookings").select("id, starts_at, status").eq("id", moveId).eq("student_id", studentId).maybeSingle()
@@ -59,8 +59,8 @@ async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]
             </span>
             <div>
               <p className="m-0 text-[17px] font-semibold">
-                Payment successful. {payment.classes} classes with {teacherFirst} are ready
-                {student.is_self ? "" : ` for ${student.first_name}`}.
+                Payment successful. {student.is_self ? "You have" : `${student.first_name} has`} {payment.credits} credits for classes with{" "}
+                {teacherFirst}.
               </p>
               <p className="m-0 text-sm text-on-dark">Now pick your class times.</p>
             </div>
@@ -81,7 +81,7 @@ async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]
           isSelf={student.is_self}
           teacher={{ fullName: t.full_name ?? "Your teacher", firstName: teacherFirst, photoUrl: t.photo_url, slug: t.public_slug }}
           slots={slots}
-          left={balance.classes_purchased - balance.classes_used}
+          creditsLeft={balance.credits_purchased - balance.credits_used}
           minNoticeHours={schedule.availability.minNoticeHours}
           move={move}
           nowIso={now.toISOString()}

@@ -7,7 +7,7 @@ const faqs = [
   },
   {
     q: "Can I bring students I already teach?",
-    a: "Yes. Send them your profile link. They sign up, buy classes from you and book your free slots.",
+    a: "Yes. Send them your profile link. They sign up, buy credits for your classes and book your free slots.",
   },
   {
     q: "How is this different from Vikidemy Hub?",
@@ -15,7 +15,7 @@ const faqs = [
   },
   {
     q: "How and when do I get paid?",
-    a: "Learners pay through Paystack when they buy a bundle. Your share, after Vikidemy's 5% and Paystack's card fee, goes straight to your bank account the next working day. You see a breakdown of every payment.",
+    a: "Learners pay through Paystack when they buy credits (1 credit = one 60-minute class). Your share, after Vikidemy's 5% and Paystack's card fee, goes straight to your bank account the next working day. You see a breakdown of every payment.",
   },
 ];
 

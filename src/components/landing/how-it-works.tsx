@@ -3,7 +3,7 @@ import { CheckIcon } from "@/components/icons";
 
 const steps = [
   { title: "Create your account", body: "Sign up free, then add your bank account and your price per class. No approval needed." },
-  { title: "Share your link", body: "Send your profile link to learners. They sign up, pick a bundle and pay." },
+  { title: "Share your link", body: "Send your profile link to learners. They sign up and buy credits for your classes." },
   { title: "Set your availability", body: "Choose the hours you teach. Students pick a slot that works for them." },
   { title: "Teach live", body: "When it's time, you both click Join and class starts in the browser." },
 ];

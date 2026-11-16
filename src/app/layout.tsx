@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: "Vikidemy Teachers — Run your tutoring in one place",
   description:
-    "Add your students, let them book your free slots, and teach live classes right in the browser. No Zoom links, no spreadsheets, no chasing.",
+    "Share your link, sell class credits and teach live in the browser. Learners book your free slots, and you get paid straight to your bank.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
