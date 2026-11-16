@@ -124,6 +124,7 @@ async function Learn() {
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3">
                     <span className="min-w-0 text-[15px]">
                       <span className="font-semibold">{p.classes} classes</span> with {t?.full_name ?? "a teacher"} for {p.student_name}
+                      {p.subjects?.length > 0 && <span className="text-muted"> · {p.subjects.join(", ")}</span>}
                       <span className="block text-[13px] text-muted">
                         {new Date(p.paid_at ?? p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                       </span>

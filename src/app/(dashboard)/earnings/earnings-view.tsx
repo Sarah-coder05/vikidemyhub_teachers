@@ -9,6 +9,7 @@ export type EarningsRow = {
   id: string;
   date: string;
   student: string;
+  subjects: string[];
   payer: string | null;
   classes: number;
   paid: string;
@@ -158,6 +159,11 @@ export function EarningsView({ rows, bank, publicSlug }: { rows: EarningsRow[]; 
             <p className="m-0 text-sm text-muted">
               For {selected.student} · {selected.date}
             </p>
+            {selected.subjects.length > 0 && (
+              <p className="mt-1.5 mb-0 text-sm">
+                <span className="text-muted">Classes for:</span> <span className="font-semibold">{selected.subjects.join(", ")}</span>
+              </p>
+            )}
           </div>
           <dl className="m-0 flex flex-col gap-2.5 rounded-2xl bg-surface p-4 text-[15px]">
             <div className="flex justify-between gap-3">

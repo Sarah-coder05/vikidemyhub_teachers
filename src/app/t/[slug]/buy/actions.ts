@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getSiteUrl } from "@/lib/auth/site-url";
+import { MAX_BUNDLE_SUBJECTS, SUBJECT_MAX_LENGTH } from "@/lib/learner-options";
 import { loadTeacherOffer } from "@/lib/offers";
 import { newPaymentReference } from "@/lib/payments";
 import { initializeTransaction, paystackMode } from "@/lib/paystack";
@@ -9,7 +10,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 /** "Pay": records the payment as pending, then sends the learner to Paystack's secure page. */
-export async function startCheckout(slug: string, studentId: string, classes: number): Promise<{ error: string }> {
+export async function startCheckout(
+  slug: string,
+  studentId: string,
+  classes: number,
+  subjectsInput: string[],
+): Promise<{ error: string }> {
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
@@ -22,6 +28,16 @@ export async function startCheckout(slug: string, studentId: string, classes: nu
   ]);
   if (!learner) return { error: "Please log in with your learner account to buy classes." };
   if (!student) return { error: "Please choose who the classes are for." };
+
+  const subjects = [
+    ...new Set(
+      (Array.isArray(subjectsInput) ? subjectsInput : [])
+        .filter((v): v is string => typeof v === "string")
+        .map((v) => v.trim().replace(/\s+/g, " ").slice(0, SUBJECT_MAX_LENGTH))
+        .filter(Boolean),
+    ),
+  ].slice(0, MAX_BUNDLE_SUBJECTS);
+  if (!subjects.length) return { error: "Please choose what the classes are for." };
 
   const offer = await loadTeacherOffer(slug);
   if (!offer) return { error: "This teacher isn't taking new bookings right now." };
@@ -44,6 +60,7 @@ export async function startCheckout(slug: string, studentId: string, classes: nu
     student_id: student.id,
     teacher_id: offer.teacherId,
     student_name: student.first_name,
+    subjects,
     payer_name: learner.full_name,
     payer_email: learner.email,
     classes: quote.classes,
@@ -69,7 +86,7 @@ export async function startCheckout(slug: string, studentId: string, classes: nu
     vikidemyFeeKobo: quote.vikidemyFeeKobo,
     // Paystack adds ?reference=... when it sends the learner back.
     callbackUrl: `${siteUrl}/learn/paid`,
-    metadata: { student: student.first_name, teacher: offer.fullName, classes: quote.classes },
+    metadata: { student: student.first_name, teacher: offer.fullName, classes: quote.classes, subjects: subjects.join(", ") },
   });
   if ("error" in checkout) {
     // Nothing was charged and the learner never saw a payment page: don't keep it as a "payment".

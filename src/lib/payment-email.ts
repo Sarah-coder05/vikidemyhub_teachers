@@ -40,7 +40,10 @@ export async function emailTeacherAboutPayment(p: Payment) {
 
 /** The email itself (separate so it can be previewed without sending). */
 export function buildPaymentEmail(
-  p: Pick<Payment, "student_name" | "payer_name" | "classes" | "amount_kobo" | "paystack_fee_kobo" | "vikidemy_fee_kobo"> & { paid_at: string },
+  p: Pick<Payment, "student_name" | "payer_name" | "classes" | "amount_kobo" | "paystack_fee_kobo" | "vikidemy_fee_kobo"> & {
+    paid_at: string;
+    subjects?: string[];
+  },
   teacherName: string | null,
   payout: { bank_name: string; account_last4: string } | null,
 ) {
@@ -77,6 +80,7 @@ export function buildPaymentEmail(
   </table>
   <p style="margin:20px 0;font-size:15px;line-height:1.6">It will arrive in your <strong>${bank}</strong> on <strong>${arrives}</strong>.</p>
   <a href="${SITE}/earnings" style="display:block;background:#11809f;color:#ffffff;text-align:center;text-decoration:none;font-weight:600;font-size:16px;padding:15px 20px;border-radius:12px">View earnings</a>
+  ${p.subjects?.length ? `<p style="margin:0 0 20px;font-size:15px;line-height:1.6">Classes for: <strong>${p.subjects.map(escapeHtml).join(", ")}</strong></p>` : ""}
   <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#4a5565">${student} now has ${p.classes} more classes with you.</p>
 </td></tr></table>
 <p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#4a5565;text-align:center">Vikidemy Hub · Lagos, Nigeria<br>You're getting this because you teach on Vikidemy Teachers. Payment emails can't be turned off.</p>

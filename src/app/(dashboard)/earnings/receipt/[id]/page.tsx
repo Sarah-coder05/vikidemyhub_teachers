@@ -44,6 +44,7 @@ async function Receipt({ params }: { params: PageProps<"/earnings/receipt/[id]">
     ["Learner", p.student_name],
     ["Paid by", p.payer_name ?? p.payer_email],
     ["Bundle", `${p.classes} classes${p.discount_percent ? ` (${p.discount_percent}% bundle discount)` : ""}`],
+    ...(p.subjects?.length ? ([["Classes for", p.subjects.join(", ")]] as [string, string][]) : []),
     ["Payment method", p.channel ? `${p.channel[0].toUpperCase()}${p.channel.slice(1).replace(/_/g, " ")} via Paystack` : "Paystack"],
     ["Reference", p.reference],
     ["Payout", `${payout ? `${payout.bank_name} ••••${payout.account_last4}, ` : ""}expected ${weekdayDayMonth(expectedPayoutDay(p.paid_at))}`],
