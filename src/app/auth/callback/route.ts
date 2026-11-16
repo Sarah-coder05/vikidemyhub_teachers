@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
-  const next = safeNextPath(searchParams.get("next"));
+  let next = safeNextPath(searchParams.get("next"));
 
   if (searchParams.get("error")) {
     return NextResponse.redirect(`${origin}/login?error=link`);
@@ -25,6 +25,13 @@ export async function GET(request: NextRequest) {
 
   if (tokenHash && type) {
     signedIn = !(await supabase.auth.verifyOtp({ token_hash: tokenHash, type })).error;
+    // If an email template uses the wrong link (e.g. a reset email with a "confirm" link),
+    // try the other kind so the person isn't locked out, and send them to the matching page.
+    if (!signedIn && (type === "email" || type === "recovery")) {
+      const other: EmailOtpType = type === "email" ? "recovery" : "email";
+      signedIn = !(await supabase.auth.verifyOtp({ token_hash: tokenHash, type: other })).error;
+      if (signedIn) next = other === "recovery" ? "/reset-password" : next === "/reset-password" ? "/dashboard" : next;
+    }
   } else if (code) {
     signedIn = !(await supabase.auth.exchangeCodeForSession(code)).error;
   }
