@@ -1,0 +1,131 @@
+// Learner-side rules and wording. Pure functions (no I/O) so pages, emails and tests share them.
+
+import { CANCEL_HOURS, RESCHEDULE_HOURS } from "./slots";
+import type { LedgerReason } from "@/types/database";
+
+// ---------------------------------------------------------------------------
+// What can be changed, and when
+// ---------------------------------------------------------------------------
+
+export type ChangeRule = "cancel_or_move" | "move_only" | "locked";
+
+/**
+ * 24 hours or more before: cancel (class goes back) or move.
+ * From 1 hour up to 24 hours before: move only.
+ * Less than 1 hour before: no changes.
+ * Exactly 24 hours counts as "24 hours or more"; exactly 1 hour still allows moving.
+ */
+export function changeRule(startsAt: string | Date, now: Date): ChangeRule {
+  const ms = new Date(startsAt).getTime() - now.getTime();
+  if (ms >= CANCEL_HOURS * 3_600_000) return "cancel_or_move";
+  if (ms >= RESCHEDULE_HOURS * 3_600_000) return "move_only";
+  return "locked";
+}
+
+export const RULE_LABEL: Record<ChangeRule, string> = {
+  cancel_or_move: "Can cancel or move",
+  move_only: "Move only",
+  locked: "Starting soon",
+};
+
+/** "Today, in 6 hours", "Tomorrow", "In 2 days", "In 3 hours", "In 25 minutes" */
+export function relativeTime(startsAt: string | Date, now: Date, sameDay: boolean) {
+  const ms = new Date(startsAt).getTime() - now.getTime();
+  const mins = Math.round(ms / 60_000);
+  const hours = Math.round(ms / 3_600_000);
+  const days = Math.round(ms / 86_400_000);
+  if (ms <= 0) return "Now";
+  if (mins < 60) return `In ${mins} ${mins === 1 ? "minute" : "minutes"}`;
+  if (sameDay) return `Today, in ${hours} ${hours === 1 ? "hour" : "hours"}`;
+  if (hours < 24) return `In ${hours} ${hours === 1 ? "hour" : "hours"}`;
+  if (days <= 1) return "Tomorrow";
+  return `In ${days} days`;
+}
+
+// ---------------------------------------------------------------------------
+// Class ledger: plain words and a running "to book" total
+// ---------------------------------------------------------------------------
+
+export type LedgerEntry = {
+  id: number;
+  createdAt: string;
+  change: number;
+  reason: LedgerReason;
+  /** Class times for booked / cancelled rows (ISO), already in order. */
+  classTimes: string[];
+  otherName?: string | null;
+  teacherFirst: string;
+};
+
+export type LedgerLine = { id: number; createdAt: string; text: string; change: number; toBook: number };
+
+/** Oldest first. Each line carries the running "to book" total after it. */
+export function ledgerLines(entries: LedgerEntry[], day: (iso: string) => string, dayNum: (iso: string) => string): LedgerLine[] {
+  let total = 0;
+  return [...entries]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)
+    .map((e) => {
+      total += e.change;
+      const n = Math.abs(e.change);
+      const classes = `${n} ${n === 1 ? "class" : "classes"}`;
+      let text: string;
+      switch (e.reason) {
+        case "bought":
+          text = `Bought ${classes}`;
+          break;
+        case "booked":
+          text =
+            e.classTimes.length === 1
+              ? `Booked ${day(e.classTimes[0])}`
+              : `Booked ${classes}${e.classTimes.length ? ` (${listDays(e.classTimes, dayNum)})` : ""}`;
+          break;
+        case "cancelled_returned":
+          text = `Cancelled ${e.classTimes[0] ? day(e.classTimes[0]) : "a class"}, class returned`;
+          break;
+        case "teacher_cancelled":
+          text = `${e.teacherFirst} cancelled ${e.classTimes[0] ? day(e.classTimes[0]) : "a class"}, class returned`;
+          break;
+        case "moved_to_sibling":
+          text = `Moved ${classes} to ${e.otherName ?? "another child"}`;
+          break;
+        case "moved_from_sibling":
+          text = `${classes.charAt(0).toUpperCase()}${classes.slice(1)} moved from ${e.otherName ?? "another child"}`;
+          break;
+      }
+      return { id: e.id, createdAt: e.createdAt, text, change: e.change, toBook: total };
+    });
+}
+
+/** "17, 19, 23, 26 Nov" or "30 Nov, 2, 4 Dec" */
+function listDays(isos: string[], dayNum: (iso: string) => string) {
+  const parts = isos.map((i) => dayNum(i).split(" ")); // ["17", "Nov"]
+  const out: string[] = [];
+  parts.forEach(([d, m], i) => {
+    const next = parts[i + 1];
+    out.push(next && next[1] === m ? d : `${d} ${m}`);
+  });
+  return out.join(", ");
+}
+
+// ---------------------------------------------------------------------------
+// Running low and moving classes
+// ---------------------------------------------------------------------------
+
+export const LOW_AT = 2;
+
+/**
+ * Send the running-low email when a child has 2 or fewer classes left (booked + to book),
+ * once per bundle: we remember the purchased total it was sent for, so buying more resets it.
+ */
+export function shouldWarnRunningLow(b: { purchased: number; toBook: number; bookedUpcoming: number; warnedAtPurchased: number | null }) {
+  if (b.purchased <= 0) return false;
+  const left = b.toBook + b.bookedUpcoming;
+  return left <= LOW_AT && b.warnedAtPurchased !== b.purchased;
+}
+
+/** Checks a move and works out the numbers after it. */
+export function planMove(fromToBook: number, toToBook: number, count: number) {
+  if (!Number.isInteger(count) || count < 1) return { ok: false as const, error: "Choose how many classes to move." };
+  if (count > fromToBook) return { ok: false as const, error: "Only classes that aren't booked can move." };
+  return { ok: true as const, fromAfter: fromToBook - count, toAfter: toToBook + count };
+}

@@ -1,185 +1,189 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
-import { getCurrentLearner } from "@/lib/auth/dal";
+import { subjectLine } from "@/lib/bookings";
+import { getLearnerContext, possessive } from "@/lib/learner-context";
 import { settleLearnerPayments } from "@/lib/payments";
-import { nairaFromKobo } from "@/lib/pricing";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { clock, utcToZoned } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "./shell";
-import { AddStudent, MoveClasses } from "./student-tools";
-import { UpcomingClasses } from "./upcoming-classes";
 
 export const metadata = { title: "Your classes — Vikidemy Teachers" };
 
 export default function LearnPage() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-surface" aria-busy="true" />}>
-      <Learn />
+      <Home />
     </Suspense>
   );
 }
 
-/** Paid payments, plus unfinished ones from the last day (older unfinished checkouts are noise). */
-function paidOrRecent<T extends { status: string; created_at: string }>(payments: T[]) {
-  const dayAgo = Date.now() - 86_400_000;
-  return payments.filter((p) => p.status === "success" || new Date(p.created_at).getTime() > dayAgo);
-}
+const card = "box-border flex flex-col gap-4 rounded-3xl bg-white p-[clamp(18px,3vw,26px)]";
+const JOIN_OPENS_MIN = 10;
 
-const STATUS_LABEL = { success: "Paid", pending: "Not finished", failed: "Failed", abandoned: "Not finished" } as const;
-const card = "box-border flex flex-col gap-4 rounded-3xl bg-white p-[clamp(20px,3vw,28px)]";
-
-async function Learn() {
-  const learner = await getCurrentLearner();
+async function Home() {
+  const first = await getLearnerContext();
   // Catch payments where the learner closed Paystack's page before coming back.
-  await settleLearnerPayments(learner.id).catch(() => {});
+  const settled = await settleLearnerPayments(first.learner.id).then(() => true).catch(() => false);
+  const ctx = settled ? await getLearnerContext() : first;
+  const { learner, selected: s, zone, now } = ctx;
+  const firstName = learner.full_name?.split(" ")[0] ?? "there";
+
+  if (!s) {
+    return (
+      <LearnerShell ctx={ctx} current="home">
+        <main className="mx-auto box-border flex max-w-[1120px] flex-col gap-5 px-6 py-8 max-sm:px-4">
+          <h1 className="m-0 text-[clamp(26px,3.6vw,32px)] font-medium tracking-[-0.02em]">Hi {firstName}</h1>
+          <section className={card}>
+            <p className="m-0 text-[15px] text-muted">Add a learner in your account settings to get started.</p>
+            <Link href="/learn/settings#learners" className="self-start font-semibold text-brand-dark underline">
+              Add a child
+            </Link>
+          </section>
+        </main>
+      </LearnerShell>
+    );
+  }
 
   const supabase = await createClient();
-  const now = new Date();
-  const [{ data: students }, { data: balances }, { data: payments }, { data: bookings }] = await Promise.all([
-    supabase.from("students").select("*").eq("learner_id", learner.id).order("created_at"),
-    supabase.from("class_balances").select("*"),
-    supabase.from("payments").select("*").eq("learner_id", learner.id).order("created_at", { ascending: false }).limit(20),
+  const teacher = s.teacher;
+  const [{ data: upcoming }, { data: payment }] = await Promise.all([
     supabase
       .from("bookings")
-      .select("id, starts_at, student_id, teacher_id")
-      .eq("learner_id", learner.id)
+      .select("id, starts_at, ends_at")
+      .eq("student_id", s.id)
       .eq("status", "booked")
       .gt("ends_at", now.toISOString())
       .order("starts_at")
-      .limit(200),
+      .limit(3),
+    teacher
+      ? supabase.from("payments").select("subjects").eq("student_id", s.id).eq("teacher_id", teacher.id).eq("status", "success").order("paid_at", { ascending: false }).limit(1).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
-
-  // Teacher names and links (server-only read; learners can't read the teachers table).
-  const teacherIds = [...new Set([...(balances ?? []).map((b) => b.teacher_id), ...(payments ?? []).map((p) => p.teacher_id)])].filter(
-    (id): id is string => Boolean(id),
-  );
-  const { data: teachers } = teacherIds.length
-    ? await createAdminClient().from("teachers").select("id, full_name, photo_url, public_slug, is_public").in("id", teacherIds)
-    : { data: [] };
-  const teacherById = new Map((teachers ?? []).map((t) => [t.id, t]));
-
-  const firstName = learner.full_name?.split(" ")[0] ?? "there";
-  const shown = paidOrRecent(payments ?? []);
+  const subject = s.subject || subjectLine(payment?.subjects ?? []) || "Class";
+  const next = upcoming?.[0] ?? null;
+  const later = (upcoming ?? []).slice(next ? 1 : 0, next ? 3 : 2);
+  const today = utcToZoned(now, zone).date;
+  const dayLabel = (iso: string) => {
+    const d = utcToZoned(new Date(iso), zone).date;
+    if (d === today) return "Today";
+    return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: zone }).format(new Date(iso));
+  };
+  const total = s.toBook + s.booked;
+  const bookHref = teacher ? `/learn/book/${s.id}/${teacher.id}` : null;
+  const buyHref = teacher?.slug && teacher.isPublic ? `/t/${teacher.slug}/buy` : null;
 
   return (
-    <LearnerShell name={learner.full_name ?? learner.email}>
-      <main className="mx-auto box-border flex max-w-[1120px] flex-col gap-5 px-6 py-8 max-sm:px-4">
+    <LearnerShell ctx={ctx} current="home">
+      <main className="mx-auto box-border flex max-w-[1120px] flex-col gap-4 px-6 py-8 max-sm:px-4 max-sm:py-5">
         <h1 className="m-0 text-[clamp(26px,3.6vw,32px)] font-medium tracking-[-0.02em]">Hi {firstName}</h1>
 
-        {(students ?? []).map((s) => {
-          const mine = (balances ?? []).filter((b) => b.student_id === s.id);
-          return (
-            <section key={s.id} aria-label={s.is_self ? "Your classes" : `${s.first_name}'s classes`} className={card}>
-              <h2 className="m-0 text-xl font-semibold">
-                {s.is_self ? "Your classes" : `${s.first_name}'s classes`}
-                {s.level && <span className="ml-2 text-sm font-normal text-muted">{s.level}</span>}
-              </h2>
-              {mine.length === 0 && <p className="m-0 text-[15px] text-muted">No classes bought yet.</p>}
-              {mine.map((b) => {
-                const t = teacherById.get(b.teacher_id);
-                const left = b.classes_purchased - b.classes_used;
-                const upcoming = (bookings ?? []).filter((k) => k.student_id === s.id && k.teacher_id === b.teacher_id);
-                const pct = b.classes_purchased ? Math.max(3, (left / b.classes_purchased) * 100) : 0;
-                const teacherFirst = t?.full_name?.split(" ")[0] ?? "your teacher";
-                return (
-                  <div key={b.teacher_id} className="flex flex-col gap-4 rounded-2xl border border-line p-5">
-                    <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-                      <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2.5">
-                        <div className="flex items-center gap-3">
-                          <Avatar url={t?.photo_url ?? null} name={t?.full_name ?? "Teacher"} size={40} />
-                          <p className="m-0 text-sm text-muted">
-                            Classes with <span className="font-semibold text-ink">{t?.full_name ?? "your teacher"}</span>
-                          </p>
-                        </div>
-                        <p className="m-0 flex flex-wrap items-baseline gap-x-2">
-                          <span className="text-[40px] leading-none font-semibold tabular-nums">{left}</span>
-                          <span className="text-lg text-muted">
-                            of {b.classes_purchased} left to book
-                            {upcoming.length > 0 && ` · ${upcoming.length} booked`}
-                          </span>
-                        </p>
-                        <div aria-hidden="true" className="h-2 rounded-full bg-line">
-                          <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-2.5">
-                        {left > 0 && (
-                          <Link
-                            href={`/learn/book/${s.id}/${b.teacher_id}`}
-                            className="inline-flex min-h-12 items-center rounded-[12px] bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-dark"
-                          >
-                            Book {left === 1 ? "a class" : "classes"} with {teacherFirst}
-                          </Link>
-                        )}
-                        {t?.public_slug && t.is_public && (
-                          <Link
-                            href={`/t/${t.public_slug}/buy`}
-                            className="inline-flex min-h-12 items-center rounded-[12px] border border-line-strong bg-white px-5 text-[15px] font-semibold text-ink hover:border-ink"
-                          >
-                            Buy more
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-                    <UpcomingClasses
-                      nowIso={now.toISOString()}
-                      classes={upcoming.map((k) => ({ id: k.id, startsAt: k.starts_at, studentId: k.student_id, teacherId: k.teacher_id }))}
-                    />
-                    <MoveClasses
-                      fromStudent={s.id}
-                      fromName={s.first_name}
-                      isSelf={s.is_self}
-                      teacherId={b.teacher_id}
-                      teacherFirst={teacherFirst}
-                      unused={left}
-                      others={(students ?? []).filter((o) => o.id !== s.id).map((o) => ({ id: o.id, name: o.is_self ? `${o.first_name} (me)` : o.first_name }))}
-                    />
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-4">
+            {/* Next class */}
+            {next ? (
+              <section aria-label="Next class" className="flex flex-col gap-4 rounded-3xl bg-ink p-[clamp(18px,3vw,26px)] text-white">
+                <div className="flex items-center gap-3.5">
+                  {teacher && (
+                    <span className="rounded-full ring-2 ring-[#1FA5C9]">
+                      <Avatar url={teacher.photoUrl} name={teacher.fullName} size={52} />
+                    </span>
+                  )}
+                  <div>
+                    <p className="m-0 text-[13px] font-semibold tracking-[0.06em] text-sky-light uppercase">Next class · {dayLabel(next.starts_at)}</p>
+                    <p className="m-0 text-xl font-semibold">
+                      {subject} · {clock(next.starts_at, zone)}
+                    </p>
                   </div>
-                );
-              })}
+                </div>
+                {(() => {
+                  const opensAt = new Date(Date.parse(next.starts_at) - JOIN_OPENS_MIN * 60_000);
+                  return now >= opensAt ? (
+                    <p className="m-0 rounded-[12px] bg-[#1FA5C9] px-4 py-3.5 text-center text-base font-semibold text-ink">
+                      Class time! The online classroom is coming soon.
+                    </p>
+                  ) : (
+                    <p className="m-0 rounded-[12px] bg-white/10 px-4 py-3.5 text-center text-base font-semibold">
+                      Join opens at {clock(opensAt.toISOString(), zone)}
+                      {dayLabel(next.starts_at) !== "Today" ? `, ${dayLabel(next.starts_at)}` : ""}
+                    </p>
+                  );
+                })()}
+              </section>
+            ) : null}
+
+            {/* Classes to book */}
+            <section aria-labelledby="bundle-heading" className={card}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="bundle-heading" className="m-0 text-base font-medium text-muted">
+                  {possessive(s)} classes{teacher ? ` with ${teacher.firstName}` : ""}
+                </h2>
+                <p className="m-0 text-[15px]">
+                  <span className="text-[22px] font-semibold tabular-nums">{s.toBook}</span> to book ·{" "}
+                  <span className="font-semibold tabular-nums">{s.booked}</span> booked
+                </p>
+              </div>
+              {s.balance ? (
+                <>
+                  <div aria-hidden="true" className="flex h-2 gap-1 overflow-hidden rounded-full">
+                    {s.booked > 0 && <div className="h-full rounded-full bg-brand" style={{ flex: s.booked }} />}
+                    {s.toBook > 0 && <div className="h-full rounded-full bg-[#A5DDEE]" style={{ flex: s.toBook }} />}
+                    {total === 0 && <div className="h-full flex-1 rounded-full bg-line" />}
+                  </div>
+                  {s.toBook > 0 && bookHref ? (
+                    <Link href={bookHref} className="flex min-h-12 items-center justify-center rounded-[12px] bg-brand text-base font-semibold text-white hover:bg-brand-dark">
+                      Book classes
+                    </Link>
+                  ) : buyHref ? (
+                    <Link href={buyHref} className="flex min-h-12 items-center justify-center rounded-[12px] bg-brand text-base font-semibold text-white hover:bg-brand-dark">
+                      Buy more classes
+                    </Link>
+                  ) : null}
+                </>
+              ) : (
+                <p className="m-0 text-[15px] text-muted">No classes bought yet for {s.is_self ? "you" : s.first_name}.</p>
+              )}
             </section>
-          );
-        })}
+          </div>
 
-        <AddStudent />
+          <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
+            <section aria-labelledby="coming-heading" className={card}>
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 id="coming-heading" className="m-0 text-lg font-semibold">
+                  Coming up
+                </h2>
+                <Link href="/learn/classes" className="text-[15px] font-semibold text-brand-dark underline underline-offset-2">
+                  See all
+                </Link>
+              </div>
+              {later.length ? (
+                <ul className="m-0 flex list-none flex-col p-0">
+                  {later.map((b) => (
+                    <li key={b.id} className="flex items-center justify-between gap-3 border-t border-line py-3.5 first:border-t-0 first:pt-0">
+                      <span className="text-[15px]">
+                        <span className="font-semibold">{dayLabel(b.starts_at)}</span> · {clock(b.starts_at, zone)}
+                      </span>
+                      <span className="text-[15px] text-muted">{subject}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="m-0 text-[15px] text-muted">{next ? "No other classes booked yet." : "No classes booked yet."}</p>
+              )}
+            </section>
 
-        <section aria-labelledby="payments-heading" className={card}>
-          <h2 id="payments-heading" className="m-0 text-xl font-semibold">
-            Payments
-          </h2>
-          {shown.length === 0 ? (
-            <p className="m-0 text-[15px] text-muted">No payments yet.</p>
-          ) : (
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {shown.map((p) => {
-                const t = p.teacher_id ? teacherById.get(p.teacher_id) : undefined;
-                return (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3">
-                    <span className="min-w-0 text-[15px]">
-                      <span className="font-semibold">{p.classes} classes</span> with {t?.full_name ?? "a teacher"} for {p.student_name}
-                      {p.subjects?.length > 0 && <span className="text-muted"> · {p.subjects.join(", ")}</span>}
-                      <span className="block text-[13px] text-muted">
-                        {new Date(p.paid_at ?? p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-                      </span>
-                    </span>
-                    <span className="flex items-center gap-3">
-                      <span className="font-semibold tabular-nums">{nairaFromKobo(p.amount_kobo)}</span>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          p.status === "success" ? "bg-[#ECFDF3] text-[#067647]" : "bg-surface text-muted"
-                        }`}
-                      >
-                        {STATUS_LABEL[p.status]}
-                      </span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <p className="m-0 text-[13px] text-muted">Payments are processed securely by Paystack.</p>
-        </section>
+            {teacher && (
+              <section aria-labelledby="latest-heading" className={card}>
+                <h2 id="latest-heading" className="m-0 text-lg font-semibold">
+                  Latest from {teacher.firstName}
+                </h2>
+                <p className="m-0 text-[15px] leading-[1.6] text-muted">
+                  After each class, {teacher.firstName}&apos;s summary and homework will appear here.
+                </p>
+              </section>
+            )}
+          </div>
+        </div>
       </main>
     </LearnerShell>
   );

@@ -157,8 +157,14 @@ export type Learner = {
   cross_border_consent_at: string | null;
   marketing_opt_in: boolean;
   marketing_opt_in_at: string | null;
-  /** The learner's device time zone, saved when they book (for emails). */
+  /** Chosen in settings (or the device's zone, saved when they first book). All class times use it. */
   timezone: string | null;
+  phone: string | null;
+  email_day_before: boolean;
+  email_hour_before: boolean;
+  email_summaries: boolean;
+  email_running_low: boolean;
+  save_data_default: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -167,8 +173,12 @@ export type Student = {
   id: string;
   learner_id: string;
   first_name: string;
+  last_name: string | null;
+  age: number | null;
   level: string | null;
+  subject: string | null;
   is_self: boolean;
+  guardian_consent_at: string | null;
   created_at: string;
 };
 
@@ -198,6 +208,8 @@ export type Payment = {
   paid_at: string | null;
   last_checked_at: string | null;
   refund_terms_accepted_at: string | null;
+  card_last4: string | null;
+  card_type: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -207,6 +219,7 @@ export type ClassBalance = {
   teacher_id: string;
   classes_purchased: number;
   classes_used: number;
+  low_warned_at_purchased: number | null;
   updated_at: string;
 };
 
@@ -222,6 +235,20 @@ export type TeacherAvailability = {
   updated_at: string;
 };
 
+export type LedgerReason = "bought" | "booked" | "cancelled_returned" | "teacher_cancelled" | "moved_to_sibling" | "moved_from_sibling";
+
+export type LedgerRow = {
+  id: number;
+  student_id: string;
+  teacher_id: string;
+  change: number;
+  reason: LedgerReason;
+  payment_id: string | null;
+  booking_ids: string[];
+  other_student_id: string | null;
+  created_at: string;
+};
+
 export type Booking = {
   id: string;
   teacher_id: string;
@@ -235,6 +262,8 @@ export type Booking = {
   class_returned: boolean;
   rescheduled_at: string | null;
   reminder_sent_at: string | null;
+  day_before_sent_at: string | null;
+  cancel_message: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -291,38 +320,46 @@ export type Database = {
       learners: {
         Row: Learner;
         Insert: Pick<Learner, "id" | "email"> & Partial<Omit<Learner, "id" | "email" | "created_at" | "updated_at">>;
-        Update: Partial<Pick<Learner, "full_name" | "terms_accepted_at" | "terms_version" | "privacy_version" | "cross_border_consent_at" | "marketing_opt_in" | "marketing_opt_in_at" | "timezone">>;
+        Update: Partial<Pick<Learner, "full_name" | "terms_accepted_at" | "terms_version" | "privacy_version" | "cross_border_consent_at" | "marketing_opt_in" | "marketing_opt_in_at" | "timezone" | "phone" | "email_day_before" | "email_hour_before" | "email_summaries" | "email_running_low" | "save_data_default">>;
         Relationships: [];
       };
       students: {
         Row: Student;
-        Insert: Pick<Student, "learner_id" | "first_name"> & Partial<Pick<Student, "level" | "is_self">>;
-        Update: Partial<Pick<Student, "first_name" | "level">>;
+        Insert: Pick<Student, "learner_id" | "first_name"> &
+          Partial<Pick<Student, "level" | "is_self" | "last_name" | "age" | "subject" | "guardian_consent_at">>;
+        Update: Partial<Pick<Student, "first_name" | "level" | "last_name" | "age" | "subject">>;
         Relationships: [];
       };
       payments: {
         Row: Payment;
-        Insert: Omit<Payment, "id" | "status" | "subjects" | "refund_terms_accepted_at" | "paystack_transaction_id" | "channel" | "paid_at" | "last_checked_at" | "created_at" | "updated_at"> &
+        Insert: Omit<Payment, "id" | "status" | "subjects" | "refund_terms_accepted_at" | "card_last4" | "card_type" | "paystack_transaction_id" | "channel" | "paid_at" | "last_checked_at" | "created_at" | "updated_at"> &
           Partial<Pick<Payment, "status" | "subjects" | "refund_terms_accepted_at">>;
-        Update: Partial<Pick<Payment, "status" | "last_checked_at">>;
+        Update: Partial<Pick<Payment, "status" | "last_checked_at" | "card_last4" | "card_type">>;
         Relationships: [];
       };
       class_balances: {
         Row: ClassBalance;
         Insert: never;
-        Update: never;
+        /** Server only (service role). */
+        Update: Partial<Pick<ClassBalance, "low_warned_at_purchased">>;
         Relationships: [];
       };
       bookings: {
         Row: Booking;
         Insert: never;
         /** Server only (service role); learners and teachers can't write bookings directly. */
-        Update: Partial<Pick<Booking, "reminder_sent_at">>;
+        Update: Partial<Pick<Booking, "reminder_sent_at" | "day_before_sent_at">>;
         Relationships: [];
       };
       test_call_stats: {
         Row: TestCallStat;
         Insert: Omit<TestCallStat, "id" | "created_at">;
+        Update: never;
+        Relationships: [];
+      };
+      class_ledger: {
+        Row: LedgerRow;
+        Insert: never;
         Update: never;
         Relationships: [];
       };
@@ -351,7 +388,7 @@ export type Database = {
         Returns: Booking[];
       };
       cancel_booking: {
-        Args: { p_booking_id: string; p_by: "learner" | "teacher"; p_return: boolean };
+        Args: { p_booking_id: string; p_by: "learner" | "teacher"; p_return: boolean; p_message?: string | null };
         Returns: Booking;
       };
       reschedule_booking: {

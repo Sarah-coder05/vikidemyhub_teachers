@@ -313,6 +313,7 @@ function ClassPanel({ c, now, timezone, moveSlots }: { c: CalendarClass | null; 
   const router = useRouter();
   const [mode, setMode] = useState<"idle" | "move" | "cancel">("idle");
   const [target, setTarget] = useState("");
+  const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
@@ -451,11 +452,23 @@ function ClassPanel({ c, now, timezone, moveSlots }: { c: CalendarClass | null; 
           <p className="m-0 text-[15px]">
             Cancel {c.studentName}&apos;s class on {classTime(c.startsAt, timezone)}? It goes back into their bundle and we email them.
           </p>
+          <label htmlFor="cancel-note" className="text-sm font-semibold">
+            Message to the family <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <textarea
+            id="cancel-note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={500}
+            rows={3}
+            placeholder="e.g. I'm sorry, I have to travel on Thursday. Can we do Friday at 4 instead?"
+            className="box-border w-full rounded-[10px] border border-line-strong p-3 text-[15px]"
+          />
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               disabled={pending}
-              onClick={() => run(() => teacherCancelClass(c.id))}
+              onClick={() => run(() => teacherCancelClass(c.id, note))}
               className="min-h-11 cursor-pointer rounded-[10px] border-0 bg-[#B42318] px-4 text-[15px] font-semibold text-white disabled:opacity-60"
             >
               {pending ? "Cancelling…" : "Yes, cancel class"}
