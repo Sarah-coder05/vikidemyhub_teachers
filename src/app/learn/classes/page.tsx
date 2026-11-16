@@ -86,15 +86,15 @@ async function Classes() {
                 <strong className="tabular-nums">{s.booked}</strong> booked
               </span>
               <span className="rounded-full bg-white px-3.5 py-2 text-sm">
-                <strong className="tabular-nums">{s.toBook}</strong> to book
+                <strong className="tabular-nums">{s.creditsLeft}</strong> {s.creditsLeft === 1 ? "credit" : "credits"} left
               </span>
-              {t && s.toBook > 0 ? (
+              {t && s.creditsLeft > 0 ? (
                 <Link href={`/learn/book/${s.id}/${t.id}`} className="inline-flex min-h-11 items-center rounded-[12px] bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-dark">
                   Book classes
                 </Link>
               ) : t?.slug && t.isPublic ? (
                 <Link href={`/t/${t.slug}/buy`} className="inline-flex min-h-11 items-center rounded-[12px] bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-dark">
-                  Buy more classes
+                  Buy more credits
                 </Link>
               ) : null}
             </div>

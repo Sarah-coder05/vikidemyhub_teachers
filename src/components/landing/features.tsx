@@ -44,7 +44,7 @@ export function Features() {
             <div className="flex flex-col gap-2.5">
               <h3 className="m-0 text-2xl font-semibold tracking-[-0.01em]">Your students, organised</h3>
               <p className="m-0 text-base leading-[1.6] text-line">
-                Learners sign up from your link. See each one&apos;s subject, level and classes left in one place.
+                Learners sign up from your link. See each one&apos;s subject, level and credits left in one place.
               </p>
             </div>
             <div

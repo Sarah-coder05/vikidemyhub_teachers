@@ -112,11 +112,11 @@ export async function classPeople(b: Pick<Booking, "teacher_id" | "learner_id" |
   return { teacher, learner, student };
 }
 
-/** Classes left to book, upcoming booked classes, and the purchased total, for one learner with one teacher. */
-export async function classCounts(studentId: string, teacherId: string) {
+/** Credits left (not yet booked), upcoming booked classes, and the credits bought, for one learner with one teacher. */
+export async function creditCounts(studentId: string, teacherId: string) {
   const admin = createAdminClient();
   const [{ data: bal }, { data: upcoming }] = await Promise.all([
-    admin.from("class_balances").select("*").eq("student_id", studentId).eq("teacher_id", teacherId).maybeSingle(),
+    admin.from("credit_balances").select("*").eq("student_id", studentId).eq("teacher_id", teacherId).maybeSingle(),
     admin
       .from("bookings")
       .select("starts_at")
@@ -127,10 +127,10 @@ export async function classCounts(studentId: string, teacherId: string) {
       .order("starts_at"),
   ]);
   return {
-    toBook: bal ? bal.classes_purchased - bal.classes_used : 0,
+    creditsLeft: bal ? bal.credits_purchased - bal.credits_used : 0,
     booked: upcoming?.length ?? 0,
     upcoming: (upcoming ?? []).map((u) => u.starts_at),
-    purchased: bal?.classes_purchased ?? 0,
+    purchased: bal?.credits_purchased ?? 0,
     warnedAtPurchased: bal?.low_warned_at_purchased ?? null,
   };
 }
@@ -144,6 +144,7 @@ const replyLine = (p: ClassPeople) => `Questions about your classes? Reply to re
 const learnerFooter = (p: ClassPeople) => ({ reply: replyLine(p), settingsHref: LEARNER_SETTINGS });
 const teacherFooter = { settingsHref: TEACHER_SETTINGS, note: TEACHER_NOTE };
 const classes = (n: number) => `${n} ${n === 1 ? "class" : "classes"}`;
+const credits = (n: number) => (n === 0 ? "no credits" : `${n} ${n === 1 ? "credit" : "credits"}`);
 
 // ---------------------------------------------------------------------------
 // Booked
@@ -153,11 +154,11 @@ const classes = (n: number) => `${n} ${n === 1 ? "class" : "classes"}`;
 export async function emailClassesBooked(p: ClassPeople, starts: string[], bookingIds: string[]) {
   const subjects = await subjectsFor(p.student.id, p.teacher.id);
   const subject = subjectLine(subjects);
-  const counts = await classCounts(p.student.id, p.teacher.id);
+  const counts = await creditCounts(p.student.id, p.teacher.id);
   const lz = learnerZone(p);
   const { data: lastPayment } = await createAdminClient()
     .from("payments")
-    .select("classes, paid_at")
+    .select("credits, paid_at")
     .eq("student_id", p.student.id)
     .eq("teacher_id", p.teacher.id)
     .eq("status", "success")
@@ -177,7 +178,7 @@ export async function emailClassesBooked(p: ClassPeople, starts: string[], booki
         `${hi(p.learner.full_name)}${h1(`${classes(starts.length)} booked for ${p.student.is_self ? "you" : name(p)}`)}${para(
           `${subject ? `${escapeHtml(subject)} with ` : "With "}${escapeHtml(p.teacher.full_name ?? "your teacher")}. Times are in ${escapeHtml(zoneLong(lz))}.`,
         )}${button(`${SITE}/learn/classes`, `See ${whose(p)} classes`)}${box(classRows(starts, lz))}${secondary(ics, "Add to my calendar")}${small(
-          `${p.student.is_self ? "You have" : `${name(p)} has`} ${classes(counts.toBook)} left to book. We'll remind you the day before and 1 hour before each class. Need to change one? Cancel 24 hours or more ahead and it goes back into the bundle. Between 1 and 24 hours you can only move it.`,
+          `${p.student.is_self ? "You have" : `${name(p)} has`} ${credits(counts.creditsLeft)} left. We'll remind you the day before and 1 hour before each class. Need to change one? Cancel 24 hours or more ahead and you get the credit back. Between 1 and 24 hours you can only move it.`,
         )}`,
         learnerFooter(p),
       ),
@@ -187,11 +188,11 @@ export async function emailClassesBooked(p: ClassPeople, starts: string[], booki
       subject: `${p.learner.full_name?.split(" ")[0] ?? p.student.first_name} booked ${classes(starts.length)} for ${p.student.first_name}`,
       html: layout(
         `${hi(p.teacher.full_name)}${h1(p.student.is_self ? `${name(p)} booked ${classes(starts.length)}` : `${payer} booked ${classes(starts.length)} for ${name(p)}`)}${para(
-          [studentFull, subject ? escapeHtml(subject) : "", lastPayment?.paid_at ? `paid for a ${lastPayment.classes}-class bundle on ${escapeHtml(dayShort(lastPayment.paid_at, p.teacher.timezone))}` : ""]
+          [studentFull, subject ? escapeHtml(subject) : "", lastPayment?.paid_at ? `bought ${lastPayment.credits} credits on ${escapeHtml(dayShort(lastPayment.paid_at, p.teacher.timezone))}` : ""]
             .filter(Boolean)
             .join(" · ") + ".",
         )}${button(`${SITE}/schedule`, "Open my schedule")}${box(classRows(starts, p.teacher.timezone))}${small(
-          `${name(p)} has ${counts.toBook} more ${counts.toBook === 1 ? "class" : "classes"} to book. You'll get an email whenever a class is booked, moved or cancelled. Times are in your time zone (${escapeHtml(city(p.teacher.timezone))}).`,
+          `${name(p)} has ${credits(counts.creditsLeft)} left with you (1 credit = 1 class). You'll get an email whenever a class is booked, moved or cancelled. Times are in your time zone (${escapeHtml(city(p.teacher.timezone))}).`,
         )}`,
         teacherFooter,
       ),
@@ -207,7 +208,7 @@ export async function emailClassCancelled(p: ClassPeople, startsAt: string, by: 
   const msg = message?.trim() ? escapeHtml(message.trim()) : "";
   if (by === "teacher") {
     const lz = learnerZone(p);
-    const counts = await classCounts(p.student.id, p.teacher.id);
+    const counts = await creditCounts(p.student.id, p.teacher.id);
     const subject = subjectLine(await subjectsFor(p.student.id, p.teacher.id));
     const others = counts.upcoming.filter((s) => s !== startsAt);
     await sendEmail({
@@ -216,12 +217,12 @@ export async function emailClassCancelled(p: ClassPeople, startsAt: string, by: 
       subject: `${p.teacher.full_name?.split(" ")[0] ?? "Your teacher"} cancelled ${weekday(startsAt, lz)}'s class`,
       html: layout(
         `${hi(p.learner.full_name)}${h1(`${teacherFirst(p)} cancelled ${escapeHtml(weekday(startsAt, lz))}'s class`)}${para(
-          `${subject ? `${escapeHtml(subject)} for ` : "The class for "}${p.student.is_self ? "you" : name(p)}, ${escapeHtml(dayShort(startsAt, lz))} at ${escapeHtml(clock(startsAt, lz))} has been cancelled. The class is back in ${whose(p)} bundle, so you haven't lost it.`,
+          `${subject ? `${escapeHtml(subject)} for ` : "The class for "}${p.student.is_self ? "you" : name(p)}, ${escapeHtml(dayShort(startsAt, lz))} at ${escapeHtml(clock(startsAt, lz))} has been cancelled. ${p.student.is_self ? "You got" : `${name(p)} got`} the credit back, so you haven't lost it.`,
         )}${button(`${SITE}/learn/book/${p.student.id}/${p.teacher.id}`, "Book another time")}${
           msg
             ? `<div style="background:#f9fafb;border-radius:12px;padding:14px 18px;margin:0 0 18px"><p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#4a5565">Message from ${teacherFirst(p)}</p><p style="margin:0;font-size:15px;line-height:1.6;color:#101828">${msg}</p></div>`
             : ""
-        }${box([[`${Whose(p)} classes`, `${counts.toBook} to book · ${counts.booked} booked`]])}${
+        }${box([[`${Whose(p)} credits`, `${counts.creditsLeft} left · ${counts.booked} ${counts.booked === 1 ? "class" : "classes"} booked`]])}${
           others.length ? small(`${Whose(p)} other classes are still on: ${escapeHtml(joinDays(others, lz))}.`) : ""
         }`,
         learnerFooter(p),
@@ -233,7 +234,7 @@ export async function emailClassCancelled(p: ClassPeople, startsAt: string, by: 
       subject: `${p.student.first_name} cancelled a class`,
       html: layout(
         `${hi(p.teacher.full_name)}${h1(`${name(p)} cancelled a class`)}${para(
-          `The class on <strong>${escapeHtml(classTime(startsAt, p.teacher.timezone, { weekday: "long" }))}</strong> is cancelled and the time is free again. It went back into ${name(p)}'s bundle.`,
+          `The class on <strong>${escapeHtml(classTime(startsAt, p.teacher.timezone, { weekday: "long" }))}</strong> is cancelled and the time is free again. ${name(p)} got the credit back.`,
         )}${
           msg ? `<div style="background:#f9fafb;border-radius:12px;padding:14px 18px;margin:0 0 18px"><p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#4a5565">Their reason</p><p style="margin:0;font-size:15px;line-height:1.6">${msg}</p></div>` : ""
         }${button(`${SITE}/schedule`, "Open my schedule")}`,
@@ -274,7 +275,7 @@ export async function emailClassMoved(p: ClassPeople, from: string, to: string, 
   }
 }
 
-/** To the teacher when a parent moves unused classes between their children. */
+/** To the teacher when a parent moves unused credits between their children. */
 export async function emailClassesMovedToSibling(
   teacher: { email: string; full_name: string | null },
   payerName: string | null,
@@ -284,10 +285,10 @@ export async function emailClassesMovedToSibling(
 ) {
   await sendEmail({
     to: teacher.email,
-    subject: `${classes(count)} moved from ${fromName} to ${toName}`,
+    subject: `${count} ${count === 1 ? "credit" : "credits"} moved from ${fromName} to ${toName}`,
     html: layout(
-      `${hi(teacher.full_name)}${h1(`${classes(count)} moved from ${escapeHtml(fromName)} to ${escapeHtml(toName)}`)}${para(
-        `${first(payerName, "A parent")} moved ${count} unused ${count === 1 ? "class" : "classes"} from ${escapeHtml(fromName)}'s bundle to ${escapeHtml(toName)}'s. Booked classes don't change.`,
+      `${hi(teacher.full_name)}${h1(`${count} ${count === 1 ? "credit" : "credits"} moved from ${escapeHtml(fromName)} to ${escapeHtml(toName)}`)}${para(
+        `${first(payerName, "A parent")} moved ${count} unused ${count === 1 ? "credit" : "credits"} from ${escapeHtml(fromName)} to ${escapeHtml(toName)}. Booked classes don't change.`,
       )}${button(`${SITE}/schedule`, "Open my schedule")}`,
       teacherFooter,
     ),
@@ -365,19 +366,20 @@ async function emailRunningLow(p: ClassPeople, left: number, lastClass: string |
   const subjects = subjectLine(await subjectsFor(p.student.id, p.teacher.id));
   const buy = p.teacher.public_slug && p.teacher.is_public ? `${SITE}/t/${p.teacher.public_slug}/buy` : `${SITE}/learn`;
   const prices: [string, string][] =
-    offer?.bundles.map((b) => [`${b.classes} classes${b.discountPercent ? ` · ${b.discountPercent}% off` : ""}`, naira(b.totalNgn)] as [string, string]) ?? [];
+    offer?.bundles.map((b) => [`${b.credits} credits${b.discountPercent ? ` · ${b.discountPercent}% off` : ""}`, naira(b.totalNgn)] as [string, string]) ?? [];
   const who = p.student.is_self ? "You have" : `${name(p)} has`;
+  const missWeek = `so ${p.student.is_self ? "you don't" : `${name(p)} doesn't`} miss a week.`;
   await sendEmail({
     to: p.learner.email,
     replyTo: p.teacher.email,
-    subject: `${p.student.is_self ? "You have" : `${p.student.first_name} has`} ${classes(left)} left with ${p.teacher.full_name?.split(" ")[0] ?? "your teacher"}`,
+    subject: `${p.student.is_self ? "You have" : `${p.student.first_name} has`} ${credits(left)} left with ${p.teacher.full_name?.split(" ")[0] ?? "your teacher"}`,
     html: layout(
-      `${hi(p.learner.full_name)}${h1(`${who} ${classes(left)} left with ${teacherFirst(p)}`)}${para(
+      `${hi(p.learner.full_name)}${h1(`${who} ${credits(left)} left with ${teacherFirst(p)}`)}${para(
         lastClass
-          ? `${p.student.is_self ? "Your" : "The"} last ${subjects ? `${escapeHtml(subjects)} ` : ""}class is ${escapeHtml(classTime(lastClass, lz, { weekday: "long" }))}. Buy another bundle now so ${p.student.is_self ? "you don't" : `${name(p)} doesn't`} miss a week.`
-          : `Buy another bundle now so ${p.student.is_self ? "you don't" : `${name(p)} doesn't`} miss a week.`,
-      )}${button(buy, "Buy more classes")}${prices.length ? box(prices) : ""}${small(
-        `Prices are set by ${teacherFirst(p)}. Payments are made securely through Paystack and are non-refundable. Classes never expire.`,
+          ? `${p.student.is_self ? "Your" : `${Whose(p)}`} last booked ${subjects ? `${escapeHtml(subjects)} ` : ""}class is ${escapeHtml(classTime(lastClass, lz, { weekday: "long" }))}. Buy more credits now ${missWeek}`
+          : `Buy more credits now ${missWeek}`,
+      )}${button(buy, "Buy more credits")}${prices.length ? box(prices) : ""}${small(
+        `1 credit = one 60-minute class. Prices are set by ${teacherFirst(p)}. All payments for credits are final and non-refundable. Credits never expire while ${teacherFirst(p)}'s account is open.`,
       )}`,
       learnerFooter(p),
     ),
@@ -424,28 +426,28 @@ export async function sendDueReminders(now = new Date()) {
     if (p) await emailDayBefore(p, b.starts_at).then(() => sent++).catch((e) => console.warn("Day reminder failed", b.id, e instanceof Error ? e.message : e));
   }
 
-  // Running low: 2 or fewer classes left (booked + to book), once per bundle.
-  const { data: balances } = await admin.from("class_balances").select("*").gt("classes_purchased", 0);
+  // Running low: 2 or fewer unbooked credits, once per purchase.
+  const { data: balances } = await admin.from("credit_balances").select("*").gt("credits_purchased", 0);
   let low = 0;
   for (const bal of balances ?? []) {
-    if (bal.low_warned_at_purchased === bal.classes_purchased) continue;
-    const counts = await classCounts(bal.student_id, bal.teacher_id);
-    if (!shouldWarnRunningLow({ purchased: counts.purchased, toBook: counts.toBook, bookedUpcoming: counts.booked, warnedAtPurchased: counts.warnedAtPurchased })) continue;
+    if (bal.low_warned_at_purchased === bal.credits_purchased) continue;
+    const counts = await creditCounts(bal.student_id, bal.teacher_id);
+    if (!shouldWarnRunningLow({ purchased: counts.purchased, creditsLeft: counts.creditsLeft, warnedAtPurchased: counts.warnedAtPurchased })) continue;
     // Claim it first (only if nobody else has), then email.
     const { data: claimed } = await admin
-      .from("class_balances")
-      .update({ low_warned_at_purchased: bal.classes_purchased })
+      .from("credit_balances")
+      .update({ low_warned_at_purchased: bal.credits_purchased })
       .eq("student_id", bal.student_id)
       .eq("teacher_id", bal.teacher_id)
-      .eq("classes_purchased", bal.classes_purchased)
-      .or(`low_warned_at_purchased.is.null,low_warned_at_purchased.neq.${bal.classes_purchased}`)
+      .eq("credits_purchased", bal.credits_purchased)
+      .or(`low_warned_at_purchased.is.null,low_warned_at_purchased.neq.${bal.credits_purchased}`)
       .select("student_id");
     if (!claimed?.length) continue;
     const { data: student } = await admin.from("students").select("learner_id").eq("id", bal.student_id).maybeSingle();
     if (!student) continue;
     const p = await classPeople({ teacher_id: bal.teacher_id, learner_id: student.learner_id, student_id: bal.student_id });
     if (!p || !p.learner.email_running_low) continue;
-    await emailRunningLow(p, counts.toBook + counts.booked, counts.upcoming[counts.upcoming.length - 1] ?? null)
+    await emailRunningLow(p, counts.creditsLeft, counts.upcoming[counts.upcoming.length - 1] ?? null)
       .then(() => low++)
       .catch((e) => console.warn("Running-low email failed", e instanceof Error ? e.message : e));
   }

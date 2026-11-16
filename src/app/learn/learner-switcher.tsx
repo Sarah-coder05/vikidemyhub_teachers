@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ChevronDownIcon } from "@/components/dashboard/nav-icons";
+import { isRunningLow } from "@/lib/learner-rules";
 import { selectStudent } from "./select-student";
 
-type Item = { id: string; name: string; subject: string; toBook: number; booked: number; hasBundle: boolean };
+type Item = { id: string; name: string; subject: string; creditsLeft: number; booked: number; hasBundle: boolean };
 
 const COLOURS = ["bg-[#1EA8D1] text-ink", "bg-[#F5A623] text-ink", "bg-[#6941C6] text-white", "bg-[#12B76A] text-ink", "bg-[#EE46BC] text-ink"];
 
@@ -83,13 +84,13 @@ export function LearnerSwitcher({ students, selectedId }: { students: Item[]; se
                 <span className="block truncate text-[13px] text-muted">
                   {s.subject ? `${s.subject} · ` : ""}
                   {!s.hasBundle ? (
-                    "No classes yet"
-                  ) : s.toBook > 0 ? (
-                    `${s.toBook} ${s.toBook === 1 ? "class" : "classes"} to book`
-                  ) : s.booked > 0 ? (
-                    <span className="font-semibold text-[#B54708]">Last class booked</span>
+                    "No credits yet"
+                  ) : s.creditsLeft === 0 ? (
+                    <span className="font-semibold text-[#B54708]">No credits left</span>
                   ) : (
-                    <span className="font-semibold text-[#B54708]">No classes left</span>
+                    <span className={isRunningLow(s.creditsLeft) ? "font-semibold text-[#B54708]" : ""}>
+                      {s.creditsLeft} {s.creditsLeft === 1 ? "credit" : "credits"} left
+                    </span>
                   )}
                 </span>
               </span>

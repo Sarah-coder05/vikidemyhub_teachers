@@ -136,7 +136,7 @@ function ProfileBody({
                 href={`/t/${slug}/join`}
                 className="inline-flex min-h-[50px] items-center rounded-[10px] bg-brand px-6 text-base font-semibold text-white hover:bg-brand-dark"
               >
-                Buy classes
+                Buy credits
               </Link>
             )}
             {t.accepts_requests && (
@@ -356,20 +356,20 @@ function OfferCard({ offer }: { offer: TeacherOffer }) {
   return (
     <section
       id="classes"
-      aria-label={`Classes with ${offer.firstName}`}
+      aria-label={`Credits for classes with ${offer.firstName}`}
       className="flex scroll-mt-24 flex-col gap-4 rounded-[28px_28px_28px_6px] bg-white p-6 shadow-[0_12px_32px_rgba(16,24,40,0.08)]"
     >
       <div>
         <h2 className="m-0 text-xl font-semibold">Classes with {offer.firstName}</h2>
         <p className="mt-1.5 mb-0 text-sm text-muted">
-          From <span className="font-semibold text-ink">{naira(cheapest)}</span> per 60-minute class
+          From <span className="font-semibold text-ink">{naira(cheapest)}</span> a class. 1 credit = one 60-minute class.
         </p>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {offer.bundles.map((b) => (
-          <li key={b.classes} className="flex items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-[15px]">
+          <li key={b.credits} className="flex items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-[15px]">
             <span>
-              <span className="font-semibold">{b.classes} classes</span>
+              <span className="font-semibold">{b.credits} credits</span>
               {b.savingNgn > 0 && <span className="ml-1.5 text-[13px] text-brand-dark">save {naira(b.savingNgn)}</span>}
             </span>
             <span className="font-semibold tabular-nums">{naira(b.totalNgn)}</span>
@@ -382,7 +382,7 @@ function OfferCard({ offer }: { offer: TeacherOffer }) {
       >
         Get started
       </Link>
-      <p className="m-0 text-center text-[13px] text-muted">Pay securely with Paystack. Classes don&apos;t expire.</p>
+      <p className="m-0 text-center text-[13px] text-muted">Pay securely with Paystack. Credits never expire.</p>
     </section>
   );
 }

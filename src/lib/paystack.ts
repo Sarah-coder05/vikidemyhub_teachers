@@ -210,6 +210,8 @@ export async function initializeTransaction(input: {
   subaccountCode: string;
   vikidemyFeeKobo: number;
   callbackUrl: string;
+  /** Shown on Paystack's dashboard and the payer's receipt, e.g. "8 credits · Ngozi Okafor · Grace". */
+  description: string;
   metadata: Record<string, string | number>;
 }): Promise<{ url: string } | { error: string }> {
   try {
@@ -224,7 +226,12 @@ export async function initializeTransaction(input: {
         transaction_charge: input.vikidemyFeeKobo,
         bearer: "subaccount",
         callback_url: input.callbackUrl,
-        metadata: { ...input.metadata, app: "vikidemy-teachers" },
+        metadata: {
+          ...input.metadata,
+          description: input.description,
+          custom_fields: [{ display_name: "Purchase", variable_name: "purchase", value: input.description }],
+          app: "vikidemy-teachers",
+        },
       },
     });
     if (!data.authorization_url?.startsWith("https://")) return { error: "Paystack didn't return a payment page." };

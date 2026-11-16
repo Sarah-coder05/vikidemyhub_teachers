@@ -33,7 +33,7 @@ function buildView(payments: Payment[]) {
       student: p.student_name,
       subjects: p.subjects ?? [],
       payer: p.payer_name,
-      classes: p.classes,
+      credits: p.credits,
       paid: nairaFromKobo(p.amount_kobo),
       paystackFee: nairaFromKobo(p.paystack_fee_kobo),
       vikidemyFee: nairaFromKobo(p.vikidemy_fee_kobo),

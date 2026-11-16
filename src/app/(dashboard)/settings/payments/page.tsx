@@ -26,11 +26,11 @@ async function PaymentsSettings() {
     supabase.from("teacher_payout_accounts").select("*").eq("teacher_id", teacher.id).maybeSingle(),
   ]);
 
-  const bundles: BundleValue[] = BUNDLE_SIZES.map((classes) => {
-    const row = bundleRows?.find((b) => b.classes === classes);
+  const bundles: BundleValue[] = BUNDLE_SIZES.map((credits) => {
+    const row = bundleRows?.find((b) => b.credits === credits);
     return {
-      classes,
-      discountPercent: row?.discount_percent ?? DEFAULT_DISCOUNT[classes],
+      credits,
+      discountPercent: row?.discount_percent ?? DEFAULT_DISCOUNT[credits],
       enabled: row?.enabled ?? true,
     };
   });

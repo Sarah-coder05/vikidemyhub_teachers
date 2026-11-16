@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { changeRule, ledgerLines, planMove, shouldWarnRunningLow, type LedgerEntry } from "./learner-rules";
+import { changeRule, isRunningLow, ledgerLines, planMove, shouldWarnRunningLow, type LedgerEntry } from "./learner-rules";
 
 const H = 3_600_000;
 const now = new Date("2026-11-16T12:00:00Z");
@@ -14,7 +14,7 @@ describe("cancel / reschedule rules", () => {
   it("locks a class that has started", () => assert.equal(changeRule(at(-5 * 60_000), now), "locked"));
 });
 
-describe("ledger running total", () => {
+describe("credit ledger balance", () => {
   const fmt = (o: Intl.DateTimeFormatOptions) => (iso: string) => new Intl.DateTimeFormat("en-GB", { ...o, timeZone: "UTC" }).format(new Date(iso));
   const day = fmt({ weekday: "short", day: "numeric", month: "short" }); // "Mon 2 Nov"
   const dayNum = fmt({ day: "numeric", month: "short" }); // "2 Nov"
@@ -27,40 +27,50 @@ describe("ledger running total", () => {
     otherName,
     teacherFirst: "Ngozi",
   });
+  // Buy 8 → book 4 → cancel one in time → teacher cancels one → move 2 to a sibling.
   const lines = ledgerLines(
     [
-      e(1, "2026-11-01T09:00:00Z", 4, "bought"),
-      e(2, "2026-11-01T09:05:00Z", -4, "booked", ["2026-11-02T15:00:00Z", "2026-11-05T15:00:00Z", "2026-11-09T15:00:00Z", "2026-11-12T15:00:00Z"]),
-      e(3, "2026-11-01T10:00:00Z", 1, "teacher_cancelled", ["2026-11-02T15:00:00Z"]),
-      e(4, "2026-11-16T09:00:00Z", 8, "bought"),
-      e(5, "2026-11-16T09:01:00Z", -2, "moved_to_sibling", [], "David"),
+      e(1, "2026-11-16T09:00:00Z", 8, "bought"),
+      e(2, "2026-11-16T09:05:00Z", -4, "booked", ["2026-11-17T15:00:00Z", "2026-11-19T15:00:00Z", "2026-11-23T15:00:00Z", "2026-11-26T15:00:00Z"]),
+      e(3, "2026-11-16T10:00:00Z", 1, "cancelled_returned", ["2026-11-23T15:00:00Z"]),
+      e(4, "2026-11-16T11:00:00Z", 1, "teacher_cancelled", ["2026-11-19T15:00:00Z"]),
+      e(5, "2026-11-16T12:00:00Z", -2, "moved_to_sibling", [], "David"),
     ],
     day,
     dayNum,
   );
 
-  it("keeps a running to-book total", () => assert.deepEqual(lines.map((l) => l.toBook), [4, 0, 1, 9, 7]));
-  it("groups a booking action into one line", () => assert.equal(lines[1].text, "Booked 4 classes (2, 5, 9, 12 Nov)"));
-  it("says who cancelled", () => assert.equal(lines[2].text, "Ngozi cancelled Mon 2 Nov, class returned"));
-  it("describes moves", () => assert.equal(lines[4].text, "Moved 2 classes to David"));
+  it("after buying 8 credits", () => assert.equal(lines[0].balance, 8));
+  it("after booking 4 classes", () => assert.equal(lines[1].balance, 4));
+  it("after cancelling in time (credit back)", () => assert.equal(lines[2].balance, 5));
+  it("after the teacher cancels (credit back)", () => assert.equal(lines[3].balance, 6));
+  it("after moving 2 credits to a sibling", () => assert.equal(lines[4].balance, 4));
+
+  it("says Bought N credits", () => assert.equal(lines[0].text, "Bought 8 credits"));
+  it("groups a booking action into one line of classes", () => assert.equal(lines[1].text, "Booked 4 classes (17, 19, 23, 26 Nov)"));
+  it("says the credit came back", () => assert.equal(lines[2].text, "Cancelled Mon 23 Nov, credit returned"));
+  it("says who cancelled", () => assert.equal(lines[3].text, "Ngozi cancelled Thu 19 Nov, credit returned"));
+  it("describes moves in credits", () => assert.equal(lines[4].text, "Moved 2 credits to David"));
   it("sorts oldest first even if given out of order", () => {
     const shuffled = ledgerLines([e(9, "2026-11-02T00:00:00Z", -1, "booked", ["2026-11-03T00:00:00Z"]), e(8, "2026-11-01T00:00:00Z", 2, "bought")], day, dayNum);
-    assert.deepEqual(shuffled.map((l) => l.toBook), [2, 1]);
+    assert.deepEqual(shuffled.map((l) => l.balance), [2, 1]);
   });
 });
 
-describe("moving classes", () => {
+describe("moving credits", () => {
   it("works out the numbers after", () => assert.deepEqual(planMove(4, 0, 2), { ok: true, fromAfter: 2, toAfter: 2 }));
-  it("refuses more than the unbooked classes", () => assert.equal(planMove(1, 0, 2).ok, false));
+  it("refuses more than the unbooked credits", () => assert.equal(planMove(1, 0, 2).ok, false));
   it("refuses zero", () => assert.equal(planMove(4, 0, 0).ok, false));
 });
 
 describe("running-low email", () => {
-  const base = { purchased: 8, toBook: 0, bookedUpcoming: 2, warnedAtPurchased: null as number | null };
-  it("sends at 2 or fewer left", () => assert.equal(shouldWarnRunningLow(base), true));
-  it("doesn't send with 3 left", () => assert.equal(shouldWarnRunningLow({ ...base, toBook: 1 }), false));
-  it("sends only once per bundle", () => assert.equal(shouldWarnRunningLow({ ...base, warnedAtPurchased: 8 }), false));
+  const base = { purchased: 8, creditsLeft: 2, warnedAtPurchased: null as number | null };
+  it("sends at exactly 2 unbooked credits", () => assert.equal(shouldWarnRunningLow(base), true));
+  it("doesn't send at 3 unbooked credits", () => assert.equal(shouldWarnRunningLow({ ...base, creditsLeft: 3 }), false));
+  it("sends at 0 credits left", () => assert.equal(shouldWarnRunningLow({ ...base, creditsLeft: 0 }), true));
+  it("sends only once per purchase", () => assert.equal(shouldWarnRunningLow({ ...base, warnedAtPurchased: 8 }), false));
   it("sends again after buying more and running low again", () =>
     assert.equal(shouldWarnRunningLow({ ...base, purchased: 16, warnedAtPurchased: 8 }), true));
   it("never sends with nothing bought", () => assert.equal(shouldWarnRunningLow({ ...base, purchased: 0 }), false));
+  it("shows the orange warning at 2 or fewer", () => assert.deepEqual([3, 2, 1, 0].map(isRunningLow), [false, true, true, true]));
 });

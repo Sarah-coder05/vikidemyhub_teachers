@@ -38,7 +38,7 @@ export function Hero() {
         </h1>
 
         <p className="vt-in vt-d2 m-0 max-w-[520px] text-[19px] leading-[1.6] text-muted">
-          Share your link, sell class bundles and teach live in the browser. Learners book your free slots, and you get
+          Share your link, sell class credits and teach live in the browser. Learners book your free slots, and you get
           paid straight to your bank. No Zoom links, no chasing payments.
         </p>
 

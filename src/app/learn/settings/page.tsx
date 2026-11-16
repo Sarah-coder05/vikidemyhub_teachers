@@ -66,7 +66,7 @@ async function Settings() {
             subject: s.subject ?? "",
             isSelf: s.is_self,
             teacherFirst: s.teacher?.firstName ?? null,
-            toBook: s.toBook,
+            creditsLeft: s.creditsLeft,
             booked: s.booked,
           }))}
           teacherFirst={ctx.selected?.teacher?.firstName ?? null}

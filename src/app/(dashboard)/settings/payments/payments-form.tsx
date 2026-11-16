@@ -22,7 +22,7 @@ import type { Bank } from "@/lib/paystack";
 import type { BundleSize, PayoutAccount } from "@/types/database";
 import { checkBankAccount, savePayments } from "./actions";
 
-export type BundleValue = { classes: BundleSize; discountPercent: number; enabled: boolean };
+export type BundleValue = { credits: BundleSize; discountPercent: number; enabled: boolean };
 
 type Props = {
   initialPrice: number | null;
@@ -142,8 +142,8 @@ export function PaymentsForm({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  function setBundle(classes: BundleSize, patch: Partial<BundleValue>) {
-    setBundles((bs) => bs.map((b) => (b.classes === classes ? { ...b, ...patch } : b)));
+  function setBundle(credits: BundleSize, patch: Partial<BundleValue>) {
+    setBundles((bs) => bs.map((b) => (b.credits === credits ? { ...b, ...patch } : b)));
     setResult(null);
   }
 
@@ -229,7 +229,7 @@ export function PaymentsForm({
   const ready = missing.length === 0;
 
   const quotes = useMemo(
-    () => new Map(bundles.map((b) => [b.classes, priceOk ? quoteBundle(priceNum, b.classes, b.discountPercent) : null])),
+    () => new Map(bundles.map((b) => [b.credits, priceOk ? quoteBundle(priceNum, b.credits, b.discountPercent) : null])),
     [bundles, priceOk, priceNum],
   );
   const selectedQuote = quotes.get(selected) ?? null;
@@ -273,7 +273,7 @@ export function PaymentsForm({
             <p className="m-0 text-base font-semibold">{ready ? "You're set up to get paid" : "Finish setting up to get paid"}</p>
             <p className="mt-0.5 mb-0 text-sm text-muted">
               {ready
-                ? "Your bank account is confirmed and your prices are saved. Learners will be able to buy your bundles from your page."
+                ? "Your bank account is confirmed and your prices are saved. Learners will be able to buy credits from your page."
                 : `Still needed: ${missing.join(", ")}.`}
             </p>
           </div>
@@ -452,7 +452,7 @@ export function PaymentsForm({
               Your price
             </h2>
             <p className="mt-1 mb-0 text-sm text-muted">
-              Learners buy classes in bundles. Bundles you switch off won&apos;t show on your profile.
+              Learners buy credits in bundles. 1 credit = one 60-minute class with you. Bundles you switch off won&apos;t show on your profile.
             </p>
           </div>
 
@@ -489,23 +489,23 @@ export function PaymentsForm({
 
           <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3.5">
             {bundles.map((b) => {
-              const q = quotes.get(b.classes) ?? null;
-              const isSelected = selected === b.classes;
+              const q = quotes.get(b.credits) ?? null;
+              const isSelected = selected === b.credits;
               return (
                 <div
-                  key={b.classes}
+                  key={b.credits}
                   className={`flex flex-col gap-3.5 rounded-2xl border bg-white p-[18px] ${
                     isSelected ? "border-brand shadow-[0_0_0_1px_var(--color-brand)]" : "border-line"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className={`m-0 text-lg font-semibold ${b.enabled ? "" : "text-muted"}`}>{b.classes} classes</h3>
+                    <h3 className={`m-0 text-lg font-semibold ${b.enabled ? "" : "text-muted"}`}>{b.credits} credits</h3>
                     <button
                       type="button"
                       role="switch"
                       aria-checked={b.enabled}
-                      aria-label={`Offer the ${b.classes}-class bundle`}
-                      onClick={() => setBundle(b.classes, { enabled: !b.enabled })}
+                      aria-label={`Offer the ${b.credits}-credit bundle`}
+                      onClick={() => setBundle(b.credits, { enabled: !b.enabled })}
                       className={`relative h-[30px] w-[52px] flex-none cursor-pointer rounded-full border-0 p-0 ${b.enabled ? "bg-brand" : "bg-line-strong"}`}
                     >
                       <span
@@ -519,9 +519,9 @@ export function PaymentsForm({
                       <span className="mr-auto text-sm text-muted">Discount</span>
                       <button
                         type="button"
-                        aria-label={`Lower the discount on ${b.classes} classes`}
+                        aria-label={`Lower the discount on ${b.credits} credits`}
                         disabled={b.discountPercent <= 0}
-                        onClick={() => setBundle(b.classes, { discountPercent: b.discountPercent - DISCOUNT_STEP })}
+                        onClick={() => setBundle(b.credits, { discountPercent: b.discountPercent - DISCOUNT_STEP })}
                         className="flex size-9 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-white text-lg leading-none text-ink disabled:cursor-default disabled:opacity-40"
                       >
                         −
@@ -531,9 +531,9 @@ export function PaymentsForm({
                       </span>
                       <button
                         type="button"
-                        aria-label={`Raise the discount on ${b.classes} classes`}
+                        aria-label={`Raise the discount on ${b.credits} credits`}
                         disabled={b.discountPercent >= DISCOUNT_MAX}
-                        onClick={() => setBundle(b.classes, { discountPercent: b.discountPercent + DISCOUNT_STEP })}
+                        onClick={() => setBundle(b.credits, { discountPercent: b.discountPercent + DISCOUNT_STEP })}
                         className="flex size-9 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-white text-lg leading-none text-ink disabled:cursor-default disabled:opacity-40"
                       >
                         +
@@ -554,7 +554,7 @@ export function PaymentsForm({
                     <button
                       type="button"
                       aria-pressed={isSelected}
-                      onClick={() => setSelected(b.classes)}
+                      onClick={() => setSelected(b.credits)}
                       className={`${linkButton} self-start text-sm`}
                     >
                       See breakdown
@@ -568,7 +568,7 @@ export function PaymentsForm({
           {/* Breakdown */}
           <div className="flex flex-col gap-3 rounded-[20px] bg-ink p-[clamp(20px,3vw,26px)] text-white" aria-live="polite">
             <p className="m-0 text-[13px] font-semibold tracking-[0.08em] text-sky-light uppercase">
-              Example: {selected}-class bundle
+              Example: {selected}-credit bundle
             </p>
             {selectedQuote ? (
               <>

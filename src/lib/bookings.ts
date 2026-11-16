@@ -63,7 +63,7 @@ export function bookingWindowEnd(s: TeacherSchedule, now: Date) {
 export function bookingError(e: { code?: string; hint?: string | null; message?: string } | null) {
   if (!e) return "Something went wrong. Please try again.";
   if (e.code === "23P01") return "Someone just booked one of those times. Please pick again.";
-  if (e.hint === "balance") return "There aren't enough classes left in this bundle for all those times.";
+  if (e.hint === "balance") return "There aren't enough credits left for all those times.";
   if (e.hint === "not_booked") return "That class has already been cancelled.";
   return "We couldn't book that. Please try again.";
 }

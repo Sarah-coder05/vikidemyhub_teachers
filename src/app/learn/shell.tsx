@@ -20,7 +20,7 @@ export function LearnerShell({ ctx, current, children }: { ctx: LearnerContext; 
     id: s.id,
     name: s.is_self ? `${s.first_name} (me)` : s.first_name,
     subject: s.subject || (s.teacher ? `with ${s.teacher.firstName}` : ""),
-    toBook: s.toBook,
+    creditsLeft: s.creditsLeft,
     booked: s.booked,
     hasBundle: Boolean(s.balance),
   }));

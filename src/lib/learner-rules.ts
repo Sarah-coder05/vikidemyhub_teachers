@@ -43,7 +43,7 @@ export function relativeTime(startsAt: string | Date, now: Date, sameDay: boolea
 }
 
 // ---------------------------------------------------------------------------
-// Class ledger: plain words and a running "to book" total
+// Credit ledger: plain words and a running balance (credits left)
 // ---------------------------------------------------------------------------
 
 export type LedgerEntry = {
@@ -57,9 +57,9 @@ export type LedgerEntry = {
   teacherFirst: string;
 };
 
-export type LedgerLine = { id: number; createdAt: string; text: string; change: number; toBook: number };
+export type LedgerLine = { id: number; createdAt: string; text: string; change: number; balance: number };
 
-/** Oldest first. Each line carries the running "to book" total after it. */
+/** Oldest first. Each line carries the running balance (credits left) after it. */
 export function ledgerLines(entries: LedgerEntry[], day: (iso: string) => string, dayNum: (iso: string) => string): LedgerLine[] {
   let total = 0;
   return [...entries]
@@ -67,11 +67,12 @@ export function ledgerLines(entries: LedgerEntry[], day: (iso: string) => string
     .map((e) => {
       total += e.change;
       const n = Math.abs(e.change);
+      const credits = `${n} ${n === 1 ? "credit" : "credits"}`;
       const classes = `${n} ${n === 1 ? "class" : "classes"}`;
       let text: string;
       switch (e.reason) {
         case "bought":
-          text = `Bought ${classes}`;
+          text = `Bought ${credits}`;
           break;
         case "booked":
           text =
@@ -80,19 +81,19 @@ export function ledgerLines(entries: LedgerEntry[], day: (iso: string) => string
               : `Booked ${classes}${e.classTimes.length ? ` (${listDays(e.classTimes, dayNum)})` : ""}`;
           break;
         case "cancelled_returned":
-          text = `Cancelled ${e.classTimes[0] ? day(e.classTimes[0]) : "a class"}, class returned`;
+          text = `Cancelled ${e.classTimes[0] ? day(e.classTimes[0]) : "a class"}, credit returned`;
           break;
         case "teacher_cancelled":
-          text = `${e.teacherFirst} cancelled ${e.classTimes[0] ? day(e.classTimes[0]) : "a class"}, class returned`;
+          text = `${e.teacherFirst} cancelled ${e.classTimes[0] ? day(e.classTimes[0]) : "a class"}, credit returned`;
           break;
         case "moved_to_sibling":
-          text = `Moved ${classes} to ${e.otherName ?? "another child"}`;
+          text = `Moved ${credits} to ${e.otherName ?? "another child"}`;
           break;
         case "moved_from_sibling":
-          text = `${classes.charAt(0).toUpperCase()}${classes.slice(1)} moved from ${e.otherName ?? "another child"}`;
+          text = `${credits.charAt(0).toUpperCase()}${credits.slice(1)} moved from ${e.otherName ?? "another child"}`;
           break;
       }
-      return { id: e.id, createdAt: e.createdAt, text, change: e.change, toBook: total };
+      return { id: e.id, createdAt: e.createdAt, text, change: e.change, balance: total };
     });
 }
 
@@ -108,24 +109,26 @@ function listDays(isos: string[], dayNum: (iso: string) => string) {
 }
 
 // ---------------------------------------------------------------------------
-// Running low and moving classes
+// Running low and moving credits
 // ---------------------------------------------------------------------------
 
 export const LOW_AT = 2;
 
+/** Orange "running low" warnings: 2 or fewer unbooked credits left. */
+export const isRunningLow = (creditsLeft: number) => creditsLeft <= LOW_AT;
+
 /**
- * Send the running-low email when a child has 2 or fewer classes left (booked + to book),
- * once per bundle: we remember the purchased total it was sent for, so buying more resets it.
+ * Send the running-low email when a learner's unbooked credits drop to 2 or fewer, once per purchase:
+ * we remember the purchased total it was sent for, so buying more credits resets it.
  */
-export function shouldWarnRunningLow(b: { purchased: number; toBook: number; bookedUpcoming: number; warnedAtPurchased: number | null }) {
+export function shouldWarnRunningLow(b: { purchased: number; creditsLeft: number; warnedAtPurchased: number | null }) {
   if (b.purchased <= 0) return false;
-  const left = b.toBook + b.bookedUpcoming;
-  return left <= LOW_AT && b.warnedAtPurchased !== b.purchased;
+  return isRunningLow(b.creditsLeft) && b.warnedAtPurchased !== b.purchased;
 }
 
 /** Checks a move and works out the numbers after it. */
-export function planMove(fromToBook: number, toToBook: number, count: number) {
-  if (!Number.isInteger(count) || count < 1) return { ok: false as const, error: "Choose how many classes to move." };
-  if (count > fromToBook) return { ok: false as const, error: "Only classes that aren't booked can move." };
-  return { ok: true as const, fromAfter: fromToBook - count, toAfter: toToBook + count };
+export function planMove(fromLeft: number, toLeft: number, count: number) {
+  if (!Number.isInteger(count) || count < 1) return { ok: false as const, error: "Choose how many credits to move." };
+  if (count > fromLeft) return { ok: false as const, error: "Only credits not yet booked can move." };
+  return { ok: true as const, fromAfter: fromLeft - count, toAfter: toLeft + count };
 }

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { isValidTimezone } from "@/lib/availability";
 import { getUserId } from "@/lib/auth/dal";
 import { bookingError, loadTeacherSchedule, openSlots } from "@/lib/bookings";
-import { classCounts, classPeople, emailClassCancelled, emailClassesBooked, emailClassesMovedToSibling, emailClassMoved } from "@/lib/class-emails";
+import { creditCounts, classPeople, emailClassCancelled, emailClassesBooked, emailClassesMovedToSibling, emailClassMoved } from "@/lib/class-emails";
 import { changeRule } from "@/lib/learner-rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -38,11 +38,11 @@ export async function bookClasses(studentId: string, teacherId: string, starts: 
   // RLS: only finds the learner's own student and balance.
   const [{ data: student }, { data: balance }] = await Promise.all([
     supabase.from("students").select("id").eq("id", studentId).eq("learner_id", learner.id).maybeSingle(),
-    supabase.from("class_balances").select("*").eq("student_id", studentId).eq("teacher_id", teacherId).maybeSingle(),
+    supabase.from("credit_balances").select("*").eq("student_id", studentId).eq("teacher_id", teacherId).maybeSingle(),
   ]);
   if (!student || !balance) return { ok: false, error: "We couldn't find those classes. Please refresh and try again." };
-  const left = balance.classes_purchased - balance.classes_used;
-  if (picked.length > left) return { ok: false, error: `You have ${left} ${left === 1 ? "class" : "classes"} left to book.` };
+  const left = balance.credits_purchased - balance.credits_used;
+  if (picked.length > left) return { ok: false, error: `You have ${left} ${left === 1 ? "credit" : "credits"} left, so you can book up to ${left} ${left === 1 ? "class" : "classes"}.` };
 
   // Check every time against the teacher's availability right now (never trust the browser).
   const now = new Date();
@@ -83,8 +83,8 @@ export async function bookClasses(studentId: string, teacherId: string, starts: 
 
 export type ChangeResult = { ok: true } | { ok: false; error: string; refresh?: boolean };
 
-/** Learner cancels: only 24 hours or more ahead, and the class goes back into the bundle. */
-export async function cancelClass(bookingId: string, reason?: string): Promise<ChangeResult & { toBook?: number }> {
+/** Learner cancels: only 24 hours or more ahead, and they get the credit back. */
+export async function cancelClass(bookingId: string, reason?: string): Promise<ChangeResult & { creditsLeft?: number }> {
   const { supabase, learner } = await requireLearner();
   const { data: booking } = await supabase.from("bookings").select("*").eq("id", bookingId).eq("learner_id", learner.id).maybeSingle();
   if (!booking || booking.status !== "booked") return { ok: false, refresh: true, error: "That class has already been cancelled." };
@@ -97,9 +97,9 @@ export async function cancelClass(bookingId: string, reason?: string): Promise<C
 
   const people = await classPeople(booking);
   if (people) await emailClassCancelled(people, booking.starts_at, "learner", message || null).catch(() => {});
-  const counts = await classCounts(booking.student_id, booking.teacher_id);
+  const counts = await creditCounts(booking.student_id, booking.teacher_id);
   revalidatePath("/learn", "layout");
-  return { ok: true, toBook: counts.toBook };
+  return { ok: true, creditsLeft: counts.creditsLeft };
 }
 
 /** Learner moves a class: up to 1 hour before it starts, to any free time the teacher offers. */
@@ -139,7 +139,7 @@ export async function moveClasses(fromStudent: string, toStudent: string, teache
   if (![fromStudent, toStudent, teacherId].every((v) => typeof v === "string") || !Number.isInteger(count) || count < 1 || count > 100) {
     return { ok: false, error: "Something didn't look right. Please refresh and try again." };
   }
-  const { error } = await createAdminClient().rpc("move_classes", {
+  const { error } = await createAdminClient().rpc("move_credits", {
     p_learner_id: learner.id,
     p_from_student: fromStudent,
     p_to_student: toStudent,
@@ -149,7 +149,7 @@ export async function moveClasses(fromStudent: string, toStudent: string, teache
   if (error) {
     return {
       ok: false,
-      error: error.hint === "balance" ? "There aren't that many unused classes to move. Booked classes can't be moved." : "We couldn't move the classes. Please try again.",
+      error: error.hint === "balance" ? "There aren't that many unused credits to move. Only credits not yet booked can move." : "We couldn't move the credits. Please try again.",
     };
   }
   const admin = createAdminClient();

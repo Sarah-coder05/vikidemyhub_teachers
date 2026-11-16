@@ -10,7 +10,7 @@ import { naira } from "@/lib/pricing";
 import type { BundleSize } from "@/types/database";
 import { startCheckout } from "./actions";
 
-type Bundle = { classes: BundleSize; totalNgn: number; perClassNgn: number; savingNgn: number };
+type Bundle = { credits: BundleSize; totalNgn: number; perClassNgn: number; savingNgn: number };
 type StudentOption = { id: string; first_name: string; is_self: boolean };
 
 export function BundlePicker({
@@ -24,9 +24,9 @@ export function BundlePicker({
   bundles: Bundle[];
   students: StudentOption[];
 }) {
-  // "Most chosen": the middle bundle when there are three, else the 8-class one if offered.
-  const popular = bundles.length === 3 ? bundles[1].classes : bundles.find((b) => b.classes === 8)?.classes;
-  const [selected, setSelected] = useState<BundleSize>(popular ?? bundles[0].classes);
+  // "Most chosen": the middle bundle when there are three, else the 8-credit one if offered.
+  const popular = bundles.length === 3 ? bundles[1].credits : bundles.find((b) => b.credits === 8)?.credits;
+  const [selected, setSelected] = useState<BundleSize>(popular ?? bundles[0].credits);
   const [studentId, setStudentId] = useState(students[0]?.id ?? "");
   // What the classes are for. With a one-subject teacher, that subject is picked already.
   const [subjects, setSubjects] = useState<string[]>(teacher.subjects.length === 1 ? [...teacher.subjects] : []);
@@ -36,10 +36,10 @@ export function BundlePicker({
   const [ack, setAck] = useState(false);
   const [pending, start] = useTransition();
 
-  const bundle = bundles.find((b) => b.classes === selected) ?? bundles[0];
+  const bundle = bundles.find((b) => b.credits === selected) ?? bundles[0];
   const student = students.find((s) => s.id === studentId);
   const forWhom = student ? (student.is_self ? "your" : `${student.first_name}'s`) : "your";
-  const title = `Choose ${forWhom} classes with ${teacher.firstName}`;
+  const title = `Buy credits for ${forWhom} classes with ${teacher.firstName}`;
 
   function pick(v: string) {
     setSubjectError(false);
@@ -65,7 +65,7 @@ export function BundlePicker({
       return;
     }
     start(async () => {
-      const res = await startCheckout(slug, student.id, bundle.classes, subjects, ack).catch(() => ({
+      const res = await startCheckout(slug, student.id, bundle.credits, subjects, ack).catch(() => ({
         error: "We couldn't start the payment. Check your connection and try again.",
       }));
       // On success the server redirects to Paystack, so we only get here on an error.
@@ -79,7 +79,7 @@ export function BundlePicker({
         <div className="flex flex-col gap-1.5">
           <h1 className="m-0 text-[clamp(26px,3.6vw,34px)] font-medium tracking-[-0.02em]">{title}</h1>
           <p className="m-0 text-base text-muted">
-            Each class is 60 minutes, live in the browser. Book times that suit you after paying.
+            1 credit = one 60-minute class, live in the browser. Book times that suit you after paying.
           </p>
         </div>
 
@@ -172,14 +172,14 @@ export function BundlePicker({
 
         <div role="radiogroup" aria-label="Bundle" className="flex flex-col gap-3">
           {bundles.map((b) => {
-            const on = b.classes === selected;
+            const on = b.credits === selected;
             return (
               <button
-                key={b.classes}
+                key={b.credits}
                 type="button"
                 role="radio"
                 aria-checked={on}
-                onClick={() => setSelected(b.classes)}
+                onClick={() => setSelected(b.credits)}
                 className={`flex cursor-pointer items-center gap-4 rounded-2xl border bg-white px-5 py-4 text-left text-ink ${
                   on ? "border-brand shadow-[0_0_0_1px_var(--color-brand),0_8px_24px_rgba(17,128,159,0.12)]" : "border-line hover:border-line-strong"
                 }`}
@@ -194,8 +194,8 @@ export function BundlePicker({
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex flex-wrap items-center gap-2 text-lg font-semibold">
-                    {b.classes} classes
-                    {b.classes === popular && (
+                    {b.credits} credits
+                    {b.credits === popular && (
                       <span className="rounded-full bg-sky px-2.5 py-0.5 text-xs font-semibold text-ink">Most chosen</span>
                     )}
                   </span>
@@ -214,9 +214,9 @@ export function BundlePicker({
             i
           </span>
           <span>
-            Your classes never expire, and you can move unused classes to another child on your account. Cancel 24 hours or more
-            before a class and it goes back into your bundle. From 1 to 24 hours before, you can reschedule. Missed classes count as
-            used.{" "}
+            Credits never expire while {teacher.firstName}&apos;s account is open, and you can move unused credits to another child on
+            your account. Cancel a class 24 hours or more before and you get the credit back. From 1 to 24 hours before, you can
+            reschedule. Missed classes still use the credit.{" "}
             <Link href="/terms#class-rules" target="_blank" className="font-semibold text-brand-dark underline underline-offset-2">
               Read the class rules
             </Link>
@@ -240,7 +240,7 @@ export function BundlePicker({
         <dl className="m-0 flex flex-col gap-2 border-b border-line pb-4 text-[15px]">
           <div className="flex justify-between gap-3">
             <dt>
-              {bundle.classes} classes × {naira(bundle.perClassNgn)}
+              {bundle.credits} credits × {naira(bundle.perClassNgn)}
             </dt>
             <dd className="m-0 tabular-nums">{naira(bundle.totalNgn)}</dd>
           </div>
@@ -268,7 +268,8 @@ export function BundlePicker({
             <path d="M12 16h.01" />
           </svg>
           <span>
-            <strong>All payments are final.</strong> There are no cash refunds, but your classes never expire.
+            <strong>All payments for credits are final and non-refundable.</strong> There are no cash refunds, but your credits never
+            expire.
           </span>
         </p>
         <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-[1.5]">

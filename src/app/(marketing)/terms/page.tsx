@@ -5,7 +5,7 @@ import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "Terms of Service — Vikidemy Teachers",
-  description: "The rules for teachers and learners using Vikidemy Teachers: payments, classes, cancellations and refunds.",
+  description: "The rules for teachers and learners using Vikidemy Teachers: credits, payments, classes, cancellations and refunds.",
 };
 
 // When this wording changes, bump TERMS_VERSION in src/lib/legal.ts so teachers accept it again.
@@ -58,10 +58,10 @@ export default function TermsPage() {
         </li>
       </UL>
 
-      <H2 id="payments">4. Payments, bundles and payouts</H2>
+      <H2 id="payments">4. Credits, payments and payouts</H2>
       <P>Vikidemy Teachers is free to join and has no monthly fees. Vikidemy earns 5% of each payment a learner makes to a teacher.</P>
       <Table
-        head={["Example: 8 classes at ₦8,000, 5% bundle discount", "Amount"]}
+        head={["Example: 8 credits (8 classes) at ₦8,000 a class, 5% bundle discount", "Amount"]}
         rows={[
           ["Learner pays", "₦60,800"],
           ["Paystack fee (Nigerian card)", "− ₦1,012"],
@@ -71,8 +71,8 @@ export default function TermsPage() {
       />
       <UL>
         <li>
-          <strong>How learners pay.</strong> Learners buy bundles of classes from a teacher, at the price and discounts the teacher sets, through Paystack.
-          We never see or store full card details.
+          <strong>Credits.</strong> Learners buy credits from a teacher, in bundles, at the price per class and discounts the teacher sets. 1 credit =
+          one 60-minute class with that teacher. Payments go through Paystack. We never see or store full card details.
         </li>
         <li>
           <strong>Vikidemy&apos;s fee.</strong> 5% of every payment.
@@ -135,32 +135,34 @@ export default function TermsPage() {
         </li>
       </UL>
 
-      <H2 id="class-rules">7. Classes, cancellations and refunds</H2>
-      <P>These rules apply to every class booked through Vikidemy Teachers, and learners see them before they pay. Each class in a bundle can be booked once.</P>
+      <H2 id="class-rules">7. Classes, credits, cancellations and refunds</H2>
+      <P>These rules apply to every class booked through Vikidemy Teachers, and learners see them before they pay. Booking a class uses one credit.</P>
       <Table
         head={["What happens", "Result"]}
         rows={[
-          ["Learner cancels 24 hours or more before the class", "Cancelled, and the class goes back into the bundle"],
+          ["Learner cancels 24 hours or more before the class", "Cancelled, and the learner gets the credit back"],
           ["Learner changes plans 1 to 24 hours before", "The class can be rescheduled, not cancelled"],
-          ["Less than 1 hour before", "No changes. The class counts as used and the teacher is paid"],
-          ["Learner misses the class without notice", "Counts as attended. No refund"],
-          ["Learner is more than 15 minutes late without notice", "The teacher may end the class. It counts as used"],
-          ["Learner's own internet or device problems", "Counts as used"],
-          ["Teacher cancels or doesn't turn up", "The class goes back into the bundle to rebook"],
+          ["Less than 1 hour before", "No changes. The class still uses the credit"],
+          ["Learner misses the class without notice", "Missed. The credit is used"],
+          ["Learner is more than 15 minutes late without notice", "The teacher may end the class. It still uses the credit"],
+          ["Learner's own internet or device problems", "The class still uses the credit"],
+          ["Teacher cancels or doesn't turn up", "The learner gets the credit back to rebook"],
         ]}
       />
       <UL>
         <li>
-          <strong>No cash refunds.</strong> All payments for bundles are final. Vikidemy does not refund learners, and teachers are not required to.
+          <strong>No cash refunds.</strong> All payments for credits are final and non-refundable. Vikidemy does not refund learners, and teachers are
+          not required to.
         </li>
         <li>
-          <strong>Unused classes never expire</strong> while the teacher&apos;s account is open.
+          <strong>Credits never expire</strong> while the teacher&apos;s account is open.
         </li>
         <li>
-          <strong>Moving classes.</strong> A parent can move unused classes to another child on the same account, with the same teacher.
+          <strong>Moving credits.</strong> A parent can move unused credits to another child on the same account, with the same teacher. Only credits
+          not yet booked can move.
         </li>
         <li>
-          If a teacher closes their account or is removed, unused classes cannot be used with that teacher. Any arrangement for them is between the learner
+          If a teacher closes their account or is removed, unused credits cannot be used with that teacher. Any arrangement for them is between the learner
           and the teacher. Vikidemy is not responsible for it, but will share the teacher&apos;s contact details with the learner on request.
         </li>
         <li>
@@ -209,7 +211,7 @@ export default function TermsPage() {
       <H2>10. Suspending or closing an account</H2>
       <UL>
         <li>
-          You can close your account at any time by emailing {mail}. If a learner closes their account with classes left, those classes are not refunded
+          You can close your account at any time by emailing {mail}. If a learner closes their account with credits left, those credits are not refunded
           (see section 7).
         </li>
         <li>

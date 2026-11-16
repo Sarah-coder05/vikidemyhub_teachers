@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function startCheckout(
   slug: string,
   studentId: string,
-  classes: number,
+  credits: number,
   subjectsInput: string[],
   acceptedRefundTerms: boolean,
 ): Promise<{ error: string }> {
@@ -28,7 +28,7 @@ export async function startCheckout(
     supabase.from("learners").select("id, email, full_name").eq("id", userId).maybeSingle(),
     supabase.from("students").select("id, first_name").eq("id", String(studentId)).maybeSingle(),
   ]);
-  if (!learner) return { error: "Please log in with your learner account to buy classes." };
+  if (!learner) return { error: "Please log in with your learner account to buy credits." };
   if (!student) return { error: "Please choose who the classes are for." };
 
   const subjects = [
@@ -43,7 +43,7 @@ export async function startCheckout(
 
   const offer = await loadTeacherOffer(slug);
   if (!offer) return { error: "This teacher isn't taking new bookings right now." };
-  const quote = offer.bundles.find((b) => b.classes === classes);
+  const quote = offer.bundles.find((b) => b.credits === credits);
   if (!quote) return { error: "That bundle isn't available any more. Please choose another." };
 
   const mode = paystackMode();
@@ -65,7 +65,7 @@ export async function startCheckout(
     subjects,
     payer_name: learner.full_name,
     payer_email: learner.email,
-    classes: quote.classes,
+    credits: quote.credits,
     discount_percent: quote.discountPercent,
     amount_kobo: quote.totalNgn * 100,
     paystack_fee_kobo: quote.paystackFeeKobo,
@@ -89,7 +89,8 @@ export async function startCheckout(
     vikidemyFeeKobo: quote.vikidemyFeeKobo,
     // Paystack adds ?reference=... when it sends the learner back.
     callbackUrl: `${siteUrl}/learn/paid`,
-    metadata: { student: student.first_name, teacher: offer.fullName, classes: quote.classes, subjects: subjects.join(", ") },
+    description: `${quote.credits} credits · ${offer.fullName} · ${student.first_name}`,
+    metadata: { student: student.first_name, teacher: offer.fullName, credits: quote.credits, subjects: subjects.join(", ") },
   });
   if ("error" in checkout) {
     // Nothing was charged and the learner never saw a payment page: don't keep it as a "payment".

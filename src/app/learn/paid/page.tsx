@@ -46,7 +46,7 @@ async function Paid({ searchParams }: { searchParams: PageProps<"/learn/paid">["
 
   let icon = "…";
   let title = "We're confirming your payment";
-  let body = "This usually takes a few seconds. You can leave this page; your classes will appear on your dashboard once Paystack confirms.";
+  let body = "This usually takes a few seconds. You can leave this page; your credits will appear on your dashboard once Paystack confirms.";
   let tone = "bg-sky-tint text-brand";
   if (!payment) {
     title = "We couldn't find that payment";
@@ -56,7 +56,7 @@ async function Paid({ searchParams }: { searchParams: PageProps<"/learn/paid">["
   } else if (status === "success") {
     icon = "✓";
     title = "Payment received";
-    body = `${payment.student_name} now has ${payment.classes} more classes with ${teacherName}. You'll be able to book times as soon as booking opens.`;
+    body = `${payment.student_name} now has ${payment.credits} more credits for classes with ${teacherName}.`;
     tone = "bg-[#ECFDF3] text-[#067647]";
   } else if (status === "failed" || status === "abandoned") {
     icon = "!";
@@ -77,7 +77,7 @@ async function Paid({ searchParams }: { searchParams: PageProps<"/learn/paid">["
         <p className="m-0 text-base text-muted">{body}</p>
         {payment && (
           <p className="m-0 text-[15px]">
-            {payment.classes} classes · {nairaFromKobo(payment.amount_kobo)}
+            {payment.credits} credits · {nairaFromKobo(payment.amount_kobo)}
           </p>
         )}
         <div className="mt-2 flex flex-wrap justify-center gap-3">

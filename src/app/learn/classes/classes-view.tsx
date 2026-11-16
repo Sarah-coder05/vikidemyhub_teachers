@@ -38,7 +38,6 @@ export function ClassesView({
   isSelf: boolean;
 }) {
   const now = new Date(nowIso);
-  const whose = isSelf ? "your" : `${studentName}'s`;
   const upcoming = useMemo(
     () => items.filter((i) => i.status === "booked" && Date.parse(i.endsAt) > now.getTime()).sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -106,7 +105,7 @@ export function ClassesView({
                     : { text: RULE_LABEL.cancel_or_move, cls: "bg-surface text-ink" };
               const sub = isPast
                 ? i.status === "cancelled"
-                  ? "Returned to the bundle"
+                  ? "Credit returned"
                   : "Summary not sent yet"
                 : relativeTime(i.startsAt, now, utcToZoned(new Date(i.startsAt), zone).date === today);
               return (
@@ -138,7 +137,7 @@ export function ClassesView({
             i
           </span>
           <span>
-            <strong>Class rules:</strong> 24 hours or more before a class, you can cancel it (it goes back into the bundle) or move it. Between 1 and 24 hours,
+            <strong>Class rules:</strong> 24 hours or more before a class, you can cancel it (you get the credit back) or move it. Between 1 and 24 hours,
             you can only move it. Less than 1 hour before, it can&apos;t be changed.{" "}
             <Link href="/terms#class-rules" className="font-semibold text-brand-dark underline underline-offset-2">
               Full rules
@@ -155,7 +154,7 @@ export function ClassesView({
             c={selected}
             now={now}
             zone={zone}
-            whose={whose}
+            who={isSelf ? "You" : studentName}
             slots={slots[selected.teacherId] ?? []}
             open={sheetOpen}
             onClose={() => setSheetOpen(false)}
@@ -170,7 +169,7 @@ function ClassPanel({
   c,
   now,
   zone,
-  whose,
+  who,
   slots,
   open,
   onClose,
@@ -178,7 +177,7 @@ function ClassPanel({
   c: ClassItem;
   now: Date;
   zone: string;
-  whose: string;
+  who: string;
   slots: string[];
   open: boolean;
   onClose: () => void;
@@ -231,7 +230,7 @@ function ClassPanel({
       const res = await cancelClass(c.id, reason).catch(() => ({ ok: false as const, error: "Check your connection and try again.", refresh: false }));
       if (res.ok) {
         setDoneText(
-          `Class cancelled and back in ${whose} bundle.${typeof res.toBook === "number" ? ` ${res.toBook} ${res.toBook === 1 ? "class" : "classes"} to book.` : ""} We've told ${teacherFirst}.`,
+          `Cancelled. ${who} ${who === "You" ? "get" : "gets"} the credit back${typeof res.creditsLeft === "number" ? ` (${res.creditsLeft} ${res.creditsLeft === 1 ? "credit" : "credits"} left)` : ""}. We've told ${teacherFirst}.`,
         );
         setMode("done");
         router.refresh();
@@ -275,8 +274,8 @@ function ClassPanel({
         <p className="m-0 text-[15px] leading-[1.6] text-muted">
           {c.status === "cancelled"
             ? c.cancelledBy === "teacher"
-              ? `${teacherFirst} cancelled this class. It went back into ${whose} bundle.`
-              : `This class was cancelled and went back into ${whose} bundle.`
+              ? `${teacherFirst} cancelled this class. ${who} got the credit back.`
+              : `This class was cancelled. ${who} got the credit back.`
             : `This class has ended. ${teacherFirst}'s summary hasn't been sent yet.`}
         </p>
       ) : (
@@ -294,7 +293,7 @@ function ClassPanel({
             <>
               <p className="m-0 text-[15px] leading-[1.6] text-muted">
                 {rule === "cancel_or_move"
-                  ? `This class is more than 24 hours away. You can cancel it, and it goes back into ${whose} bundle, or move it to another time.`
+                  ? `This class is more than 24 hours away. You can cancel it and ${who === "You" ? "get" : `${who} gets`} the credit back, or move it to another time.`
                   : rule === "move_only"
                     ? "Too late to cancel. You can still move it."
                     : "This class starts within the hour, so it can't be changed now."}
@@ -352,7 +351,9 @@ function ClassPanel({
 
           {mode === "cancel" && (
             <div className="flex flex-col gap-3 rounded-2xl border border-[#FDA29B] p-4">
-              <p className="m-0 text-[15px]">Cancel this class? It goes back into {whose} bundle so you can book another time.</p>
+              <p className="m-0 text-[15px]">
+                Cancel this class? {who} {who === "You" ? "get" : "gets"} the credit back to book another time.
+              </p>
               <label htmlFor="cancel-reason" className="text-sm font-semibold">
                 Reason for {teacherFirst} <span className="font-normal text-muted">(optional)</span>
               </label>
