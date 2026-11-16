@@ -1,7 +1,9 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isValidTimezone } from "@/lib/availability";
+import { LEARNER_LEVELS } from "@/lib/learner-options";
 import { getUserId } from "@/lib/auth/dal";
 import {
   bookingError,
@@ -130,5 +132,44 @@ export async function rescheduleClass(bookingId: string, newStart: string, timez
   await rememberTimezone(learner.id, learner.timezone, timezone);
   const people = await bookingPeople(booking);
   if (people) await emailClassMoved(people, booking.starts_at, target, "learner").catch(() => {});
+  return { ok: true };
+}
+
+export type SimpleResult = { ok: true } | { ok: false; error: string };
+
+/** Adds a child (or another learner) to the account. */
+export async function addStudent(firstName: string, level: string): Promise<SimpleResult> {
+  const { supabase, learner } = await requireLearner();
+  const name = typeof firstName === "string" ? firstName.trim().replace(/\s+/g, " ") : "";
+  if (name.length < 1 || name.length > 40) return { ok: false, error: "Please enter their first name (up to 40 letters)." };
+  const lvl = typeof level === "string" && LEARNER_LEVELS.includes(level as never) ? level : null;
+  const { error } = await supabase.from("students").insert({ learner_id: learner.id, first_name: name, level: lvl });
+  if (error) {
+    return { ok: false, error: error.hint === "too_many_students" ? "You can add up to 10 learners." : "We couldn't add them. Please try again." };
+  }
+  revalidatePath("/learn");
+  return { ok: true };
+}
+
+/** Moves unused (not booked) classes with one teacher from one of the learner's students to another. */
+export async function moveClasses(fromStudent: string, toStudent: string, teacherId: string, count: number): Promise<SimpleResult> {
+  const { learner } = await requireLearner();
+  if (![fromStudent, toStudent, teacherId].every((v) => typeof v === "string") || !Number.isInteger(count) || count < 1 || count > 100) {
+    return { ok: false, error: "Something didn't look right. Please refresh and try again." };
+  }
+  const { error } = await createAdminClient().rpc("move_classes", {
+    p_learner_id: learner.id,
+    p_from_student: fromStudent,
+    p_to_student: toStudent,
+    p_teacher_id: teacherId,
+    p_count: count,
+  });
+  if (error) {
+    return {
+      ok: false,
+      error: error.hint === "balance" ? "There aren't that many unused classes to move. Booked classes can't be moved." : "We couldn't move the classes. Please try again.",
+    };
+  }
+  revalidatePath("/learn");
   return { ok: true };
 }
