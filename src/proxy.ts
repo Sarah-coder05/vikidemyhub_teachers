@@ -4,7 +4,7 @@ import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { redirectWithCookies, updateSession } from "@/lib/supabase/proxy";
 
 /** Pages that need a signed-in teacher. */
-const PROTECTED_PREFIXES = ["/accept-terms", "/onboarding", "/dashboard", "/settings", "/earnings"];
+const PROTECTED_PREFIXES = ["/accept-terms", "/onboarding", "/dashboard", "/settings", "/earnings", "/schedule"];
 /** The learner area (parents and adult learners). */
 const LEARNER_PREFIXES = ["/learn"];
 /** Pages a signed-in teacher who is fully set up is sent away from. */
