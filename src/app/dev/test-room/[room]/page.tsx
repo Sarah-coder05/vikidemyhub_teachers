@@ -4,7 +4,7 @@ import { getUserId } from "@/lib/auth/dal";
 import { testRoomEnabled } from "@/lib/realtime";
 import { TestRoom } from "./test-room";
 
-export const metadata = { title: "Call test room — Vikidemy Teachers", robots: { index: false } };
+export const metadata = { title: "Vikidemy Teachers", robots: { index: false, follow: false } };
 
 export default function TestRoomPage(props: PageProps<"/dev/test-room/[room]">) {
   return (

@@ -16,7 +16,14 @@ function matches(pathname: string, prefixes: string[]) {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+/** The call-quality test room and its API. Off unless ENABLE_TEST_ROOM is exactly "true" (never set in Production). */
+const TEST_ROOM_PREFIXES = ["/dev", "/api/realtime"];
+
 export async function proxy(request: NextRequest) {
+  // A real 404 before anything renders, so the test room can't be reached or even seen.
+  if (process.env.ENABLE_TEST_ROOM !== "true" && matches(request.nextUrl.pathname, TEST_ROOM_PREFIXES)) {
+    return new NextResponse("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex" } });
+  }
   if (!hasSupabaseEnv()) {
     // Keep the public site up if env vars are missing; protected pages will error instead.
     console.error("Supabase env vars are missing; skipping auth proxy.");
