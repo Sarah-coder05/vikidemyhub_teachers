@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { getNextStepPath } from "@/lib/auth/dal";
 import { BrandLogo } from "@/components/brand-logo";
 
 const navLinks = [
@@ -15,9 +17,9 @@ export function SiteHeader() {
         aria-label="Main"
         className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-6 py-3.5"
       >
-        <a href="#top" className="text-ink no-underline">
+        <Link href="/" aria-label="Vikidemy Teachers home" className="text-ink no-underline">
           <BrandLogo />
-        </a>
+        </Link>
         <div className="flex items-center gap-8 text-[15px] max-[820px]:hidden">
           {navLinks.map((l) => (
             <a key={l.href} href={l.href} className="text-ink hover:text-brand">
@@ -26,20 +28,44 @@ export function SiteHeader() {
           ))}
         </div>
         <div className="flex items-center gap-3">
-          <Link
-            href="/login"
-            className="px-3.5 py-3 text-[15px] font-medium text-ink hover:text-brand max-[820px]:hidden"
-          >
-            Log in
-          </Link>
-          <Link
-            href="/signup"
-            className="inline-flex min-h-11 items-center rounded-lg bg-ink px-5 py-3 text-[15px] font-semibold text-white hover:bg-navy"
-          >
-            Start free
-          </Link>
+          {/* Checks who's signed in at request time; the guest buttons show until then. */}
+          <Suspense fallback={<GuestActions />}>
+            <HeaderActions />
+          </Suspense>
         </div>
       </nav>
     </header>
+  );
+}
+
+async function HeaderActions() {
+  const next = await getNextStepPath();
+  if (next === "/login") return <GuestActions />;
+  return (
+    <Link
+      href={next}
+      className="inline-flex min-h-11 items-center rounded-lg bg-ink px-5 py-3 text-[15px] font-semibold text-white hover:bg-navy"
+    >
+      Go to dashboard
+    </Link>
+  );
+}
+
+function GuestActions() {
+  return (
+    <>
+      <Link
+        href="/login"
+        className="px-3.5 py-3 text-[15px] font-medium text-ink hover:text-brand max-[820px]:hidden"
+      >
+        Log in
+      </Link>
+      <Link
+        href="/signup"
+        className="inline-flex min-h-11 items-center rounded-lg bg-ink px-5 py-3 text-[15px] font-semibold text-white hover:bg-navy"
+      >
+        Start free
+      </Link>
+    </>
   );
 }

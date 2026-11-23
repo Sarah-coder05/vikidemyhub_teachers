@@ -10,17 +10,64 @@ const inter = Inter({
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://teachers.vikidemyhub.com";
 
+const description =
+  "Vikidemy Teachers by VikidemyHub: share your link, sell class credits and teach live in the browser. Learners book your free slots, and you get paid straight to your bank.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
-  title: "Vikidemy Teachers — Run your tutoring in one place",
-  description:
-    "Share your link, sell class credits and teach live in the browser. Learners book your free slots, and you get paid straight to your bank.",
+  title: {
+    default: "Vikidemy Teachers by VikidemyHub — Run your tutoring in one place",
+    template: "%s",
+  },
+  description,
+  applicationName: "Vikidemy Teachers",
+  keywords: ["VikidemyHub", "Vikidemy", "Vikidemy Teachers", "online tutoring", "tutors Nigeria", "teach online"],
+  openGraph: {
+    type: "website",
+    url: appUrl,
+    siteName: "VikidemyHub Teachers",
+    title: "Vikidemy Teachers by VikidemyHub",
+    description,
+    images: ["/landing/classroom.jpg"],
+  },
+  twitter: { card: "summary_large_image", title: "Vikidemy Teachers by VikidemyHub", description },
+  // Paste the code from Google Search Console here (or set the env var) to verify the site.
+  verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION },
+};
+
+// Tells Google this site belongs to VikidemyHub, so it can show it alongside vikidemyhub.com.
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://vikidemyhub.com/#organization",
+      name: "VikidemyHub",
+      alternateName: "Vikidemy",
+      url: "https://vikidemyhub.com",
+      logo: `${appUrl}/landing/logo.svg`,
+      email: "hello@vikidemyhub.com",
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${appUrl}/#website`,
+      name: "Vikidemy Teachers",
+      alternateName: ["VikidemyHub Teachers", "Vikidemy Teachers by VikidemyHub"],
+      url: appUrl,
+      description,
+      publisher: { "@id": "https://vikidemyhub.com/#organization" },
+      isPartOf: { "@type": "WebSite", name: "VikidemyHub", url: "https://vikidemyhub.com" },
+    },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        {children}
+      </body>
     </html>
   );
 }

@@ -36,7 +36,7 @@ export function Sidebar({ current, plan, studentCount }: { current: string; plan
       className="sticky top-0 flex h-screen w-[260px] flex-none flex-col gap-7 border-r border-line bg-white px-4 py-6 max-[960px]:hidden"
     >
       <div className="px-1.5">
-        <Link href="/dashboard" className="inline-flex text-ink">
+        <Link href="/" aria-label="Vikidemy Teachers home" className="inline-flex text-ink">
           <BrandLogo />
         </Link>
       </div>
@@ -87,7 +87,7 @@ export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
   return (
     <div className="hidden flex-col gap-2 border-b border-line bg-white px-5 py-3 max-[960px]:flex max-sm:px-4">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/dashboard" className="inline-flex text-ink">
+        <Link href="/" aria-label="Vikidemy Teachers home" className="inline-flex text-ink">
           <BrandLogo />
         </Link>
         <form action={logOut}>

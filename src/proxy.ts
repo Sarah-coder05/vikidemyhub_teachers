@@ -16,6 +16,11 @@ function matches(pathname: string, prefixes: string[]) {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+/** Public pages anyone can open, signed in or not, whatever step they're on. */
+function isPublicPage(pathname: string) {
+  return pathname === "/" || pathname === "/robots.txt" || pathname === "/sitemap.xml" || matches(pathname, ALWAYS_ALLOWED);
+}
+
 /** The call-quality test room and its API. Off unless ENABLE_TEST_ROOM is exactly "true" (never set in Production). */
 const TEST_ROOM_PREFIXES = ["/dev", "/api/realtime"];
 
@@ -43,7 +48,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // /reset-password stays open so a teacher at any stage can recover their account.
-  if (matches(pathname, ALWAYS_ALLOWED)) return getResponse();
+  if (isPublicPage(pathname)) return getResponse();
 
   const { data: teacher } = await supabase
     .from("teachers")
