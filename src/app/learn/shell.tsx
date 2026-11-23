@@ -29,7 +29,7 @@ export function LearnerShell({ ctx, current, children }: { ctx: LearnerContext; 
     <div className="min-h-screen w-full bg-surface text-ink">
       <header className="sticky top-0 z-20 border-b border-line bg-white">
         <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-6 py-3 max-sm:px-4">
-          <Link href="/learn" aria-label="Vikidemy Teachers home" className="inline-flex text-ink">
+          <Link href="/" aria-label="Vikidemy Teachers home" className="inline-flex text-ink">
             <span className="max-sm:hidden">
               <BrandLogo />
             </span>

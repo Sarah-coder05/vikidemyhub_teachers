@@ -15,7 +15,7 @@ export default function BuyPage({ params }: PageProps<"/t/[slug]/buy">) {
     <div className="min-h-screen w-full bg-surface text-ink">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-6 py-3 max-sm:px-4">
-          <Link href="/learn" className="inline-flex text-ink">
+          <Link href="/" className="inline-flex text-ink">
             <BrandLogo />
           </Link>
           <span className="inline-flex items-center gap-2 text-sm text-muted">

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Classroom } from "@/components/landing/classroom";
 import { Cta } from "@/components/landing/cta";
 import { Faq } from "@/components/landing/faq";
@@ -8,6 +9,10 @@ import { Pricing } from "@/components/landing/pricing";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 import { SubjectMarquee } from "@/components/landing/subject-marquee";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default function HomePage() {
   return (
