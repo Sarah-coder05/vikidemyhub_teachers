@@ -7,6 +7,7 @@ import { ShieldCheckIcon } from "@/components/dashboard/nav-icons";
 import { getTeacherOffer } from "@/lib/offers";
 import { createClient } from "@/lib/supabase/server";
 import { BundlePicker } from "./bundle-picker";
+import { Skeleton, SkeletonRegion } from "@/components/loading";
 
 export const metadata: Metadata = { title: "Buy credits — Vikidemy Teachers", robots: { index: false } };
 
@@ -26,7 +27,7 @@ export default function BuyPage({ params }: PageProps<"/t/[slug]/buy">) {
           </span>
         </div>
       </header>
-      <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+      <Suspense fallback={<BuySkeleton />}>
         <Buy params={params} />
       </Suspense>
     </div>
@@ -79,5 +80,35 @@ async function Buy({ params }: { params: PageProps<"/t/[slug]/buy">["params"] })
       }))}
       students={students ?? []}
     />
+  );
+}
+
+function BuySkeleton() {
+  return (
+    <SkeletonRegion label="Loading credit bundles" className="mx-auto box-border flex max-w-[1200px] flex-wrap items-start gap-7 px-6 py-10 max-sm:px-4 max-sm:py-7">
+      <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+        <Skeleton className="h-9 w-full max-w-[560px]" />
+        <Skeleton className="h-4 w-96 max-w-full" />
+        <div className="flex gap-2.5">
+          <Skeleton className="h-11 w-20 rounded-full" />
+          <Skeleton className="h-11 w-20 rounded-full" />
+        </div>
+        <Skeleton className="h-[212px] w-full rounded-2xl" />
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-[84px] w-full rounded-2xl" />
+        ))}
+      </div>
+      <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4 rounded-3xl bg-white p-6">
+        <Skeleton className="h-6 w-28" />
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-12 rounded-full" />
+          <Skeleton className="h-4 w-40" />
+        </div>
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-9 w-full" />
+        <Skeleton className="h-24 w-full rounded-xl" />
+        <Skeleton className="h-[52px] w-full rounded-xl" />
+      </div>
+    </SkeletonRegion>
   );
 }

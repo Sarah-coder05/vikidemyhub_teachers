@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ButtonSpinner } from "@/components/loading";
 
 /** How long "All changes saved" stays on screen after a save. */
 const SAVED_VISIBLE_MS = 30_000;
@@ -84,7 +85,9 @@ export function SaveBar({
           disabled={!dirty || pending}
           className="min-h-11 cursor-pointer rounded-[10px] border-0 bg-sky px-[22px] text-[15px] font-semibold text-ink disabled:cursor-default disabled:opacity-60"
         >
-          {pending ? "Saving…" : saveLabel}
+          <ButtonSpinner pending={pending} pendingLabel="Saving…">
+            {saveLabel}
+          </ButtonSpinner>
         </button>
       </div>
     </div>

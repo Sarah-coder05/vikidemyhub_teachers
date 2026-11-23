@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { AcceptTermsForm } from "@/components/auth/forms";
 import { AuthShell } from "@/components/auth/shell";
 import { createClient } from "@/lib/supabase/server";
+import { Skeleton, SkeletonRegion } from "@/components/loading";
 
 export const metadata = { title: "Agree to terms — Vikidemy Teachers" };
 
@@ -10,7 +11,7 @@ export const metadata = { title: "Agree to terms — Vikidemy Teachers" };
 export default function AcceptTermsPage() {
   return (
     <AuthShell>
-      <Suspense fallback={<div className="h-[70px] animate-pulse rounded-[14px] bg-surface" />}>
+      <Suspense fallback={<SkeletonRegion label="Loading your details"><Skeleton className="h-[70px] w-full rounded-[14px]" /></SkeletonRegion>}>
         <AccountCard />
       </Suspense>
       <div className="flex flex-col gap-2">

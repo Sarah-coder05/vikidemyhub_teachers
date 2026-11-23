@@ -15,6 +15,7 @@ import {
   signUp,
   signUpWithGoogle,
 } from "@/app/(auth)/actions";
+import { ButtonSpinner } from "@/components/loading";
 import { ConsentBox, useConsent } from "./consent";
 import { GoogleSignInButton } from "./google-button";
 import {
@@ -148,7 +149,7 @@ export function SignupForm() {
             disabled={pending}
             className={`${primaryButtonClass} ${consent.accepted ? "" : "opacity-55"}`}
           >
-            {pending ? "Creating account…" : "Create account"}
+            <ButtonSpinner pending={pending} pendingLabel="Creating account…">Create account</ButtonSpinner>
           </button>
         </div>
       </form>
@@ -230,7 +231,7 @@ export function LoginForm() {
           <PasswordInput id="li-pw" name="password" autoComplete="current-password" placeholder="Your password" />
         </div>
         <button type="submit" disabled={pending} className={primaryButtonClass}>
-          {pending ? "Logging in…" : "Log in"}
+          <ButtonSpinner pending={pending} pendingLabel="Logging in…">Log in</ButtonSpinner>
         </button>
       </form>
       <p className="m-0 text-center text-[15px] text-muted">
@@ -271,11 +272,11 @@ export function ResendButton({ email, cooldown = 45 }: { email: string; cooldown
         disabled={pending || waiting}
         className={`${secondaryButtonClass} disabled:cursor-default ${waiting ? "text-muted" : ""}`}
       >
-        {pending
-          ? "Sending…"
-          : waiting
+        <ButtonSpinner pending={pending} pendingLabel="Sending…">
+          {waiting
             ? `Resend email in ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`
             : "Resend confirmation email"}
+        </ButtonSpinner>
       </button>
       <FormAlert error={state?.error} message={state?.message} />
     </form>
@@ -373,7 +374,9 @@ export function AcceptTermsForm() {
           }}
           className={`${primaryButtonClass} ${consent.accepted ? "" : "opacity-55"}`}
         >
-          {pending ? "Saving…" : "Continue"}
+          <ButtonSpinner pending={pending} pendingLabel="Saving…">
+            Continue
+          </ButtonSpinner>
         </button>
       </form>
       <form action={logOut} className="text-center text-[15px] text-muted">
@@ -453,7 +456,9 @@ export function ForgotPasswordForm() {
             />
           </div>
           <button type="submit" disabled={pending} className={primaryButtonClass}>
-            {pending ? "Sending…" : "Send reset link"}
+            <ButtonSpinner pending={pending} pendingLabel="Sending…">
+              Send reset link
+            </ButtonSpinner>
           </button>
         </form>
       )}
@@ -536,7 +541,9 @@ export function ResetPasswordForm() {
           />
         </div>
         <button type="submit" disabled={pending} className={primaryButtonClass}>
-          {pending ? "Saving…" : "Save new password"}
+          <ButtonSpinner pending={pending} pendingLabel="Saving…">
+            Save new password
+          </ButtonSpinner>
         </button>
       </form>
     </>

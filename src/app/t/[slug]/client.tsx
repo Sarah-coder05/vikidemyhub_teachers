@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { inputClass, labelClass } from "@/components/auth/ui";
 import { requestClass } from "./actions";
+import { ButtonSpinner } from "@/components/loading";
 
 export function ShareButton({ name }: { name: string }) {
   const [copied, setCopied] = useState(false);
@@ -205,7 +206,9 @@ export function RequestForm({
           agreed ? "cursor-pointer bg-brand text-white hover:bg-brand-dark" : "cursor-not-allowed bg-line text-muted"
         } disabled:opacity-90`}
       >
-        {pending ? "Sending…" : "Send request"}
+        <ButtonSpinner pending={pending} pendingLabel="Sending…">
+          Send request
+        </ButtonSpinner>
       </button>
     </form>
   );

@@ -5,6 +5,7 @@ import { useRef, useState, useTransition } from "react";
 import { ArrowRightIcon } from "@/components/dashboard/nav-icons";
 import { planMove } from "@/lib/learner-rules";
 import { moveClasses } from "../actions";
+import { ButtonSpinner } from "@/components/loading";
 
 type Kid = { id: string; name: string; creditsLeft: number };
 
@@ -147,7 +148,9 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
               disabled={pending || !plan.ok || !to}
               className="inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-[12px] border-0 bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
             >
-              {pending ? "Moving…" : `Move ${count} ${count === 1 ? "credit" : "credits"} to ${to?.name ?? ""}`}
+              <ButtonSpinner pending={pending} pendingLabel="Moving…">
+                {`Move ${count} ${count === 1 ? "credit" : "credits"} to ${to?.name ?? ""}`}
+              </ButtonSpinner>
             </button>
             <button
               type="button"

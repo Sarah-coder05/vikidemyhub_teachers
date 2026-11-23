@@ -5,6 +5,7 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import { logOut } from "@/app/(auth)/actions";
 import { FormAlert, fieldClass, inputClass, labelClass } from "@/components/auth/ui";
 import { BrandLogo } from "@/components/brand-logo";
+import { ButtonSpinner } from "@/components/loading";
 import { ChipGroup, toggle } from "@/components/chips";
 import { splitE164 } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/client";
@@ -141,8 +142,10 @@ function StepFooter({
         disabled={pending || disabled}
         className="mt-4 inline-flex min-h-[52px] cursor-pointer items-center gap-2.5 rounded-[10px] border-0 bg-brand px-7 text-base font-semibold text-white hover:bg-brand-dark disabled:cursor-wait disabled:opacity-70"
       >
-        {pending ? "Saving…" : label}
-        {!pending && <ArrowRight />}
+        <ButtonSpinner pending={pending} pendingLabel="Saving…">
+          {label}
+          <ArrowRight />
+        </ButtonSpinner>
       </button>
     </div>
   );

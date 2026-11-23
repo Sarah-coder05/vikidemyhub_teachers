@@ -9,6 +9,7 @@ import { naira } from "@/lib/pricing";
 import { formatDuration } from "@/lib/profile";
 import { IntroVideo, RequestForm, ShareButton } from "./client";
 import { getOwnDraftProfile, getPublicProfile, timezoneAbbreviation, type PublicProfile } from "./data";
+import { Skeleton, SkeletonRegion, SkeletonText } from "@/components/loading";
 
 export async function generateMetadata({ params }: PageProps<"/t/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -287,14 +288,43 @@ function TagList({ label, items, highlight = false }: { label: string; items: st
 }
 
 function ProfileSkeleton() {
+  const card = "rounded-[28px_28px_28px_6px] bg-white p-[clamp(22px,3vw,32px)]";
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-5 px-6 pt-7 pb-20" aria-busy="true">
-      <div className="h-[220px] animate-pulse rounded-[28px_28px_28px_6px] bg-white" />
-      <div className="flex flex-wrap gap-5">
-        <div className="h-[320px] flex-[999_1_560px] animate-pulse rounded-[28px_28px_28px_6px] bg-white" />
-        <div className="h-[420px] flex-[1_1_340px] animate-pulse rounded-[28px_28px_28px_6px] bg-white" />
+    <SkeletonRegion label="Loading this teacher's profile" className="mx-auto flex max-w-[1200px] flex-col gap-5 px-6 pt-7 pb-20 max-sm:px-4">
+      <Skeleton className="h-3.5 w-64" />
+      <div className={`${card} flex flex-wrap items-center gap-7`}>
+        <Skeleton className="size-[148px] rounded-full max-sm:size-[112px]" />
+        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-3.5">
+          <Skeleton className="h-10 w-72 max-w-full" />
+          <Skeleton className="h-4 w-96 max-w-full" />
+          <Skeleton className="h-3.5 w-80 max-w-full" />
+          <div className="flex gap-3">
+            <Skeleton className="h-12 w-32 rounded-[10px]" />
+            <Skeleton className="h-12 w-36 rounded-[10px]" />
+            <Skeleton className="h-12 w-24 rounded-[10px]" />
+          </div>
+        </div>
       </div>
-    </div>
+      <div className="flex flex-wrap items-start gap-5">
+        <div className={`${card} flex flex-[999_1_560px] flex-col gap-4`}>
+          <Skeleton className="h-6 w-32" />
+          <SkeletonText lines={3} />
+          <div className="mt-2 flex gap-3">
+            <Skeleton className="h-8 w-36 rounded-full" />
+            <Skeleton className="h-8 w-24 rounded-full" />
+            <Skeleton className="h-8 w-24 rounded-full" />
+          </div>
+        </div>
+        <div className={`${card} flex flex-[1_1_340px] flex-col gap-3`}>
+          <Skeleton className="h-6 w-44" />
+          <Skeleton className="h-3.5 w-full" />
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-[48px] w-full rounded-xl" />
+          ))}
+          <Skeleton className="h-12 w-full rounded-xl" />
+        </div>
+      </div>
+    </SkeletonRegion>
   );
 }
 

@@ -4,12 +4,13 @@ import { getLearnerContext } from "@/lib/learner-context";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "../shell";
 import { AccountSettings } from "./settings-forms";
+import LearnerSettingsLoading from "./loading";
 
 export const metadata = { title: "Account settings — Vikidemy Teachers" };
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-surface" aria-busy="true" />}>
+    <Suspense fallback={<LearnerSettingsLoading />}>
       <Settings />
     </Suspense>
   );

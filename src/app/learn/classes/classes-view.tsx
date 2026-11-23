@@ -7,6 +7,7 @@ import { Avatar } from "@/components/avatar";
 import { changeRule, relativeTime, RULE_LABEL } from "@/lib/learner-rules";
 import { clock, utcToZoned } from "@/lib/slots";
 import { cancelClass, rescheduleClass } from "../actions";
+import { ButtonSpinner } from "@/components/loading";
 
 export type ClassItem = {
   id: string;
@@ -340,8 +341,11 @@ function ClassPanel({
                   ))}
                 </div>
               )}
-              <button type="button" disabled={!target || pending} onClick={move} className={`${btn} border-0 bg-brand text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted`}>
-                {pending ? "Moving…" : target ? `Move to ${fmt(zone, { weekday: "short", day: "numeric", month: "short" })(target)}, ${clock(target, zone)}` : "Pick a time"}
+              <button type="button" disabled={!target || pending}
+              aria-busy={pending} onClick={move} className={`${btn} border-0 bg-brand text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted aria-busy:cursor-wait aria-busy:bg-brand aria-busy:text-white`}>
+                <ButtonSpinner pending={pending} pendingLabel="Moving…">
+                  {target ? `Move to ${fmt(zone, { weekday: "short", day: "numeric", month: "short" })(target)}, ${clock(target, zone)}` : "Pick a time"}
+                </ButtonSpinner>
               </button>
               <button type="button" onClick={() => setMode("view")} className="min-h-11 cursor-pointer border-0 bg-transparent text-[15px] font-semibold text-brand-dark">
                 Back
@@ -366,7 +370,9 @@ function ClassPanel({
                 className="box-border w-full rounded-[10px] border border-line-strong p-3 text-[15px]"
               />
               <button type="button" disabled={pending} onClick={cancel} className={`${btn} border-0 bg-[#B42318] text-white disabled:opacity-60`}>
-                {pending ? "Cancelling…" : "Yes, cancel class"}
+                <ButtonSpinner pending={pending} pendingLabel="Cancelling…">
+                  Yes, cancel class
+                </ButtonSpinner>
               </button>
               <button type="button" onClick={() => setMode("view")} className="min-h-11 cursor-pointer border-0 bg-transparent text-[15px] font-semibold text-ink">
                 Keep it
