@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CallEngine, QUALITY_LABEL, videoConstraints, type CallStats, type CallStatus, type Peer, type Quality } from "@/lib/call/call-engine";
 import { createClient } from "@/lib/supabase/client";
+import { ButtonSpinner, LogoLoader } from "@/components/loading";
 
 const SAVE_EVERY_MS = 10_000;
 
@@ -178,6 +179,11 @@ export function TestRoom({ room, userId, name }: { room: string; userId: string;
             Waiting for the other person. Open this same link on the second phone and tap Join.
           </p>
         )}
+        {(status === "joining" || status === "reconnecting") && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-ink/85">
+            <LogoLoader tone="dark" status={status === "joining" ? "Connecting to your class…" : "Reconnecting to your class…"} />
+          </div>
+        )}
         {needsTap && (
           <button
             type="button"
@@ -247,9 +253,12 @@ export function TestRoom({ room, userId, name }: { room: string; userId: string;
             type="button"
             onClick={() => void join()}
             disabled={status === "joining" || Boolean(mediaError)}
+            aria-busy={status === "joining"}
             className="min-h-[52px] cursor-pointer rounded-[12px] border-0 bg-sky text-base font-semibold text-ink disabled:cursor-wait disabled:opacity-60"
           >
-            {status === "joining" ? "Joining…" : "Join"}
+            <ButtonSpinner pending={status === "joining"} pendingLabel="Joining…">
+              {error ? "Try again" : "Join"}
+            </ButtonSpinner>
           </button>
         </div>
       ) : (

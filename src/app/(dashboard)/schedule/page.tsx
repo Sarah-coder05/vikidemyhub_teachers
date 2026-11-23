@@ -7,13 +7,14 @@ import { addDays, availabilityBands, colourFor, computeSlots, mondayOf, zonedToU
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { CalendarView, type CalendarClass } from "./calendar-view";
+import ScheduleLoading from "./loading";
 
 export const metadata = { title: "Schedule — Vikidemy Teachers" };
 
 export default function SchedulePage(props: PageProps<"/schedule">) {
   return (
     <div className="min-h-screen w-full bg-surface text-ink">
-      <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+      <Suspense fallback={<ScheduleLoading />}>
         <Schedule {...props} />
       </Suspense>
     </div>

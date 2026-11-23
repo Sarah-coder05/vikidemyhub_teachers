@@ -5,13 +5,14 @@ import { getPayoutBanks, payoutsConfigured, paystackMode, type Bank } from "@/li
 import { BUNDLE_SIZES, DEFAULT_DISCOUNT } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 import { PaymentsForm, type BundleValue } from "./payments-form";
+import PaymentSettingsLoading from "./loading";
 
 export const metadata = { title: "Get paid — Vikidemy Teachers" };
 
 export default function PaymentsSettingsPage() {
   return (
     <div className="min-h-screen w-full bg-surface text-ink">
-      <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+      <Suspense fallback={<PaymentSettingsLoading />}>
         <PaymentsSettings />
       </Suspense>
     </div>

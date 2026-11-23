@@ -5,13 +5,14 @@ import { getCloudinaryConfig } from "@/lib/cloudinary";
 import { slugify } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileEditor } from "./profile-editor";
+import ProfileSettingsLoading from "./loading";
 
 export const metadata = { title: "Your profile — Vikidemy Teachers" };
 
 export default function ProfileSettingsPage() {
   return (
     <div className="min-h-screen w-full bg-surface text-ink">
-      <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+      <Suspense fallback={<ProfileSettingsLoading />}>
         <ProfileSettings />
       </Suspense>
     </div>

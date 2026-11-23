@@ -8,11 +8,12 @@ import { settleTeacherPayments } from "@/lib/payments";
 import { paystackMode } from "@/lib/paystack";
 import { createClient } from "@/lib/supabase/server";
 import type { ClassRequest, Teacher } from "@/types/database";
+import DashboardLoading from "./loading";
 
 export default function DashboardPage() {
   return (
     <div className="min-h-screen w-full bg-surface text-ink">
-      <Suspense fallback={<DashboardSkeleton />}>
+      <Suspense fallback={<DashboardLoading />}>
         <Dashboard />
       </Suspense>
     </div>
@@ -298,22 +299,5 @@ function UpcomingSessions() {
         </p>
       </div>
     </section>
-  );
-}
-
-function DashboardSkeleton() {
-  return (
-    <div className="flex min-h-screen" aria-busy="true">
-      <div className="w-[260px] flex-none border-r border-line bg-white max-[960px]:hidden" />
-      <main className="flex flex-1 flex-col gap-6 px-[clamp(20px,3vw,44px)] py-7">
-        <div className="h-[66px] w-72 max-w-full animate-pulse rounded-xl bg-line" />
-        <div className="h-64 animate-pulse rounded-[28px_28px_28px_6px] bg-white" />
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[104px] animate-pulse rounded-[20px] bg-white" />
-          ))}
-        </div>
-      </main>
-    </div>
   );
 }

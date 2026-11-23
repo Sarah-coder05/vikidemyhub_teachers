@@ -7,14 +7,15 @@ import { nairaFromKobo } from "@/lib/pricing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "../shell";
-import { RefreshSoon } from "./refresh-soon";
+import { ConfirmingPayment } from "./refresh-soon";
+import PaidLoading from "./loading";
 
 export const metadata = { title: "Payment — Vikidemy Teachers", robots: { index: false } };
 
 /** Where Paystack sends the learner back after paying (it adds ?reference=...). */
 export default function PaidPage({ searchParams }: PageProps<"/learn/paid">) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-surface" aria-busy="true" />}>
+    <Suspense fallback={<PaidLoading />}>
       <Paid searchParams={searchParams} />
     </Suspense>
   );
@@ -44,6 +45,7 @@ async function Paid({ searchParams }: { searchParams: PageProps<"/learn/paid">["
     : { data: null };
   const teacherName = teacher?.full_name ?? "your teacher";
 
+  const pending = Boolean(payment && status === "pending");
   let icon = "…";
   let title = "We're confirming your payment";
   let body = "This usually takes a few seconds. You can leave this page; your credits will appear on your dashboard once Paystack confirms.";
@@ -68,10 +70,14 @@ async function Paid({ searchParams }: { searchParams: PageProps<"/learn/paid">["
   return (
     <LearnerShell ctx={ctx} current="payments">
       <main className="mx-auto box-border flex max-w-[560px] flex-col items-center gap-4 px-6 py-16 text-center max-sm:px-4">
-        <span aria-hidden="true" className={`flex size-16 items-center justify-center rounded-full text-3xl font-bold ${tone}`}>
-          {icon}
-        </span>
-        <h1 role="status" className="m-0 text-[28px] font-medium tracking-[-0.02em]">
+        {pending ? (
+          <ConfirmingPayment />
+        ) : (
+          <span aria-hidden="true" className={`flex size-16 items-center justify-center rounded-full text-3xl font-bold ${tone}`}>
+            {icon}
+          </span>
+        )}
+        <h1 role={pending ? undefined : "status"} className="m-0 text-[28px] font-medium tracking-[-0.02em]">
           {title}
         </h1>
         <p className="m-0 text-base text-muted">{body}</p>
@@ -96,7 +102,6 @@ async function Paid({ searchParams }: { searchParams: PageProps<"/learn/paid">["
             </Link>
           )}
         </div>
-        {payment && status === "pending" && <RefreshSoon />}
       </main>
     </LearnerShell>
   );

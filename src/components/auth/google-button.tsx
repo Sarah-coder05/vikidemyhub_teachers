@@ -5,6 +5,7 @@ import Script from "next/script";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { FormAlert, GoogleIcon, secondaryButtonClass } from "./ui";
+import { ButtonSpinner } from "@/components/loading";
 
 /**
  * "Continue with Google" using Google Identity Services on our own domain.
@@ -190,7 +191,9 @@ function FallbackButton({ action }: { action: () => Promise<void> }) {
     <form action={action} onSubmit={() => setPending(true)}>
       <button type="submit" disabled={pending} className={secondaryButtonClass}>
         <GoogleIcon />
-        {pending ? "Opening Google…" : "Continue with Google"}
+        <ButtonSpinner pending={pending} pendingLabel="Opening Google…">
+          Continue with Google
+        </ButtonSpinner>
       </button>
     </form>
   );

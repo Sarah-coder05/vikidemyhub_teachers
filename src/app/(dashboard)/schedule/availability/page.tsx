@@ -4,13 +4,14 @@ import { getCurrentTeacher } from "@/lib/auth/dal";
 import { availabilityFromRow, todayIn, zoneChipLabel } from "@/lib/availability";
 import { createClient } from "@/lib/supabase/server";
 import { AvailabilityForm } from "./availability-form";
+import AvailabilityLoading from "./loading";
 
 export const metadata = { title: "Availability — Vikidemy Teachers" };
 
 export default function AvailabilityPage() {
   return (
     <div className="min-h-screen w-full bg-surface text-ink">
-      <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+      <Suspense fallback={<AvailabilityLoading />}>
         <Availability />
       </Suspense>
     </div>

@@ -9,6 +9,7 @@ import { todayIn } from "@/lib/availability";
 import { addDays, classTime, clock, mondayOf, utcToZoned, type Slot } from "@/lib/slots";
 import { downloadIcs, shortZoneName, useDeviceTimeZone } from "@/lib/use-time-zone";
 import { bookClasses, rescheduleClass } from "../../../actions";
+import { ButtonSpinner } from "@/components/loading";
 
 type Props = {
   studentId: string;
@@ -295,9 +296,12 @@ function Picker({ studentId, teacherId, studentName, isSelf, teacher, slots, cre
               type="button"
               onClick={confirm}
               disabled={!n || pending}
-              className="flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-[10px] border-0 bg-brand text-base font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
+              aria-busy={pending}
+              className="flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-[10px] border-0 bg-brand text-base font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted aria-busy:cursor-wait aria-busy:bg-brand aria-busy:text-white"
             >
-              {pending ? "Moving…" : n ? "Move class" : "Pick a time"}
+              <ButtonSpinner pending={pending} pendingLabel="Moving…">
+                {n ? "Move class" : "Pick a time"}
+              </ButtonSpinner>
             </button>
             <Link href="/learn" className="text-center text-sm font-semibold text-brand-dark underline-offset-2 hover:underline">
               Keep the current time
@@ -384,9 +388,12 @@ function Picker({ studentId, teacherId, studentName, isSelf, teacher, slots, cre
               type="button"
               onClick={confirm}
               disabled={!n || pending}
-              className="flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-[10px] border-0 bg-brand text-base font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
+              aria-busy={pending}
+              className="flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-[10px] border-0 bg-brand text-base font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted aria-busy:cursor-wait aria-busy:bg-brand aria-busy:text-white"
             >
-              {pending ? "Booking…" : n ? `Book ${n} ${n === 1 ? "class" : "classes"}` : "Pick a time"}
+              <ButtonSpinner pending={pending} pendingLabel="Booking…">
+                {n ? `Book ${n} ${n === 1 ? "class" : "classes"}` : "Pick a time"}
+              </ButtonSpinner>
             </button>
             <p className="m-0 text-[13px] leading-[1.5] text-muted">
               Cancel 24 hours or more before a class and you get the credit back. From 1 to 24 hours before, you can reschedule.

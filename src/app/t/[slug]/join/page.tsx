@@ -8,6 +8,7 @@ import { Avatar } from "@/components/avatar";
 import { getTeacherOffer, type TeacherOffer } from "@/lib/offers";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerSignupForm } from "./learner-signup-form";
+import { Skeleton, SkeletonRegion } from "@/components/loading";
 
 export async function generateMetadata({ params }: PageProps<"/t/[slug]/join">): Promise<Metadata> {
   const { slug } = await params;
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/t/[slug]/join">):
 
 export default function JoinPage({ params }: PageProps<"/t/[slug]/join">) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-white" aria-busy="true" />}>
+    <Suspense fallback={<JoinSkeleton />}>
       <Join params={params} />
     </Suspense>
   );
@@ -73,5 +74,23 @@ function TeacherPanel({ offer }: { offer: TeacherOffer }) {
         </Link>
       </div>
     </aside>
+  );
+}
+
+function JoinSkeleton() {
+  return (
+    <AuthShell aside={<aside aria-hidden="true" className="box-border min-w-0 flex-[1_1_560px] p-4 max-[960px]:hidden"><Skeleton className="h-[calc(100vh-32px)] min-h-[600px] w-full rounded-[32px_32px_32px_8px]" /></aside>}>
+      <SkeletonRegion label="Loading the sign-up form" className="flex flex-col gap-5">
+        <Skeleton className="h-9 w-72 max-w-full" />
+        <Skeleton className="h-4 w-full" />
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex flex-col gap-2">
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className="h-12 w-full rounded-[10px]" />
+          </div>
+        ))}
+        <Skeleton className="h-12 w-full rounded-xl" />
+      </SkeletonRegion>
+    </AuthShell>
   );
 }

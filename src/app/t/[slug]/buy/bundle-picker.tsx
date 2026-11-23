@@ -9,6 +9,7 @@ import { MAX_BUNDLE_SUBJECTS, SUBJECT_GROUPS } from "@/lib/learner-options";
 import { naira } from "@/lib/pricing";
 import type { BundleSize } from "@/types/database";
 import { startCheckout } from "./actions";
+import { ButtonSpinner } from "@/components/loading";
 
 type Bundle = { credits: BundleSize; totalNgn: number; perClassNgn: number; savingNgn: number };
 type StudentOption = { id: string; first_name: string; is_self: boolean };
@@ -301,7 +302,9 @@ export function BundlePicker({
             <rect x="5" y="11" width="14" height="10" rx="2" />
             <path d="M8 11V7a4 4 0 0 1 8 0v4" />
           </svg>
-          {pending ? "Opening Paystack…" : `Pay ${naira(bundle.totalNgn)}`}
+          <ButtonSpinner pending={pending} pendingLabel="Opening Paystack…">
+            {`Pay ${naira(bundle.totalNgn)}`}
+          </ButtonSpinner>
         </button>
         <p className="m-0 text-center text-[13px] leading-[1.5] text-muted">
           You&apos;ll pay on Paystack&apos;s secure page by card, bank transfer or USSD.

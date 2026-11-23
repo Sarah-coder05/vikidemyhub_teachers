@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ButtonSpinner } from "@/components/loading";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { inputClass, labelClass } from "@/components/auth/ui";
@@ -672,7 +673,9 @@ function VideoSection({ teacher, enabled }: { teacher: Teacher; enabled: boolean
                 disabled={busy}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-transparent px-4 text-[15px] font-semibold text-[#B42318] disabled:opacity-60"
               >
-                {status === "removing" ? "Removing…" : "Remove"}
+                <ButtonSpinner pending={status === "removing"} pendingLabel="Removing…">
+                  Remove
+                </ButtonSpinner>
               </button>
             </div>
           </div>
@@ -983,7 +986,9 @@ function CertificationForm({ teacherId, initial, onDone }: { teacherId: string; 
           disabled={saving || uploading || !title.trim()}
           className="min-h-11 cursor-pointer rounded-[10px] border-0 bg-brand px-5 text-[15px] font-semibold text-white disabled:cursor-default disabled:opacity-60"
         >
-          {saving ? "Saving…" : initial ? "Save certification" : "Add certification"}
+          <ButtonSpinner pending={saving} pendingLabel="Saving…">
+            {initial ? "Save certification" : "Add certification"}
+          </ButtonSpinner>
         </button>
       </div>
     </div>

@@ -10,12 +10,13 @@ import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "../shell";
 import { LearnerAvatar } from "../learner-switcher";
 import { MoveClassesButton } from "./move-classes";
+import LearnerPaymentsLoading from "./loading";
 
 export const metadata = { title: "Payments — Vikidemy Teachers" };
 
 export default function PaymentsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-surface" aria-busy="true" />}>
+    <Suspense fallback={<LearnerPaymentsLoading />}>
       <Payments />
     </Suspense>
   );

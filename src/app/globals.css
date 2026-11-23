@@ -126,6 +126,39 @@ section[id] {
   }
 }
 
+/* ---- Loading states (src/components/loading) -------------------------------------------------
+   Delays use transitions, not animations, so they still work when the reduced-motion rule below
+   switches animations off (then skeletons are static and spinners stand still). */
+@keyframes vtShimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes vtSpin { to { transform: rotate(360deg); } }
+@keyframes vtBreathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.94); opacity: 0.8; } }
+
+/* Nothing shows for the first 300 ms, so quick loads don't flash. Space is kept, so nothing jumps. */
+.vt-delay { opacity: 1; transition: opacity 0.2s ease 0.3s; }
+@starting-style { .vt-delay { opacity: 0; } }
+
+.vt-skel {
+  background: linear-gradient(90deg, var(--color-line) 0%, #f1f3f6 50%, var(--color-line) 100%);
+  background-size: 200% 100%;
+  animation: vtShimmer 1.4s linear infinite;
+}
+.vt-skel-dark {
+  background: linear-gradient(90deg, #2a3550 0%, #36425f 50%, #2a3550 100%);
+  background-size: 200% 100%;
+  animation: vtShimmer 1.4s linear infinite;
+}
+.vt-spin { animation: vtSpin 0.9s linear infinite; transform-origin: center; }
+.vt-breathe { animation: vtBreathe 1.8s ease-in-out infinite; }
+
+/* Button spinner: both labels share one grid cell, so the button keeps the width of the wider one.
+   The busy label takes over only after 300 ms; the button is disabled straight away. */
+.vt-btn { display: inline-grid; align-items: center; justify-items: center; }
+.vt-btn > * { grid-area: 1 / 1; }
+.vt-btn-idle { display: inline-flex; align-items: center; gap: 8px; }
+.vt-btn-busy { display: inline-flex; align-items: center; gap: 8px; visibility: hidden; }
+.vt-btn[data-pending] .vt-btn-idle { visibility: hidden; transition: visibility 0s 0.3s; }
+.vt-btn[data-pending] .vt-btn-busy { visibility: visible; transition: visibility 0s 0.3s; }
+
 /* The classroom demo only animates while "playing" */
 .vt-paused,
 .vt-paused * {

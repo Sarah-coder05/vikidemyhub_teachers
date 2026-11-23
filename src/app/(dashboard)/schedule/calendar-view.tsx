@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { FormAlert } from "@/components/auth/ui";
 import { addDays, classTime, clock, utcToZoned } from "@/lib/slots";
 import { teacherCancelClass, teacherRescheduleClass } from "./actions";
+import { ButtonSpinner } from "@/components/loading";
 
 export type CalendarClass = {
   id: string;
@@ -471,7 +472,9 @@ function ClassPanel({ c, now, timezone, moveSlots }: { c: CalendarClass | null; 
               onClick={() => run(() => teacherCancelClass(c.id, note))}
               className="min-h-11 cursor-pointer rounded-[10px] border-0 bg-[#B42318] px-4 text-[15px] font-semibold text-white disabled:opacity-60"
             >
-              {pending ? "Cancelling…" : "Yes, cancel class"}
+              <ButtonSpinner pending={pending} pendingLabel="Cancelling…">
+                Yes, cancel class
+              </ButtonSpinner>
             </button>
             <button
               type="button"
@@ -518,7 +521,9 @@ function ClassPanel({ c, now, timezone, moveSlots }: { c: CalendarClass | null; 
               onClick={() => run(() => teacherRescheduleClass(c.id, target))}
               className="min-h-11 cursor-pointer rounded-[10px] border-0 bg-brand px-4 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {pending ? "Moving…" : "Move class"}
+              <ButtonSpinner pending={pending} pendingLabel="Moving…">
+                Move class
+              </ButtonSpinner>
             </button>
             <button
               type="button"

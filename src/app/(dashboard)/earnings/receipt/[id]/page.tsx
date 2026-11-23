@@ -6,6 +6,7 @@ import { expectedPayoutDay, longDate, teacherReceivesKobo, weekdayDayMonth } fro
 import { nairaFromKobo, VIKIDEMY_PERCENT } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 import { PrintButton } from "./print-button";
+import ReceiptLoading from "./loading";
 
 export const metadata = { title: "Payment receipt — Vikidemy Teachers", robots: { index: false } };
 
@@ -13,7 +14,7 @@ export const metadata = { title: "Payment receipt — Vikidemy Teachers", robots
 export default function ReceiptPage({ params }: PageProps<"/earnings/receipt/[id]">) {
   return (
     <div className="min-h-screen w-full bg-surface text-ink print:bg-white">
-      <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+      <Suspense fallback={<ReceiptLoading />}>
         <Receipt params={params} />
       </Suspense>
     </div>

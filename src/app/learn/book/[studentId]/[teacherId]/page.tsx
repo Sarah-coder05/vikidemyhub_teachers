@@ -6,12 +6,13 @@ import { loadTeacherSchedule, openSlots } from "@/lib/bookings";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "../../../shell";
 import { BookingPicker } from "./booking-picker";
+import BookingLoading from "./loading";
 
 export const metadata = { title: "Book classes — Vikidemy Teachers", robots: { index: false } };
 
 export default function BookPage(props: PageProps<"/learn/book/[studentId]/[teacherId]">) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-surface" aria-busy="true" />}>
+    <Suspense fallback={<BookingLoading />}>
       <Book {...props} />
     </Suspense>
   );

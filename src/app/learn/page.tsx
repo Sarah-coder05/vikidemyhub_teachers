@@ -8,12 +8,13 @@ import { settleLearnerPayments } from "@/lib/payments";
 import { clock, utcToZoned } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "./shell";
+import LearnerHomeLoading from "./loading";
 
 export const metadata = { title: "Your classes — Vikidemy Teachers" };
 
 export default function LearnPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-surface" aria-busy="true" />}>
+    <Suspense fallback={<LearnerHomeLoading />}>
       <Home />
     </Suspense>
   );

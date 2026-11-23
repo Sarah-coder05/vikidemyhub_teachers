@@ -8,13 +8,14 @@ import { nairaFromKobo } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 import type { Payment } from "@/types/database";
 import { EarningsView, type EarningsRow } from "./earnings-view";
+import EarningsLoading from "./loading";
 
 export const metadata = { title: "Earnings — Vikidemy Teachers" };
 
 export default function EarningsPage() {
   return (
     <div className="min-h-screen w-full bg-surface text-ink">
-      <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+      <Suspense fallback={<EarningsLoading />}>
         <Earnings />
       </Suspense>
     </div>

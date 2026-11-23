@@ -9,6 +9,7 @@ import { DownloadIcon } from "@/components/dashboard/nav-icons";
 import { LEARNER_LEVELS } from "@/lib/learner-options";
 import { LearnerAvatar } from "../learner-switcher";
 import { addChild, changePassword, deleteAccount, saveDetails, setPreference, updateChild, type Pref } from "./actions";
+import { ButtonSpinner } from "@/components/loading";
 
 type Prefs = Record<Pref, boolean>;
 type StudentRow = {
@@ -148,7 +149,9 @@ function Details({ learner, zones }: { learner: { fullName: string; email: strin
       )}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} className={primary}>
-          {pending ? "Saving…" : "Save details"}
+          <ButtonSpinner pending={pending} pendingLabel="Saving…">
+            Save details
+          </ButtonSpinner>
         </button>
         <Status {...msg} />
       </div>
@@ -304,7 +307,9 @@ function ChildForm({ mode, student, teacherFirst, onDone }: { mode: "add" | "edi
       )}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={pending} className={primary}>
-          {pending ? "Saving…" : mode === "add" ? "Add child" : "Save"}
+          <ButtonSpinner pending={pending} pendingLabel="Saving…">
+            {mode === "add" ? "Add child" : "Save"}
+          </ButtonSpinner>
         </button>
         <button type="button" onClick={onDone} className={secondary}>
           Cancel
@@ -428,7 +433,9 @@ function SignIn({ hasPassword, google }: { hasPassword: boolean; google: boolean
             <input id="new-pw" type="password" minLength={8} required autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} className={inputClass} />
             <div className="flex gap-2">
               <button type="submit" disabled={pending} className={primary}>
-                {pending ? "Saving…" : "Save password"}
+                <ButtonSpinner pending={pending} pendingLabel="Saving…">
+                  Save password
+                </ButtonSpinner>
               </button>
               <button type="button" onClick={() => setOpen(false)} className={secondary}>
                 Cancel
@@ -507,7 +514,9 @@ function YourData({ students }: { students: StudentRow[] }) {
               onClick={remove}
               className="inline-flex min-h-12 cursor-pointer items-center rounded-[12px] border-0 bg-[#B42318] px-5 text-[15px] font-semibold text-white disabled:opacity-50"
             >
-              {pending ? "Deleting…" : "Delete my account"}
+              <ButtonSpinner pending={pending} pendingLabel="Deleting…">
+                Delete my account
+              </ButtonSpinner>
             </button>
             <button type="button" onClick={() => setStep("idle")} className={secondary}>
               Keep my account

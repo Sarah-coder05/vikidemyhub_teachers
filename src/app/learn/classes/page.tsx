@@ -6,12 +6,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "../shell";
 import { ClassesView, type ClassItem } from "./classes-view";
+import LearnerClassesLoading from "./loading";
 
 export const metadata = { title: "Classes — Vikidemy Teachers" };
 
 export default function ClassesPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-surface" aria-busy="true" />}>
+    <Suspense fallback={<LearnerClassesLoading />}>
       <Classes />
     </Suspense>
   );
