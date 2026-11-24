@@ -18,17 +18,19 @@ const SITE = process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? process.e
 // ---------------------------------------------------------------------------
 
 function layout(body: string, footer: { reply?: string; settingsHref: string; note?: string }) {
+  // Learner emails show just the Vikidemy Hub mark; teacher emails keep the full wordmark.
+  const forLearner = footer.settingsHref === LEARNER_SETTINGS;
   return `<!doctype html><html><body style="margin:0;background:#f3f4f6;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#101828">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:552px;background:#ffffff;border-radius:16px">
 <tr><td style="padding:24px 32px;border-bottom:1px solid #e5e7eb">
   <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-    <td style="padding-right:10px"><img src="${SITE}/email/logo-mark.png" alt="" width="44" height="37" style="display:block"></td>
-    <td style="line-height:1.15"><span style="font-size:15px;font-weight:600;color:#101828">Vikidemy Hub</span><br><span style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#11809f">TEACHERS</span></td>
+${forLearner ? `    <td><img src="${SITE}/email/logo-mark.png" alt="Vikidemy Hub" width="34" height="29" style="display:block"></td>` : `    <td style="padding-right:10px"><img src="${SITE}/email/logo-mark.png" alt="" width="44" height="37" style="display:block"></td>
+    <td style="line-height:1.15"><span style="font-size:15px;font-weight:600;color:#101828">Vikidemy Hub</span><br><span style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#11809f">TEACHERS</span></td>`}
   </tr></table>
 </td></tr>
 <tr><td style="padding:28px 32px 32px">${body}</td></tr></table>
-<p style="margin:18px 0 0;font-size:12px;line-height:1.7;color:#4a5565;text-align:center">Vikidemy Hub Teachers${footer.reply ? `<br>${footer.reply}` : ""}${footer.note ? `<br>${footer.note}` : ""}<br><a href="${footer.settingsHref}" style="color:#4a5565">Email settings</a></p>
+<p style="margin:18px 0 0;font-size:12px;line-height:1.7;color:#4a5565;text-align:center">${forLearner ? "Classes run on Vikidemy Hub" : "Vikidemy Hub Teachers"}${footer.reply ? `<br>${footer.reply}` : ""}${footer.note ? `<br>${footer.note}` : ""}<br><a href="${footer.settingsHref}" style="color:#4a5565">Email settings</a></p>
 </td></tr></table></body></html>`;
 }
 

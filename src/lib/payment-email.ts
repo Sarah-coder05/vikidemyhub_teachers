@@ -144,8 +144,7 @@ export function buildLearnerPaymentEmail(p: {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:552px;background:#ffffff;border-radius:16px">
 <tr><td style="padding:24px 32px;border-bottom:1px solid #e5e7eb">
   <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-    <td style="padding-right:10px"><img src="${SITE}/email/logo-mark.png" alt="" width="44" height="37" style="display:block"></td>
-    <td style="line-height:1.15"><span style="font-size:15px;font-weight:600;color:#101828">Vikidemy Hub</span><br><span style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#11809f">TEACHERS</span></td>
+    <td><img src="${SITE}/email/logo-mark.png" alt="Vikidemy Hub" width="34" height="29" style="display:block"></td>
   </tr></table>
 </td></tr>
 <tr><td style="padding:28px 32px 32px">

@@ -40,6 +40,9 @@ export type Teacher = {
   public_slug: string | null;
   is_public: boolean;
   accepts_requests: boolean;
+  // Banner and colour (see src/lib/branding.ts)
+  banner_url: string | null;
+  brand_color: string | null;
   // Get paid
   class_price_ngn: number | null;
   created_at: string;
@@ -74,13 +77,15 @@ export type TeacherUpdate = Partial<
     | "public_slug"
     | "is_public"
     | "accepts_requests"
+    | "banner_url"
+    | "brand_color"
     | "class_price_ngn"
   >
 >;
 
 /** The columns visitors (not signed in) can read for a public profile. */
 export const PUBLIC_TEACHER_COLUMNS =
-  "id, full_name, photo_url, subjects, grades, curricula, timezone, headline, about, years_teaching, city, country, languages, intro_video_url, intro_video_duration_s, public_slug, is_public, accepts_requests";
+  "id, full_name, photo_url, subjects, grades, curricula, timezone, headline, about, years_teaching, city, country, languages, intro_video_url, intro_video_duration_s, public_slug, is_public, accepts_requests, banner_url, brand_color";
 
 export type PublicTeacher = Pick<
   Teacher,
@@ -102,6 +107,8 @@ export type PublicTeacher = Pick<
   | "public_slug"
   | "is_public"
   | "accepts_requests"
+  | "banner_url"
+  | "brand_color"
 >;
 
 export type Certification = {

@@ -1,11 +1,16 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
+import { TeacherBanner } from "@/components/teacher-banner";
 import { subjectLine } from "@/lib/bookings";
+import { bannerFor } from "@/lib/branding";
+import { compressGrades } from "@/lib/grades";
 import { getLearnerContext, possessive } from "@/lib/learner-context";
 import { isRunningLow } from "@/lib/learner-rules";
 import { settleLearnerPayments } from "@/lib/payments";
 import { clock, utcToZoned } from "@/lib/slots";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "./shell";
 import LearnerHomeLoading from "./loading";
@@ -20,7 +25,7 @@ export default function LearnPage() {
   );
 }
 
-const card = "box-border flex flex-col gap-4 rounded-3xl bg-white p-[clamp(18px,3vw,26px)]";
+const card = "box-border flex min-w-0 flex-col gap-4 rounded-3xl bg-white p-[clamp(18px,3vw,26px)]";
 const JOIN_OPENS_MIN = 10;
 
 async function Home() {
@@ -29,13 +34,13 @@ async function Home() {
   const settled = await settleLearnerPayments(first.learner.id).then(() => true).catch(() => false);
   const ctx = settled ? await getLearnerContext() : first;
   const { learner, selected: s, zone, now } = ctx;
-  const firstName = learner.full_name?.split(" ")[0] ?? "there";
+  const payerFirst = learner.full_name?.split(" ")[0] ?? "there";
 
   if (!s) {
     return (
       <LearnerShell ctx={ctx} current="home">
         <main className="mx-auto box-border flex max-w-[1120px] flex-col gap-5 px-6 py-8 max-sm:px-4">
-          <h1 className="m-0 text-[clamp(26px,3.6vw,32px)] font-medium tracking-[-0.02em]">Hi {firstName}</h1>
+          <h1 className="m-0 text-[clamp(26px,3.6vw,32px)] font-medium tracking-[-0.02em]">Hi {payerFirst}</h1>
           <section className={card}>
             <p className="m-0 text-[15px] text-muted">Add a learner in your account settings to get started.</p>
             <Link href="/learn/settings#learners" className="self-start font-semibold text-brand-dark underline">
@@ -49,7 +54,7 @@ async function Home() {
 
   const supabase = await createClient();
   const teacher = s.teacher;
-  const [{ data: upcoming }, { data: payment }] = await Promise.all([
+  const [{ data: upcoming }, { data: payments }, { count: classesDone }, { count: ruleCount }] = await Promise.all([
     supabase
       .from("bookings")
       .select("id, starts_at, ends_at")
@@ -57,149 +62,255 @@ async function Home() {
       .eq("status", "booked")
       .gt("ends_at", now.toISOString())
       .order("starts_at")
-      .limit(3),
+      .limit(4),
     teacher
-      ? supabase.from("payments").select("subjects").eq("student_id", s.id).eq("teacher_id", teacher.id).eq("status", "success").order("paid_at", { ascending: false }).limit(1).maybeSingle()
-      : Promise.resolve({ data: null }),
+      ? supabase
+          .from("payments")
+          .select("subjects, paid_at")
+          .eq("student_id", s.id)
+          .eq("teacher_id", teacher.id)
+          .eq("status", "success")
+          .order("paid_at", { ascending: true })
+      : Promise.resolve({ data: [] as { subjects: string[]; paid_at: string | null }[] }),
+    teacher
+      ? supabase
+          .from("bookings")
+          .select("id", { count: "exact", head: true })
+          .eq("student_id", s.id)
+          .eq("teacher_id", teacher.id)
+          .eq("status", "booked")
+          .lte("ends_at", now.toISOString())
+      : Promise.resolve({ count: 0 }),
+    teacher
+      ? createAdminClient().from("teacher_house_rules").select("id", { count: "exact", head: true }).eq("teacher_id", teacher.id)
+      : Promise.resolve({ count: 0 }),
   ]);
-  const subject = s.subject || subjectLine(payment?.subjects ?? []) || "Class";
+
+  const latestPayment = payments?.[payments.length - 1];
+  const subject = s.subject || subjectLine(latestPayment?.subjects ?? []) || "Class";
+  const since = payments?.[0]?.paid_at
+    ? new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: zone }).format(new Date(payments[0].paid_at))
+    : null;
   const next = upcoming?.[0] ?? null;
-  const later = (upcoming ?? []).slice(next ? 1 : 0, next ? 3 : 2);
+  const later = (upcoming ?? []).slice(next ? 1 : 0, 4);
   const today = utcToZoned(now, zone).date;
-  const dayLabel = (iso: string) => {
-    const d = utcToZoned(new Date(iso), zone).date;
-    if (d === today) return "Today";
-    return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: zone }).format(new Date(iso));
-  };
+  const isToday = (iso: string) => utcToZoned(new Date(iso), zone).date === today;
+  const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...o, timeZone: zone }).format(new Date(iso));
+  const range = (b: { starts_at: string; ends_at: string }) => `${clock(b.starts_at, zone)} – ${clock(b.ends_at, zone)}`;
   const total = s.creditsLeft + s.booked;
   const bookHref = teacher ? `/learn/book/${s.id}/${teacher.id}` : null;
   const buyHref = teacher?.slug && teacher.isPublic ? `/t/${teacher.slug}/buy` : null;
+  const profileHref = teacher?.slug && teacher.isPublic ? `/t/${teacher.slug}` : null;
+  const greeting = s.is_self ? `Hi ${payerFirst}, here's your week` : `Hi ${payerFirst}, here's ${s.first_name}'s week`;
 
   return (
     <LearnerShell ctx={ctx} current="home">
-      <main className="mx-auto box-border flex max-w-[1120px] flex-col gap-4 px-6 py-8 max-sm:px-4 max-sm:py-5">
-        <h1 className="m-0 text-[clamp(26px,3.6vw,32px)] font-medium tracking-[-0.02em]">Hi {firstName}</h1>
-
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-4">
-            {/* Next class */}
-            {next ? (
-              <section aria-label="Next class" className="flex flex-col gap-4 rounded-3xl bg-ink p-[clamp(18px,3vw,26px)] text-white">
-                <div className="flex items-center gap-3.5">
-                  {teacher && (
-                    <span className="rounded-full ring-2 ring-[#1FA5C9]">
-                      <Avatar url={teacher.photoUrl} name={teacher.fullName} size={52} />
-                    </span>
+      <main className="mx-auto box-border flex max-w-[1180px] flex-col gap-5 px-6 py-7 max-sm:gap-4 max-sm:px-4 max-sm:py-4">
+        {teacher && (
+          <section aria-label={`${teacher.fullName}, your teacher`} className="overflow-hidden rounded-[24px] bg-white max-sm:rounded-[18px]">
+            <TeacherBanner
+              priority
+              name={teacher.fullName}
+              color={teacher.brandColor}
+              flatBottom
+              banner={bannerFor({
+                banner_url: teacher.bannerUrl,
+                full_name: teacher.fullName,
+                photo_url: teacher.photoUrl,
+                subjects: teacher.subjects,
+                gradesLine: compressGrades(teacher.grades).join(", "),
+              })}
+            />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-[clamp(16px,2.5vw,28px)] pb-4">
+              <span className="relative z-10 -mt-7 flex-none rounded-full border-4 border-white bg-white max-sm:-mt-5">
+                <Avatar url={teacher.photoUrl} name={teacher.fullName} size={64} />
+              </span>
+              <div className="min-w-0 flex-[1_1_200px] pt-2">
+                <p className="m-0 text-[17px] font-semibold">{teacher.fullName}</p>
+                <p className="m-0 text-sm text-muted">
+                  {teacher.subjects.length ? `${subjectLine(teacher.subjects.slice(0, 3))} · ` : ""}your teacher
+                </p>
+              </div>
+              {profileHref && (
+                <div className="flex flex-wrap gap-2.5 pt-2">
+                  {(ruleCount ?? 0) > 0 && (
+                    <Link href={`${profileHref}#house-rules`} className={outlineButton}>
+                      House rules
+                    </Link>
                   )}
-                  <div>
-                    <p className="m-0 text-[13px] font-semibold tracking-[0.06em] text-sky-light uppercase">Next class · {dayLabel(next.starts_at)}</p>
-                    <p className="m-0 text-xl font-semibold">
-                      {subject} · {clock(next.starts_at, zone)}
-                    </p>
-                  </div>
+                  <Link href={profileHref} className={outlineButton}>
+                    View profile
+                  </Link>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        <h1 className="m-0 text-[clamp(24px,3.2vw,30px)] font-medium tracking-[-0.02em]">{greeting}</h1>
+
+        <div className="grid grid-cols-3 items-start gap-4 max-[1000px]:grid-cols-2 max-sm:grid-cols-1">
+          {/* Next class */}
+          <section aria-labelledby="next-heading" className="box-border flex min-w-0 flex-col gap-4 rounded-3xl bg-navy p-[clamp(18px,3vw,26px)] text-white">
+            {next ? (
+              <>
+                <div>
+                  <h2 id="next-heading" className="m-0 text-[13px] font-semibold tracking-[0.06em] text-sky-light uppercase">
+                    Next class · {isToday(next.starts_at) ? "Today" : fmt(next.starts_at, { weekday: "short", day: "numeric", month: "short" })}
+                  </h2>
+                  <p className="mt-2 mb-0 text-[clamp(24px,2.6vw,30px)] leading-[1.15] font-semibold tabular-nums">{range(next)}</p>
+                  <p className="mt-1 mb-0 text-[15px] text-on-dark">
+                    {subject}
+                    {teacher ? ` with ${teacher.firstName}` : ""}
+                  </p>
                 </div>
                 {(() => {
                   const opensAt = new Date(Date.parse(next.starts_at) - JOIN_OPENS_MIN * 60_000);
                   return now >= opensAt ? (
-                    <p className="m-0 rounded-[12px] bg-[#1FA5C9] px-4 py-3.5 text-center text-base font-semibold text-ink">
+                    <p className="m-0 rounded-[12px] bg-brand px-4 py-3.5 text-center text-base font-semibold text-white">
                       Class time! The online classroom is coming soon.
                     </p>
                   ) : (
                     <p className="m-0 rounded-[12px] bg-white/10 px-4 py-3.5 text-center text-base font-semibold">
                       Join opens at {clock(opensAt.toISOString(), zone)}
-                      {dayLabel(next.starts_at) !== "Today" ? `, ${dayLabel(next.starts_at)}` : ""}
+                      {isToday(next.starts_at) ? "" : `, ${fmt(next.starts_at, { weekday: "short", day: "numeric", month: "short" })}`}
                     </p>
                   );
                 })()}
-              </section>
-            ) : null}
-
-            {/* Class credits */}
-            <section aria-labelledby="bundle-heading" className={card}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="bundle-heading" className="m-0 text-base font-medium text-muted">
-                  {possessive(s)} class credits{teacher ? ` with ${teacher.firstName}` : ""}
+                <Link href="/learn/check" className="self-start text-sm font-semibold text-sky-light underline underline-offset-2">
+                  Test your camera and sound
+                </Link>
+              </>
+            ) : (
+              <>
+                <h2 id="next-heading" className="m-0 text-[13px] font-semibold tracking-[0.06em] text-sky-light uppercase">
+                  Next class
                 </h2>
+                <p className="m-0 text-lg font-semibold">No class booked yet</p>
+                {s.creditsLeft > 0 && bookHref && (
+                  <Link href={bookHref} className="flex min-h-12 items-center justify-center rounded-[12px] bg-brand text-base font-semibold text-white hover:bg-brand-dark">
+                    Book a class
+                  </Link>
+                )}
+              </>
+            )}
+          </section>
+
+          {/* Class credits */}
+          <section aria-labelledby="credits-heading" className={card}>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 id="credits-heading" className="m-0 text-lg font-semibold">
+                Class credits
+              </h2>
+              {latestPayment?.paid_at && <span className="text-[13px] text-muted">bought {fmt(latestPayment.paid_at, { day: "numeric", month: "short" })}</span>}
+            </div>
+            {s.balance ? (
+              <>
                 <p className="m-0 text-[15px]">
-                  <span className="text-[22px] font-semibold tabular-nums">{s.creditsLeft}</span> {s.creditsLeft === 1 ? "class credit" : "class credits"} left ·{" "}
-                  <span className="font-semibold tabular-nums">{s.booked}</span> {s.booked === 1 ? "class" : "classes"} booked
+                  <span className="text-[34px] leading-none font-semibold tabular-nums">{s.creditsLeft}</span> left to book ·{" "}
+                  <span className="font-semibold tabular-nums">{s.booked}</span> booked
                 </p>
-              </div>
-              {s.balance ? (
-                <>
-                  <div aria-hidden="true" className="flex h-2 gap-1 overflow-hidden rounded-full">
-                    {s.booked > 0 && <div className="h-full rounded-full bg-brand" style={{ flex: s.booked }} />}
-                    {s.creditsLeft > 0 && <div className="h-full rounded-full bg-[#A5DDEE]" style={{ flex: s.creditsLeft }} />}
-                    {total === 0 && <div className="h-full flex-1 rounded-full bg-line" />}
-                  </div>
-                  {isRunningLow(s.creditsLeft) && (
-                    <p className="m-0 rounded-xl bg-warn-tint px-3.5 py-2.5 text-sm text-[#93370D]">
-                      {s.creditsLeft === 0
-                        ? `No class credits left. Buy more class credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`
-                        : `Running low: ${s.creditsLeft} ${s.creditsLeft === 1 ? "class credit" : "class credits"} left. Buy more class credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`}
-                    </p>
-                  )}
+                <div aria-hidden="true" className="flex h-2 gap-1 overflow-hidden rounded-full">
+                  {s.booked > 0 && <div className="h-full rounded-full bg-brand" style={{ flex: s.booked }} />}
+                  {s.creditsLeft > 0 && <div className="h-full rounded-full bg-[var(--accent-soft)]" style={{ flex: s.creditsLeft }} />}
+                  {total === 0 && <div className="h-full flex-1 rounded-full bg-line" />}
+                </div>
+                {isRunningLow(s.creditsLeft) && (
+                  <p className="m-0 rounded-xl bg-warn-tint px-3.5 py-2.5 text-sm text-[#93370D]">
+                    {s.creditsLeft === 0
+                      ? `No class credits left. Buy more class credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`
+                      : `Running low: ${s.creditsLeft} ${s.creditsLeft === 1 ? "class credit" : "class credits"} left.`}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2.5">
                   {s.creditsLeft > 0 && bookHref && (
-                    <Link href={bookHref} className="flex min-h-12 items-center justify-center rounded-[12px] bg-brand text-base font-semibold text-white hover:bg-brand-dark">
+                    <Link href={bookHref} className="inline-flex min-h-11 items-center rounded-[10px] bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-dark">
                       Book classes
                     </Link>
                   )}
-                  {isRunningLow(s.creditsLeft) && buyHref && (
-                    <Link
-                      href={buyHref}
-                      className={`flex min-h-12 items-center justify-center rounded-[12px] text-base font-semibold ${
-                        s.creditsLeft > 0 ? "border border-line-strong bg-white text-ink hover:border-ink" : "bg-brand text-white hover:bg-brand-dark"
-                      }`}
-                    >
-                      Buy more class credits
+                  {buyHref && (
+                    <Link href={buyHref} className={s.creditsLeft > 0 ? outlineButton : "inline-flex min-h-11 items-center rounded-[10px] bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-dark"}>
+                      Buy more
                     </Link>
                   )}
-                </>
-              ) : (
-                <p className="m-0 text-[15px] text-muted">No class credits yet for {s.is_self ? "you" : s.first_name}.</p>
-              )}
-            </section>
-          </div>
+                </div>
+              </>
+            ) : (
+              <p className="m-0 text-[15px] text-muted">No class credits yet for {s.is_self ? "you" : s.first_name}.</p>
+            )}
+          </section>
 
-          <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
-            <section aria-labelledby="coming-heading" className={card}>
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 id="coming-heading" className="m-0 text-lg font-semibold">
-                  Coming up
-                </h2>
-                <Link href="/learn/classes" className="text-[15px] font-semibold text-brand-dark underline underline-offset-2">
-                  See all
-                </Link>
-              </div>
-              {later.length ? (
-                <ul className="m-0 flex list-none flex-col p-0">
-                  {later.map((b) => (
-                    <li key={b.id} className="flex items-center justify-between gap-3 border-t border-line py-3.5 first:border-t-0 first:pt-0">
-                      <span className="text-[15px]">
-                        <span className="font-semibold">{dayLabel(b.starts_at)}</span> · {clock(b.starts_at, zone)}
-                      </span>
-                      <span className="text-[15px] text-muted">{subject}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="m-0 text-[15px] text-muted">{next ? "No other classes booked yet." : "No classes booked yet."}</p>
-              )}
-            </section>
+          {/* Coming up */}
+          <section aria-labelledby="coming-heading" className={`${card} max-[1000px]:col-span-2 max-sm:col-span-1`}>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 id="coming-heading" className="m-0 text-lg font-semibold">
+                Coming up
+              </h2>
+              <Link href="/learn/classes" className="text-[15px] font-semibold text-brand-dark underline underline-offset-2">
+                All classes
+              </Link>
+            </div>
+            {later.length ? (
+              <ul className="m-0 flex list-none flex-col p-0">
+                {later.map((b) => (
+                  <li key={b.id} className="flex items-center gap-3.5 border-t border-line py-3 first:border-t-0 first:pt-0">
+                    <span className="flex w-11 flex-none flex-col items-center rounded-xl bg-sky-tint py-1 text-brand-dark">
+                      <span className="text-xs font-medium">{fmt(b.starts_at, { weekday: "short" })}</span>
+                      <span className="text-lg leading-tight font-semibold tabular-nums">{fmt(b.starts_at, { day: "numeric" })}</span>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-semibold tabular-nums">{range(b)}</span>
+                      <span className="block text-sm text-muted">{subject}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="m-0 text-[15px] text-muted">{next ? "No other classes booked yet." : "No classes booked yet."}</p>
+            )}
+          </section>
+        </div>
 
-            {teacher && (
-              <section aria-labelledby="latest-heading" className={card}>
+        {teacher && (
+          <div className="grid grid-cols-2 items-start gap-4 max-[800px]:grid-cols-1">
+            <section aria-labelledby="latest-heading" className={card}>
+              <div className="flex items-center gap-3">
+                <Avatar url={teacher.photoUrl} name={teacher.fullName} size={40} />
                 <h2 id="latest-heading" className="m-0 text-lg font-semibold">
                   Latest from {teacher.firstName}
                 </h2>
-                <p className="m-0 text-[15px] leading-[1.6] text-muted">
-                  After each class, {teacher.firstName}&apos;s summary and homework will appear here.
-                </p>
-              </section>
-            )}
+              </div>
+              <p className="m-0 text-[15px] leading-[1.6] text-muted">
+                After each class, {teacher.firstName}&apos;s summary and homework will appear here.
+              </p>
+            </section>
+
+            <section aria-labelledby="progress-heading" className={card}>
+              <h2 id="progress-heading" className="m-0 text-lg font-semibold">
+                {possessive(s)} progress
+              </h2>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-surface p-4">
+                  <p className="m-0 text-sm text-muted">Classes done</p>
+                  <p className="mt-1 mb-0 text-[26px] font-semibold tabular-nums">{classesDone ?? 0}</p>
+                </div>
+                <div className="rounded-2xl bg-surface p-4">
+                  <p className="m-0 text-sm text-muted">With {teacher.firstName} since</p>
+                  <p className="mt-1 mb-0 text-[26px] font-semibold max-sm:text-[20px]">{since ?? "—"}</p>
+                </div>
+              </div>
+            </section>
           </div>
-        </div>
+        )}
+
+        <p className="m-0 mt-2 flex items-center gap-2 text-[13px] text-muted">
+          <Image src="/landing/logo.svg" alt="" width={20} height={17} className="h-[17px] w-5" />
+          Classes run on Vikidemy Hub
+        </p>
       </main>
     </LearnerShell>
   );
 }
+
+const outlineButton =
+  "inline-flex min-h-11 items-center rounded-[10px] border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink hover:border-ink";

@@ -103,14 +103,14 @@ async function Payments() {
                     <div aria-hidden="true" className="flex h-2 gap-1 overflow-hidden rounded-full">
                       {s.used > 0 && <div className="h-full rounded-full bg-[#98A2B3]" style={{ flex: s.used }} />}
                       {s.booked > 0 && <div className="h-full rounded-full bg-brand" style={{ flex: s.booked }} />}
-                      {s.creditsLeft > 0 && <div className="h-full rounded-full bg-[#A5DDEE]" style={{ flex: s.creditsLeft }} />}
+                      {s.creditsLeft > 0 && <div className="h-full rounded-full bg-[var(--accent-soft)]" style={{ flex: s.creditsLeft }} />}
                       {total === 0 && <div className="h-full flex-1 rounded-full bg-line" />}
                     </div>
                     <dl className="m-0 grid grid-cols-3 gap-2">
                       {[
                         ["Used", s.used, "bg-[#98A2B3]"],
                         ["Booked", s.booked, "bg-brand"],
-                        ["Left", s.creditsLeft, "bg-[#A5DDEE]"],
+                        ["Left", s.creditsLeft, "bg-[var(--accent-soft)]"],
                       ].map(([label, n, dot]) => (
                         <div key={label as string}>
                           <dt className="flex items-center gap-1.5 text-sm text-muted">
