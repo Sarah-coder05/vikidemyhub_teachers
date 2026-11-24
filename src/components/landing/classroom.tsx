@@ -16,7 +16,7 @@ export function Classroom() {
             See it all in one minute.
           </h2>
           <p className="m-0 max-w-[420px] text-lg leading-[1.6] text-on-dark">
-            Share your page, let parents buy credits and book your free times, then teach face to face in the browser
+            Share your page, let parents buy class credits and book your free times, then teach face to face in the browser
             and get paid to your bank.
           </p>
         </div>

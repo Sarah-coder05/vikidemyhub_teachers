@@ -119,7 +119,7 @@ export function availabilityBands(availability: AvailabilityValue, timezone: str
 // Class rules (the same for everyone)
 // ---------------------------------------------------------------------------
 
-/** Cancel this far ahead and the learner gets the credit back. */
+/** Cancel this far ahead and the learner gets the class credit back. */
 export const CANCEL_HOURS = 24;
 /** Up to this close to the start, a class can still be moved. */
 export const RESCHEDULE_HOURS = 1;

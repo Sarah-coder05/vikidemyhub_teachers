@@ -813,7 +813,7 @@ function HouseRulesSection({ values, set }: { values: FormValues; set: SetValue 
         <h2 className="m-0 text-xl font-semibold">House rules</h2>
         <p className={hint}>
           What you expect in your classes, and what you don&apos;t allow. Parents and learners see these on your page and agree to them when
-          they buy credits.
+          they buy class credits.
         </p>
       </div>
 

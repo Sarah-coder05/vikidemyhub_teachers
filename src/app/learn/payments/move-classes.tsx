@@ -9,7 +9,7 @@ import { ButtonSpinner } from "@/components/loading";
 
 type Kid = { id: string; name: string; creditsLeft: number };
 
-/** "Move unused credits" button and its dialog. Only credits not yet booked move, between children on this account, same teacher. */
+/** "Move unused class credits" button and its dialog. Only class credits not yet booked move, between children on this account, same teacher. */
 export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { from: Kid; others: Kid[]; teacherId: string; teacherFirst: string }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -34,7 +34,7 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
     start(async () => {
       const res = await moveClasses(from.id, to.id, teacherId, count).catch(() => ({ ok: false as const, error: "Check your connection and try again." }));
       if (res.ok) {
-        setDone(`Moved ${count} ${count === 1 ? "credit" : "credits"} to ${to.name}. We've let ${teacherFirst} know.`);
+        setDone(`Moved ${count} ${count === 1 ? "class credit" : "class credits"} to ${to.name}. We've let ${teacherFirst} know.`);
         dialog.current?.close();
         router.refresh();
       } else setError(res.error);
@@ -49,7 +49,7 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
         className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[12px] border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink hover:border-ink"
       >
         <ArrowRightIcon size={18} />
-        Move unused credits
+        Move unused class credits
       </button>
       {done && (
         <p role="status" className="m-0 w-full text-sm font-semibold text-[#067647]">
@@ -63,9 +63,9 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
       >
         <div className="flex flex-col gap-4 p-6">
           <h2 id={`move-title-${from.id}`} className="m-0 text-xl font-semibold">
-            Move unused credits to another child
+            Move unused class credits to another child
           </h2>
-          <p className="m-0 text-sm text-muted">Only credits not yet booked can move, to another child on your account, for classes with {teacherFirst}.</p>
+          <p className="m-0 text-sm text-muted">Only class credits not yet booked can move, to another child on your account, for classes with {teacherFirst}.</p>
 
           <div className="flex items-end gap-3">
             <div className="flex-1">
@@ -96,7 +96,7 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
 
           <div>
             <p id={`move-count-${from.id}`} className="m-0 mb-2 text-sm font-semibold">
-              How many credits
+              How many class credits
             </p>
             <div role="group" aria-labelledby={`move-count-${from.id}`} className="inline-flex items-center gap-2">
               <button
@@ -128,11 +128,11 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
             <dl className="m-0 grid grid-cols-2 gap-3 rounded-2xl bg-surface p-4 text-sm">
               <div>
                 <dt className="text-muted">{from.name} after</dt>
-                <dd className="m-0 text-lg font-semibold">{plan.fromAfter} {plan.fromAfter === 1 ? "credit" : "credits"}</dd>
+                <dd className="m-0 text-lg font-semibold">{plan.fromAfter} {plan.fromAfter === 1 ? "class credit" : "class credits"}</dd>
               </div>
               <div>
                 <dt className="text-muted">{to.name} after</dt>
-                <dd className="m-0 text-lg font-semibold">{plan.toAfter} {plan.toAfter === 1 ? "credit" : "credits"}</dd>
+                <dd className="m-0 text-lg font-semibold">{plan.toAfter} {plan.toAfter === 1 ? "class credit" : "class credits"}</dd>
               </div>
             </dl>
           )}
@@ -149,7 +149,7 @@ export function MoveClassesButton({ from, others, teacherId, teacherFirst }: { f
               className="inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-[12px] border-0 bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
             >
               <ButtonSpinner pending={pending} pendingLabel="Moving…">
-                {`Move ${count} ${count === 1 ? "credit" : "credits"} to ${to?.name ?? ""}`}
+                {`Move ${count} ${count === 1 ? "class credit" : "class credits"} to ${to?.name ?? ""}`}
               </ButtonSpinner>
             </button>
             <button

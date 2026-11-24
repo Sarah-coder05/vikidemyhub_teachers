@@ -79,7 +79,7 @@ export default function PrivacyPage() {
           ["Live classes", "Audio and video, carried live between participants only. Classes are not recorded.", "Participants' devices"],
           [
             "Payments",
-            "Credits bought, amounts, dates, the last four digits and type of card, and a copy of the teacher's house rules you agreed to when paying",
+            "Class credits bought, amounts, dates, the last four digits and type of card, and a copy of the teacher's house rules you agreed to when paying",
             "Paystack. We never receive full card numbers.",
           ],
           ["Technical", "IP address, browser and device type, log-in times, error logs", "Your device, automatically"],

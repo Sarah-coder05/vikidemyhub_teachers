@@ -34,7 +34,7 @@ export function ConfirmingPayment() {
     return (
       <LoadError
         className="py-6"
-        message="Paystack is taking longer than usual to confirm your payment. If you were charged, your credits will still arrive."
+        message="Paystack is taking longer than usual to confirm your payment. If you were charged, your class credits will still arrive."
         onRetry={() => {
           setGaveUp(false);
           setRound((r) => r + 1);

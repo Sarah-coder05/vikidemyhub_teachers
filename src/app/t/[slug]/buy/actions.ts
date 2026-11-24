@@ -31,7 +31,7 @@ export async function startCheckout(
     supabase.from("learners").select("id, email, full_name").eq("id", userId).maybeSingle(),
     supabase.from("students").select("id, first_name").eq("id", String(studentId)).maybeSingle(),
   ]);
-  if (!learner) return { error: "Please log in with your learner account to buy credits." };
+  if (!learner) return { error: "Please log in with your learner account to buy class credits." };
   if (!student) return { error: "Please choose who the classes are for." };
 
   const subjects = [
@@ -98,7 +98,7 @@ export async function startCheckout(
     vikidemyFeeKobo: quote.vikidemyFeeKobo,
     // Paystack adds ?reference=... when it sends the learner back.
     callbackUrl: `${siteUrl}/learn/paid`,
-    description: `${quote.credits} credits · ${offer.fullName} · ${student.first_name}`,
+    description: `${quote.credits} class credits · ${offer.fullName} · ${student.first_name}`,
     metadata: { student: student.first_name, teacher: offer.fullName, credits: quote.credits, subjects: subjects.join(", ") },
   });
   if ("error" in checkout) {

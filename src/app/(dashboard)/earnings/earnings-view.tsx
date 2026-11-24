@@ -41,7 +41,7 @@ export function EarningsView({ rows, bank, publicSlug }: { rows: EarningsRow[]; 
       <section className="flex flex-col items-start gap-3 rounded-3xl bg-white p-[clamp(20px,3vw,32px)]">
         <h2 className="m-0 text-xl font-semibold">No payments yet</h2>
         <p className="m-0 max-w-[560px] text-[15px] leading-[1.6] text-muted">
-          When a learner buys credits from your page, it shows here with exactly what you receive and when it reaches your bank.
+          When a learner buys class credits from your page, it shows here with exactly what you receive and when it reaches your bank.
         </p>
         {publicSlug ? (
           <Link href={`/t/${publicSlug}`} target="_blank" className="text-[15px] font-semibold text-brand-dark underline underline-offset-2">
@@ -95,7 +95,7 @@ export function EarningsView({ rows, bank, publicSlug }: { rows: EarningsRow[]; 
                       {r.student}
                     </button>
                   </td>
-                  <td className="px-3 py-4 whitespace-nowrap">{r.credits} credits</td>
+                  <td className="px-3 py-4 whitespace-nowrap">{r.credits} class credits</td>
                   <td className="px-3 py-4 text-right tabular-nums">{r.paid}</td>
                   <td className="px-3 py-4 text-right font-semibold tabular-nums">{r.receives}</td>
                   <td className="px-6 py-4">
@@ -153,8 +153,8 @@ export function EarningsView({ rows, bank, publicSlug }: { rows: EarningsRow[]; 
           <div>
             <p className="m-0 font-semibold">
               {selected.payer && selected.payer.split(" ")[0] !== selected.student
-                ? `${selected.payer} bought ${selected.credits} credits for ${selected.student}`
-                : `${selected.student} bought ${selected.credits} credits`}
+                ? `${selected.payer} bought ${selected.credits} class credits for ${selected.student}`
+                : `${selected.student} bought ${selected.credits} class credits`}
             </p>
             <p className="m-0 text-sm text-muted">
               For {selected.student} · {selected.date}

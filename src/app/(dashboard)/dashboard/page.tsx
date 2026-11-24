@@ -106,7 +106,7 @@ function GettingStarted({ profileDone, paymentsDone, availabilityDone }: { profi
     { title: "Create your account", body: "Your account is set up.", done: true },
     {
       title: "Add your bank and price",
-      body: paymentsDone ? "Learners can pay you, straight to your bank." : "Set your price per class and credit bundles, and the bank account you're paid into.",
+      body: paymentsDone ? "Learners can pay you, straight to your bank." : "Set your price per class and class credit bundles, and the bank account you're paid into.",
       action: "Set up payments",
       href: "/settings/payments",
       done: paymentsDone,

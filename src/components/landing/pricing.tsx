@@ -27,7 +27,7 @@ export function Pricing() {
           Free to join. We only earn when you do.
         </h2>
         <p className="m-0 max-w-[560px] text-[17px] leading-[1.6] text-muted">
-          No monthly fees and no plans. When a learner buys credits for your classes, Vikidemy keeps 5% and Paystack takes its card fee. The rest
+          No monthly fees and no plans. When a learner buys class credits for your classes, Vikidemy keeps 5% and Paystack takes its card fee. The rest
           goes straight to your bank account the next working day.
         </p>
         <ul className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-3 p-0 text-[15px] max-sm:grid-cols-1">
@@ -54,7 +54,7 @@ export function Pricing() {
         </span>
         <div className="flex flex-col gap-5 rounded-[28px_28px_28px_6px] bg-navy p-8 text-white max-sm:p-6">
           <p className="m-0 text-[13px] font-semibold tracking-[0.06em] text-sky-light uppercase">Example payment</p>
-          <p className="m-0 text-[17px] leading-[1.5]">A parent buys 8 credits (8 classes) at ₦8,000 a class, with your 5% bundle discount.</p>
+          <p className="m-0 text-[17px] leading-[1.5]">A parent buys 8 class credits (8 classes) at ₦8,000 a class, with your 5% bundle discount.</p>
           <dl className="m-0 flex flex-col gap-3 text-[15px]">
             {rows.map(([label, value, strong]) => (
               <div key={label} className={`flex justify-between gap-3 ${strong ? "font-semibold" : "text-on-dark"}`}>
@@ -70,7 +70,7 @@ export function Pricing() {
             </div>
           </dl>
           <p className="m-0 text-sm leading-[1.5] text-on-dark">
-            You set your own price per class and credit bundles. Paystack&apos;s fee for Nigerian cards is 1.5% + ₦100, capped at ₦2,000.
+            You set your own price per class and class credit bundles. Paystack&apos;s fee for Nigerian cards is 1.5% + ₦100, capped at ₦2,000.
           </p>
         </div>
       </div>

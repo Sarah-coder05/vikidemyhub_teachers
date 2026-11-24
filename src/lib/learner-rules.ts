@@ -67,7 +67,7 @@ export function ledgerLines(entries: LedgerEntry[], day: (iso: string) => string
     .map((e) => {
       total += e.change;
       const n = Math.abs(e.change);
-      const credits = `${n} ${n === 1 ? "credit" : "credits"}`;
+      const credits = `${n} ${n === 1 ? "class credit" : "class credits"}`;
       const classes = `${n} ${n === 1 ? "class" : "classes"}`;
       let text: string;
       switch (e.reason) {
@@ -81,10 +81,10 @@ export function ledgerLines(entries: LedgerEntry[], day: (iso: string) => string
               : `Booked ${classes}${e.classTimes.length ? ` (${listDays(e.classTimes, dayNum)})` : ""}`;
           break;
         case "cancelled_returned":
-          text = `Cancelled ${e.classTimes[0] ? day(e.classTimes[0]) : "a class"}, credit returned`;
+          text = `Cancelled ${e.classTimes[0] ? day(e.classTimes[0]) : "a class"}, class credit returned`;
           break;
         case "teacher_cancelled":
-          text = `${e.teacherFirst} cancelled ${e.classTimes[0] ? day(e.classTimes[0]) : "a class"}, credit returned`;
+          text = `${e.teacherFirst} cancelled ${e.classTimes[0] ? day(e.classTimes[0]) : "a class"}, class credit returned`;
           break;
         case "moved_to_sibling":
           text = `Moved ${credits} to ${e.otherName ?? "another child"}`;
@@ -109,17 +109,17 @@ function listDays(isos: string[], dayNum: (iso: string) => string) {
 }
 
 // ---------------------------------------------------------------------------
-// Running low and moving credits
+// Running low and moving class credits
 // ---------------------------------------------------------------------------
 
 export const LOW_AT = 2;
 
-/** Orange "running low" warnings: 2 or fewer unbooked credits left. */
+/** Orange "running low" warnings: 2 or fewer unbooked class credits left. */
 export const isRunningLow = (creditsLeft: number) => creditsLeft <= LOW_AT;
 
 /**
- * Send the running-low email when a learner's unbooked credits drop to 2 or fewer, once per purchase:
- * we remember the purchased total it was sent for, so buying more credits resets it.
+ * Send the running-low email when a learner's unbooked class credits drop to 2 or fewer, once per purchase:
+ * we remember the purchased total it was sent for, so buying more class credits resets it.
  */
 export function shouldWarnRunningLow(b: { purchased: number; creditsLeft: number; warnedAtPurchased: number | null }) {
   if (b.purchased <= 0) return false;
@@ -128,7 +128,7 @@ export function shouldWarnRunningLow(b: { purchased: number; creditsLeft: number
 
 /** Checks a move and works out the numbers after it. */
 export function planMove(fromLeft: number, toLeft: number, count: number) {
-  if (!Number.isInteger(count) || count < 1) return { ok: false as const, error: "Choose how many credits to move." };
-  if (count > fromLeft) return { ok: false as const, error: "Only credits not yet booked can move." };
+  if (!Number.isInteger(count) || count < 1) return { ok: false as const, error: "Choose how many class credits to move." };
+  if (count > fromLeft) return { ok: false as const, error: "Only class credits not yet booked can move." };
   return { ok: true as const, fromAfter: fromLeft - count, toAfter: toLeft + count };
 }

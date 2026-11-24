@@ -18,7 +18,7 @@ type Props = {
   isSelf: boolean;
   teacher: { fullName: string; firstName: string; photoUrl: string | null; slug: string | null };
   slots: Slot[];
-  /** Credits not yet booked. */
+  /** Class credits not yet booked. */
   creditsLeft: number;
   minNoticeHours: number;
   /** Set when moving one booked class to a new time. */
@@ -311,14 +311,14 @@ function Picker({ studentId, teacherId, studentName, isSelf, teacher, slots, cre
           <>
             <h2 className="m-0 text-xl font-semibold">{whose} classes</h2>
             <p className="m-0 text-[15px] leading-[1.6] text-muted">
-              {isSelf ? "You have" : `${studentName} has`} no credits left with {teacher.firstName}. Every credit is booked or used.
+              {isSelf ? "You have" : `${studentName} has`} no class credits left with {teacher.firstName}. Every class credit is booked or used.
             </p>
             {teacher.slug && (
               <Link
                 href={`/t/${teacher.slug}/buy`}
                 className="flex min-h-[52px] items-center justify-center rounded-[10px] bg-brand text-base font-semibold text-white hover:bg-brand-dark"
               >
-                Buy more credits
+                Buy more class credits
               </Link>
             )}
             <Link href="/learn" className="text-center text-sm font-semibold text-brand-dark underline-offset-2 hover:underline">
@@ -330,7 +330,7 @@ function Picker({ studentId, teacherId, studentName, isSelf, teacher, slots, cre
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="m-0 text-xl font-semibold">{whose} classes</h2>
               <span className="text-sm whitespace-nowrap text-muted tabular-nums">
-                Uses {n} of {isSelf ? "your" : `${studentName}'s`} {left} {left === 1 ? "credit" : "credits"}
+                Uses {n} of {isSelf ? "your" : `${studentName}'s`} {left} {left === 1 ? "class credit" : "class credits"}
               </span>
             </div>
             <div aria-hidden="true" className="h-2 rounded-full bg-line">
@@ -378,7 +378,7 @@ function Picker({ studentId, teacherId, studentName, isSelf, teacher, slots, cre
                         ? `Books ${n} ${n === 1 ? "class" : "classes"} over ${weeksSpan} ${weeksSpan === 1 ? "week" : "weeks"}${
                             n < left ? ` (the other weeks aren't free)` : ""
                           }`
-                        : `Repeats your picks each week until your ${left} credits are used`}
+                        : `Repeats your picks each week until your ${left} class credits are used`}
                   </span>
                 </span>
               </label>
@@ -396,7 +396,7 @@ function Picker({ studentId, teacherId, studentName, isSelf, teacher, slots, cre
               </ButtonSpinner>
             </button>
             <p className="m-0 text-[13px] leading-[1.5] text-muted">
-              Cancel 24 hours or more before a class and you get the credit back. From 1 to 24 hours before, you can reschedule.
+              Cancel 24 hours or more before a class and you get the class credit back. From 1 to 24 hours before, you can reschedule.
             </p>
           </>
         )}

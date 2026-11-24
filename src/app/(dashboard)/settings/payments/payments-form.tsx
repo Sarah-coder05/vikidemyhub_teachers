@@ -273,7 +273,7 @@ export function PaymentsForm({
             <p className="m-0 text-base font-semibold">{ready ? "You're set up to get paid" : "Finish setting up to get paid"}</p>
             <p className="mt-0.5 mb-0 text-sm text-muted">
               {ready
-                ? "Your bank account is confirmed and your prices are saved. Learners will be able to buy credits from your page."
+                ? "Your bank account is confirmed and your prices are saved. Learners will be able to buy class credits from your page."
                 : `Still needed: ${missing.join(", ")}.`}
             </p>
           </div>
@@ -452,7 +452,7 @@ export function PaymentsForm({
               Your price
             </h2>
             <p className="mt-1 mb-0 text-sm text-muted">
-              Learners buy credits in bundles. 1 credit = one 60-minute class with you. Bundles you switch off won&apos;t show on your profile.
+              Learners buy class credits in bundles. 1 class credit = 1 hour of class with you. Bundles you switch off won&apos;t show on your profile.
             </p>
           </div>
 
@@ -499,7 +499,7 @@ export function PaymentsForm({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className={`m-0 text-lg font-semibold ${b.enabled ? "" : "text-muted"}`}>{b.credits} credits</h3>
+                    <h3 className={`m-0 text-lg font-semibold ${b.enabled ? "" : "text-muted"}`}>{b.credits} class credits</h3>
                     <button
                       type="button"
                       role="switch"
@@ -519,7 +519,7 @@ export function PaymentsForm({
                       <span className="mr-auto text-sm text-muted">Discount</span>
                       <button
                         type="button"
-                        aria-label={`Lower the discount on ${b.credits} credits`}
+                        aria-label={`Lower the discount on ${b.credits} class credits`}
                         disabled={b.discountPercent <= 0}
                         onClick={() => setBundle(b.credits, { discountPercent: b.discountPercent - DISCOUNT_STEP })}
                         className="flex size-9 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-white text-lg leading-none text-ink disabled:cursor-default disabled:opacity-40"
@@ -531,7 +531,7 @@ export function PaymentsForm({
                       </span>
                       <button
                         type="button"
-                        aria-label={`Raise the discount on ${b.credits} credits`}
+                        aria-label={`Raise the discount on ${b.credits} class credits`}
                         disabled={b.discountPercent >= DISCOUNT_MAX}
                         onClick={() => setBundle(b.credits, { discountPercent: b.discountPercent + DISCOUNT_STEP })}
                         className="flex size-9 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-white text-lg leading-none text-ink disabled:cursor-default disabled:opacity-40"

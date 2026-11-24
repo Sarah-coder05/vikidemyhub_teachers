@@ -136,7 +136,7 @@ export async function savePayments(input: PaymentsInput): Promise<PaymentsResult
 
   const { error: bundleError } = await supabase
     .from("teacher_bundles")
-    .upsert(rows as NonNullable<(typeof rows)[number]>[], { onConflict: "teacher_id,credits" });
+    .upsert(rows as NonNullable<(typeof rows)[number]>[], { onConflict: "teacher_id,class credits" });
   if (bundleError) return { ok: false, error: "We couldn't save your bundles. Please try again." };
 
   // Show the new prices on the teacher's public page straight away.

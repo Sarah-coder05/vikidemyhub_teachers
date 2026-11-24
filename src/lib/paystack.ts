@@ -210,7 +210,7 @@ export async function initializeTransaction(input: {
   subaccountCode: string;
   vikidemyFeeKobo: number;
   callbackUrl: string;
-  /** Shown on Paystack's dashboard and the payer's receipt, e.g. "8 credits · Ngozi Okafor · Grace". */
+  /** Shown on Paystack's dashboard and the payer's receipt, e.g. "8 class credits · Ngozi Okafor · Grace". */
   description: string;
   metadata: Record<string, string | number>;
 }): Promise<{ url: string } | { error: string }> {
