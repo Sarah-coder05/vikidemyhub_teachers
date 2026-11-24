@@ -21,8 +21,12 @@ function isPublicPage(pathname: string) {
   return pathname === "/" || pathname === "/robots.txt" || pathname === "/sitemap.xml" || matches(pathname, ALWAYS_ALLOWED);
 }
 
-/** The call-quality test room and its API. Off unless ENABLE_TEST_ROOM is exactly "true" (never set in Production). */
-const TEST_ROOM_PREFIXES = ["/dev", "/api/realtime"];
+/**
+ * The call-quality test room. Off unless ENABLE_TEST_ROOM is exactly "true" (never set in Production).
+ * /api/realtime isn't blocked here: the live classroom uses it, and the route itself only serves the
+ * test room when it's switched on (classroom requests must name a booking the person is on).
+ */
+const TEST_ROOM_PREFIXES = ["/dev"];
 
 export async function proxy(request: NextRequest) {
   // A real 404 before anything renders, so the test room can't be reached or even seen.
