@@ -26,8 +26,12 @@ export type CallStats = {
   mbTotal: number;
 };
 
-export type Peer = { key: string; name: string; sessionId: string };
-export type CallStatus = "idle" | "joining" | "connected" | "reconnecting";
+export type Peer = { key: string; name: string; sessionId: string; sharing: boolean; role?: string };
+/** "lost": reconnecting failed for 2 minutes; the page shows a Rejoin button. */
+export type CallStatus = "idle" | "joining" | "connected" | "reconnecting" | "lost";
+export type ChatMessage = { id: string; from: string; text: string; at: number; mine: boolean };
+/** How the connection is doing, for the badge and the "video paused" notice. */
+export type Health = "good" | "weak";
 
 type TracksResponse = {
   requiresImmediateRenegotiation?: boolean;
@@ -38,9 +42,18 @@ type TracksResponse = {
 
 const RECONNECT_AFTER_MS = 6_000;
 const STATS_EVERY_MS = 2_000;
+const GIVE_UP_AFTER_MS = 2 * 60_000;
+/** Auto quality: this many bad readings in a row pause incoming video; this many good ones bring it back. */
+const BAD_READINGS = 5;
+const GOOD_READINGS = 8;
+/** Ignore the first readings after connecting: the start of a call is always bumpy. */
+const SETTLE_MS = 20_000;
+
+let bookingIdForApi: string | null = null;
 
 async function api<T = Record<string, unknown>>(body: Record<string, unknown>): Promise<T> {
-  const res = await fetch("/api/realtime", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const payload = bookingIdForApi ? { ...body, bookingId: bookingIdForApi } : body;
+  const res = await fetch("/api/realtime", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((data as { error?: string }).error || `Call service error ${res.status}`);
   return data as T;
@@ -57,7 +70,15 @@ export type CallEvents = {
   onRemoteStream: (s: MediaStream) => void;
   onStats: (s: CallStats) => void;
   onError: (message: string) => void;
+  /** The other person's shared screen (null when they stop). */
+  onScreenStream?: (s: MediaStream | null) => void;
+  onChat?: (m: ChatMessage) => void;
+  /** Auto quality: "weak" means incoming video is paused to keep the sound clear. */
+  onHealth?: (h: Health, videoPaused: boolean) => void;
 };
+
+/** Options for the real classroom (the test room uses the defaults). */
+export type CallOptions = { bookingId?: string; role?: "teacher" | "learner"; autoQuality?: boolean };
 
 export class CallEngine {
   private pc: RTCPeerConnection | null = null;
@@ -75,7 +96,20 @@ export class CallEngine {
   private bytesBase = 0;
   private lastBytes = 0;
   readonly remote = new MediaStream();
+  readonly screen = new MediaStream();
   quality: Quality = "normal";
+  /** mid → incoming track, so tracks can be sorted into camera/mic vs screen once their names are known. */
+  private tracksByMid = new Map<string, MediaStreamTrack>();
+  private screenSender: RTCRtpSender | null = null;
+  private screenMid: string | null = null;
+  private sharing = false;
+  private peerSharing = false;
+  private lostSince: number | null = null;
+  private bad = 0;
+  private good = 0;
+  private videoPaused = false;
+  private health: Health = "good";
+  private settledAt = 0;
 
   constructor(
     private supabase: SupabaseClient,
@@ -83,8 +117,11 @@ export class CallEngine {
     private me: { name: string },
     private local: () => MediaStream | null,
     private events: CallEvents,
+    private options: CallOptions = {},
   ) {
     this.onOnline = this.onOnline.bind(this);
+    this.onPageHide = this.onPageHide.bind(this);
+    bookingIdForApi = options.bookingId ?? null;
   }
 
   // --- Public ---------------------------------------------------------------------------------
@@ -97,6 +134,12 @@ export class CallEngine {
     this.channel = ch;
     this.extra = extra;
     ch.on("presence", { event: "sync" }, () => this.syncPeers());
+    ch.on("broadcast", { event: "chat" }, ({ payload }) => {
+      const m = payload as { id?: string; from?: string; text?: string; at?: number };
+      if (typeof m.text === "string" && m.text.trim()) {
+        this.events.onChat?.({ id: m.id ?? crypto.randomUUID(), from: String(m.from ?? ""), text: m.text.slice(0, 1000), at: Number(m.at) || Date.now(), mine: false });
+      }
+    });
     await new Promise<void>((resolve, reject) => {
       const t = setTimeout(() => reject(new Error("Couldn't reach the room. Check your connection.")), 15_000);
       ch.subscribe((s) => {
@@ -118,14 +161,98 @@ export class CallEngine {
     }
     if (quality === "audio") await this.videoSender?.replaceTrack(null);
     window.addEventListener("online", this.onOnline);
+    window.addEventListener("pagehide", this.onPageHide);
     this.bytesBase = 0;
+    this.settledAt = Date.now() + SETTLE_MS;
     this.startStats();
     this.events.onStatus("connected");
     this.syncPeers();
+    if (this.options.bookingId) void api({ action: "attend", event: "joined" }).catch(() => {});
+  }
+
+  /** After "lost": start again with a fresh connection. */
+  async rejoin() {
+    const q = this.quality;
+    await this.leave();
+    await this.join(q, this.extra);
+  }
+
+  async sendChat(text: string) {
+    const clean = text.trim().slice(0, 1000);
+    if (!clean || !this.channel) return;
+    const m = { id: crypto.randomUUID(), from: this.me.name, text: clean, at: Date.now() };
+    await this.channel.send({ type: "broadcast", event: "chat", payload: m });
+    this.events.onChat?.({ ...m, mine: true });
+  }
+
+  /** Share a screen (or window) track with the other person. */
+  async startScreenShare(track: MediaStreamTrack) {
+    await this.serial(async () => {
+      const pc = this.pc;
+      if (!pc || !this.sessionId) throw new Error("You're not in the class yet.");
+      const t = pc.addTransceiver(track, { direction: "sendonly" });
+      this.screenSender = t.sender;
+      await pc.setLocalDescription(await pc.createOffer());
+      const res = await api<TracksResponse>({
+        action: "tracks",
+        sessionId: this.sessionId,
+        body: { sessionDescription: pc.localDescription, tracks: [{ location: "local", mid: t.mid, trackName: "screen" }] },
+      });
+      if (!res.sessionDescription) throw new Error(res.errorDescription || "Couldn't share your screen.");
+      await pc.setRemoteDescription(res.sessionDescription);
+      this.screenMid = t.mid;
+      const params = t.sender.getParameters();
+      if (!params.encodings?.length) params.encodings = [{}];
+      params.encodings[0].maxBitrate = 1_200_000;
+      params.encodings[0].maxFramerate = 10;
+      await t.sender.setParameters(params).catch(() => {});
+    });
+    this.sharing = true;
+    track.addEventListener("ended", () => void this.stopScreenShare());
+    await this.announce();
+  }
+
+  async stopScreenShare() {
+    if (!this.sharing) return;
+    this.sharing = false;
+    const mid = this.screenMid;
+    this.screenMid = null;
+    await this.screenSender?.replaceTrack(null).catch(() => {});
+    this.screenSender = null;
+    if (mid && this.sessionId) await this.serial(() => api({ action: "close", sessionId: this.sessionId, body: { tracks: [{ mid }] } }).catch(() => {}));
+    await this.announce();
+  }
+
+  get isSharing() {
+    return this.sharing;
+  }
+
+  /** Auto quality: bring incoming video back (the "Try video again" button). */
+  async resumeVideo() {
+    this.bad = 0;
+    this.good = 0;
+    this.setHealth("good", false);
+    if (this.pulled && this.quality !== "audio") await this.pull(this.pulled.peerSession, ["camera"]);
+  }
+
+  /** Closing the tab counts as leaving: save the leave time even though the page is going away. */
+  private onPageHide() {
+    if (!this.inCall || !this.options.bookingId) return;
+    const body = JSON.stringify({ action: "attend", event: "left", bookingId: this.options.bookingId });
+    navigator.sendBeacon?.("/api/realtime", new Blob([body], { type: "application/json" }));
+    this.inCall = false;
   }
 
   async leave() {
+    window.removeEventListener("pagehide", this.onPageHide);
+    if (this.inCall && this.options.bookingId) {
+      const body = JSON.stringify({ action: "attend", event: "left", bookingId: this.options.bookingId });
+      if (!navigator.sendBeacon?.("/api/realtime", new Blob([body], { type: "application/json" }))) void api({ action: "attend", event: "left" }).catch(() => {});
+    }
     this.inCall = false;
+    this.sharing = false;
+    this.screenMid = null;
+    this.screenSender = null;
     window.removeEventListener("online", this.onOnline);
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.statsTimer) clearInterval(this.statsTimer);
@@ -170,7 +297,9 @@ export class CallEngine {
   private extra: Record<string, unknown> = {};
 
   private async announce() {
-    await this.channel?.track({ name: this.me.name, sessionId: this.sessionId, quality: this.quality, ...this.extra }).catch(() => {});
+    await this.channel
+      ?.track({ name: this.me.name, sessionId: this.sessionId, quality: this.quality, sharing: this.sharing, role: this.options.role, ...this.extra })
+      .catch(() => {});
   }
 
   private async connect() {
@@ -183,15 +312,16 @@ export class CallEngine {
     this.clearRemote();
 
     pc.ontrack = (e) => {
-      this.remote.getTracks().forEach((t) => t.kind === e.track.kind && this.remote.removeTrack(t));
-      this.remote.addTrack(e.track);
-      this.events.onRemoteStream(this.remote);
+      const mid = e.transceiver?.mid;
+      if (mid) this.tracksByMid.set(mid, e.track);
+      this.route();
     };
     pc.onconnectionstatechange = () => {
       if (this.pc !== pc) return;
       const s = pc.connectionState;
       if (s === "connected") {
         this.reconnecting = false;
+        this.lostSince = null;
         this.events.onStatus("connected");
         if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
       } else if (s === "disconnected" || s === "failed") {
@@ -240,18 +370,31 @@ export class CallEngine {
     this.sessionId = null;
     this.videoSender = null;
     this.pulled = null;
+    this.screenSender = null;
+    this.screenMid = null;
+    this.tracksByMid.clear();
     this.queue = Promise.resolve();
   }
 
   private async reconnect() {
     if (!this.inCall || this.reconnecting) return;
     this.reconnecting = true;
+    this.lostSince ??= Date.now();
     this.events.onStatus("reconnecting");
     for (let attempt = 0; this.inCall; attempt++) {
+      // After 2 minutes, stop and let the person tap Rejoin (no need to find the link again).
+      if (Date.now() - (this.lostSince ?? Date.now()) > GIVE_UP_AFTER_MS) {
+        this.reconnecting = false;
+        this.teardown();
+        this.events.onStatus("lost");
+        return;
+      }
       try {
         this.teardown();
         await this.connect();
         this.reconnecting = false;
+        this.lostSince = null;
+        this.settledAt = Date.now() + SETTLE_MS;
         this.syncPeers();
         return;
       } catch {
@@ -285,6 +428,36 @@ export class CallEngine {
 
   private clearRemote() {
     this.remote.getTracks().forEach((t) => this.remote.removeTrack(t));
+    if (this.screen.getTracks().length) {
+      this.screen.getTracks().forEach((t) => this.screen.removeTrack(t));
+      this.events.onScreenStream?.(null);
+    }
+  }
+
+  /** Sorts incoming tracks into the camera/mic stream and the screen stream by their pulled names. */
+  private route() {
+    const p = this.pulled;
+    if (!p) return;
+    const want = (name: string) => (p.mids[name] ? this.tracksByMid.get(p.mids[name]) : undefined);
+    const place = (stream: MediaStream, tracks: (MediaStreamTrack | undefined)[]) => {
+      const keep = tracks.filter((t): t is MediaStreamTrack => Boolean(t && t.readyState === "live"));
+      let changed = false;
+      stream.getTracks().forEach((t) => {
+        if (!keep.includes(t)) {
+          stream.removeTrack(t);
+          changed = true;
+        }
+      });
+      keep.forEach((t) => {
+        if (!stream.getTracks().includes(t)) {
+          stream.addTrack(t);
+          changed = true;
+        }
+      });
+      return changed;
+    };
+    if (place(this.remote, [want("mic"), want("camera")])) this.events.onRemoteStream(this.remote);
+    if (place(this.screen, [want("screen")])) this.events.onScreenStream?.(this.screen.getTracks().length ? this.screen : null);
   }
 
   private async closePulled(names?: string[]) {
@@ -293,8 +466,8 @@ export class CallEngine {
     const which = names ?? Object.keys(p.mids);
     const mids = which.map((n) => p.mids[n]).filter(Boolean);
     which.forEach((n) => delete p.mids[n]);
-    const kinds: string[] = which.map((n) => (n === "mic" ? "audio" : "video"));
-    this.remote.getTracks().forEach((t) => kinds.includes(t.kind) && this.remote.removeTrack(t));
+    mids.forEach((m) => this.tracksByMid.delete(m));
+    this.route();
     if (mids.length) await api({ action: "close", sessionId: this.sessionId, body: { tracks: mids.map((mid) => ({ mid })) } }).catch(() => {});
   }
 
@@ -318,6 +491,7 @@ export class CallEngine {
         if (t.errorCode || !t.mid || !t.trackName) failed.push(t.trackName ?? "");
         else this.pulled.mids[t.trackName] = t.mid;
       }
+      this.route();
       // The other person may still be publishing: try again shortly.
       if (failed.filter(Boolean).length && attempt < 5) setTimeout(() => void this.pull(peerSession, failed.filter(Boolean), attempt + 1), 2_000);
     }).catch((e) => {
@@ -329,12 +503,12 @@ export class CallEngine {
   private syncPeers() {
     const ch = this.channel;
     if (!ch || !this.inCall) return;
-    const state = ch.presenceState<{ name: string; sessionId: string | null }>();
+    const state = ch.presenceState<{ name: string; sessionId: string | null; sharing?: boolean; role?: string }>();
     const others: Peer[] = Object.entries(state)
       .filter(([key]) => key !== this.presenceKey)
       .flatMap(([key, metas]) => {
         const m = metas[metas.length - 1];
-        return m?.sessionId ? [{ key, name: m.name, sessionId: m.sessionId }] : [];
+        return m?.sessionId ? [{ key, name: m.name, sessionId: m.sessionId, sharing: Boolean(m.sharing), role: m.role }] : [];
       });
     const other = others[0] ?? null; // one-to-one
     this.events.onPeer(other);
@@ -345,11 +519,42 @@ export class CallEngine {
     }
     if (other.sessionId !== current) {
       // New person, or they reconnected with a new session: drop old tracks, pull the new ones.
+      this.peerSharing = other.sharing;
       void this.serial(() => this.closePulled()).then(() => {
         this.pulled = { peerSession: other.sessionId, mids: {} };
         this.clearRemote();
-        return this.pull(other.sessionId, this.quality === "audio" ? ["mic"] : ["mic", "camera"]);
+        const names = this.quality === "audio" || this.videoPaused ? ["mic"] : ["mic", "camera"];
+        return this.pull(other.sessionId, other.sharing ? [...names, "screen"] : names);
       });
+    } else if (other.sharing !== this.peerSharing) {
+      // They started or stopped sharing their screen.
+      this.peerSharing = other.sharing;
+      if (other.sharing) void this.pull(other.sessionId, ["screen"]);
+      else void this.serial(() => this.closePulled(["screen"]));
+    }
+  }
+
+  private setHealth(h: Health, paused: boolean) {
+    if (h === this.health && paused === this.videoPaused) return;
+    this.health = h;
+    this.videoPaused = paused;
+    this.events.onHealth?.(h, paused);
+  }
+
+  /** Auto quality: when the connection can't carry video, drop the incoming video first and keep the voice. */
+  private autoQuality(lossPct: number, rttMs: number | null) {
+    if (!this.options.autoQuality || this.quality === "audio" || Date.now() < this.settledAt) return;
+    const bad = lossPct > 15 || (rttMs ?? 0) > 1000;
+    const good = lossPct < 3 && (rttMs ?? 0) < 400;
+    this.bad = bad ? this.bad + 1 : 0;
+    this.good = good ? this.good + 1 : 0;
+    if (!this.videoPaused && this.bad >= BAD_READINGS) {
+      this.setHealth("weak", true);
+      if (this.pulled?.mids.camera) void this.serial(() => this.closePulled(["camera"]));
+    } else if (this.videoPaused && this.good >= GOOD_READINGS) {
+      void this.resumeVideo();
+    } else if (!this.videoPaused) {
+      this.setHealth(lossPct > 8 || (rttMs ?? 0) > 600 ? "weak" : "good", false);
     }
   }
 
@@ -404,6 +609,8 @@ export class CallEngine {
     const secs = (now - prev.t) / 1000;
     const dLost = Math.max(0, lost - prev.lost);
     const dRecv = Math.max(0, recv - prev.recv);
+    const lossPctNow = dLost + dRecv > 0 ? Math.round((dLost / (dLost + dRecv)) * 1000) / 10 : 0;
+    this.autoQuality(lossPctNow, rtt);
     this.events.onStats({
       sentRes: this.quality === "audio" ? "audio only" : sentRes,
       sentFps: this.quality === "audio" ? null : sentFps,

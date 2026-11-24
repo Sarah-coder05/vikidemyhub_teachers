@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { brandColorOrDefault, shade, tint } from "@/lib/branding";
+import { learnerTheme } from "@/lib/branding";
 import { CardIcon, HomeIcon, ScheduleIcon, UserIcon } from "@/components/dashboard/nav-icons";
 import type { LearnerContext } from "@/lib/learner-context";
 import { LearnerSwitcher } from "./learner-switcher";
@@ -83,24 +83,4 @@ export function LearnerShell({ ctx, current, children }: { ctx: LearnerContext; 
       </nav>
     </div>
   );
-}
-
-/**
- * The learner pages use the teacher's colour in place of our teal (the website colour if they haven't picked one):
- * buttons, links, active tabs and soft tints for chips and bars. Warnings and danger stay red.
- */
-export function learnerTheme(color: string | null | undefined): React.CSSProperties {
-  const c = brandColorOrDefault(color);
-  return {
-    "--accent": c,
-    "--accent-strong": shade(c),
-    "--accent-tint": tint(c, 0.12),
-    "--accent-soft": tint(c, 0.3),
-    "--color-brand": c,
-    "--color-brand-dark": shade(c),
-    "--color-sky": c,
-    "--color-sky-light": tint(c, 0.5),
-    "--color-sky-tint": tint(c, 0.12),
-    "--color-surface": "#F7F5F2",
-  } as React.CSSProperties;
 }

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUserId } from "@/lib/auth/dal";
+import { recordAttendance, roomAccess } from "@/lib/classroom";
 import {
   closeTracks,
   iceServers,
@@ -7,23 +8,26 @@ import {
   newSession,
   newTracks,
   RealtimeError,
+  realtimeConfigured,
   renegotiate,
   testRoomEnabled,
   type SessionDescription,
 } from "@/lib/realtime";
 
 /**
- * Proxy to Cloudflare Realtime for the test room (signed-in users only).
+ * Proxy to Cloudflare Realtime for the classroom and the test room (signed-in users only).
  * The browser says what it wants; this route adds the secret and talks to Cloudflare.
  *   { action: "ice" }                                    → TURN/STUN servers
  *   { action: "session" }                                → new Cloudflare session
  *   { action: "tracks", sessionId, body }                → publish local / pull remote tracks
  *   { action: "renegotiate", sessionId, sessionDescription }
  *   { action: "close", sessionId, body }                 → close tracks
- * The real classroom (later) will also check that the user is on that booking.
+ *   { action: "attend", event: "joined" | "left" }     → save a join/leave time (classroom only)
+ * With a bookingId (the classroom), only that booking's teacher or learner may connect, and only while the
+ * room is open (10 minutes before the start until 15 minutes after the end). Without one, it's the test room.
  */
 export async function POST(req: NextRequest) {
-  if (!testRoomEnabled()) return NextResponse.json({ error: "Not available" }, { status: 404 });
+  if (!realtimeConfigured()) return NextResponse.json({ error: "Not available" }, { status: 404 });
   const { userId } = await getUserId();
   if (!userId) return NextResponse.json({ error: "Please log in" }, { status: 401 });
 
@@ -32,6 +36,26 @@ export async function POST(req: NextRequest) {
     input = (await req.json()) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
+  }
+
+  if (input.bookingId !== undefined) {
+    const room = await roomAccess(String(input.bookingId), userId);
+    if (!room) return NextResponse.json({ error: "This class isn't yours." }, { status: 403 });
+    if (room.state !== "open") {
+      // Leaving is always fine (e.g. just after the room closes).
+      if (input.action === "attend" && input.event === "left") {
+        await recordAttendance(room, userId, "left");
+        return NextResponse.json({ ok: true });
+      }
+      return NextResponse.json({ error: room.state === "early" ? "The room isn't open yet." : "This class room is closed." }, { status: 403 });
+    }
+    if (input.action === "attend") {
+      if (input.event !== "joined" && input.event !== "left") return NextResponse.json({ error: "Bad request" }, { status: 400 });
+      await recordAttendance(room, userId, input.event);
+      return NextResponse.json({ ok: true });
+    }
+  } else if (!testRoomEnabled()) {
+    return NextResponse.json({ error: "Not available" }, { status: 404 });
   }
 
   try {

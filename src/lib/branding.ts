@@ -90,3 +90,23 @@ export function bannerFor(t: BannerTeacher): Banner {
     photoUrl: t.photo_url,
   };
 }
+
+/**
+ * The learner pages use the teacher's colour in place of our teal (the website colour if they haven't picked one):
+ * buttons, links, active tabs and soft tints for chips and bars. Warnings and danger stay red.
+ */
+export function learnerTheme(color: string | null | undefined): Record<string, string> {
+  const c = brandColorOrDefault(color);
+  return {
+    "--accent": c,
+    "--accent-strong": shade(c),
+    "--accent-tint": tint(c, 0.12),
+    "--accent-soft": tint(c, 0.3),
+    "--color-brand": c,
+    "--color-brand-dark": shade(c),
+    "--color-sky": c,
+    "--color-sky-light": tint(c, 0.5),
+    "--color-sky-tint": tint(c, 0.12),
+    "--color-surface": "#F7F5F2",
+  };
+}

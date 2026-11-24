@@ -7,6 +7,7 @@ import { FormAlert } from "@/components/auth/ui";
 import { addDays, classTime, clock, utcToZoned } from "@/lib/slots";
 import { teacherCancelClass, teacherRescheduleClass } from "./actions";
 import { ButtonSpinner } from "@/components/loading";
+import { roomClosesAt, roomOpensAt } from "@/lib/classroom-rules";
 
 export type CalendarClass = {
   id: string;
@@ -411,16 +412,29 @@ function ClassPanel({ c, now, timezone, moveSlots }: { c: CalendarClass | null; 
         </div>
       </dl>
 
-      {st !== "done" && (
+      {now <= roomClosesAt(c.endsAt).getTime() && (
         <div className="flex flex-col gap-1.5">
-          <button
-            type="button"
-            disabled
-            className="flex min-h-[52px] cursor-not-allowed items-center justify-center rounded-[12px] border-0 bg-brand text-base font-semibold text-white opacity-50"
-          >
-            Join class
-          </button>
-          <p className="m-0 text-center text-[13px] text-muted">The online classroom is coming soon.</p>
+          {now >= roomOpensAt(c.startsAt).getTime() ? (
+            <Link
+              href={`/classroom/${c.id}`}
+              className="flex min-h-[52px] items-center justify-center rounded-[12px] bg-brand text-base font-semibold text-white hover:bg-brand-dark"
+            >
+              Join class
+            </Link>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled
+                className="flex min-h-[52px] cursor-not-allowed items-center justify-center rounded-[12px] border-0 bg-brand text-base font-semibold text-white opacity-50"
+              >
+                Join class
+              </button>
+              <p className="m-0 text-center text-[13px] text-muted">
+                Join opens at {clock(roomOpensAt(c.startsAt).toISOString(), timezone)}, 10 minutes before the class.
+              </p>
+            </>
+          )}
         </div>
       )}
 
@@ -537,7 +551,7 @@ function ClassPanel({ c, now, timezone, moveSlots }: { c: CalendarClass | null; 
       )}
 
       {error && <FormAlert error={error} />}
-      {st === "done" && <p className="m-0 text-[15px] text-muted">This class has ended. Class notes are coming soon.</p>}
+      {st === "done" && <p className="m-0 text-[15px] text-muted">This class has ended.</p>}
     </aside>
   );
 }
