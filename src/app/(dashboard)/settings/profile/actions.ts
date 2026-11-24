@@ -9,6 +9,7 @@ import { ABOUT_MAX, HEADLINE_MAX, isValidSlug, missingForPublic, profileTag } fr
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { sortGrades } from "@/lib/grades";
 import { validateHouseRules } from "@/lib/house-rules";
+import { BANNER, checkBannerFile, isBrandColor } from "@/lib/branding";
 import { CURRICULA } from "@/lib/teacher-options";
 
 export type ProfileState = { ok?: boolean; error?: string; message?: string } | undefined;
@@ -62,6 +63,10 @@ export async function saveProfile(_prev: ProfileState, fd: FormData): Promise<Pr
   const isPublic = fd.get("is_public") === "on";
   const acceptsRequests = fd.get("accepts_requests") === "on";
   const photoUrl = text(fd, "photo_url") || null;
+  const bannerUrl = text(fd, "banner_url") || null;
+  const brandColorRaw = text(fd, "brand_color");
+  if (brandColorRaw && !isBrandColor(brandColorRaw)) return { error: "Please choose one of the colours shown." };
+  const brandColor = brandColorRaw ? brandColorRaw.toUpperCase() : null;
   // Every row is sent (empty ones too), so read them raw rather than with list().
   const rawRules = (name: string) => fd.getAll(name).filter((v): v is string => typeof v === "string");
   const houseRules = validateHouseRules({ do: rawRules("rule_do"), dont: rawRules("rule_dont") });
@@ -86,7 +91,7 @@ export async function saveProfile(_prev: ProfileState, fd: FormData): Promise<Pr
 
   const { data: current } = await supabase
     .from("teachers")
-    .select("photo_url, public_slug")
+    .select("photo_url, public_slug, banner_url")
     .eq("id", userId)
     .single();
 
@@ -94,6 +99,12 @@ export async function saveProfile(_prev: ProfileState, fd: FormData): Promise<Pr
   const avatarPrefix = `${getSupabaseEnv().url}/storage/v1/object/public/avatars/${userId}/`;
   if (photoUrl && !photoUrl.startsWith(avatarPrefix) && photoUrl !== current?.photo_url) {
     return { error: "Please upload your photo again." };
+  }
+
+  // Only accept a banner this teacher uploaded (processed into their banners folder), or the one already saved.
+  const bannerPrefix = `${getSupabaseEnv().url}/storage/v1/object/public/banners/${userId}/`;
+  if (bannerUrl && !(bannerUrl.startsWith(bannerPrefix) && bannerUrl.endsWith("-1600.webp")) && bannerUrl !== current?.banner_url) {
+    return { error: "Please upload your banner again." };
   }
 
   if (isPublic) {
@@ -119,6 +130,8 @@ export async function saveProfile(_prev: ProfileState, fd: FormData): Promise<Pr
       public_slug: slug || null,
       is_public: isPublic,
       accepts_requests: acceptsRequests,
+      banner_url: bannerUrl,
+      brand_color: brandColor,
     })
     .eq("id", userId);
 
@@ -137,8 +150,54 @@ export async function saveProfile(_prev: ProfileState, fd: FormData): Promise<Pr
     return { error: "Your profile saved, but your house rules didn't. Please try again." };
   }
 
+  // The old banner (and its phone copy) is no longer used.
+  if (current?.banner_url && current.banner_url !== bannerUrl && current.banner_url.startsWith(bannerPrefix)) {
+    const old = current.banner_url.slice(bannerPrefix.length - `${userId}/`.length);
+    await supabase.storage.from("banners").remove([old, old.replace(/-1600\.webp$/, "-800.webp")]);
+  }
+
   refreshPublicPage(current?.public_slug, slug);
   return { ok: true, message: "All changes saved" };
+}
+
+// ---------------------------------------------------------------------------
+// Banner: the browser uploads the original to {userId}/upload-…; this resizes it to
+// 1600×440 (cover crop, keeping the left side) plus an 800×220 copy for phones.
+// The new URL is saved with "Save changes".
+// ---------------------------------------------------------------------------
+
+export async function processBanner(uploadPath: string): Promise<{ url: string } | { error: string }> {
+  const { supabase, userId } = await requireTeacher();
+  if (typeof uploadPath !== "string" || !uploadPath.startsWith(`${userId}/upload-`) || uploadPath.includes("..")) {
+    return { error: "Please upload your banner again." };
+  }
+  const bucket = supabase.storage.from("banners");
+  try {
+    const { data: original, error } = await bucket.download(uploadPath);
+    if (error || !original) return { error: "Please upload your banner again." };
+    const problem = checkBannerFile({ type: original.type, size: original.size });
+    if (problem) return { error: problem };
+
+    const sharp = (await import("sharp")).default;
+    const input = Buffer.from(await original.arrayBuffer());
+    const resize = (width: number, height: number) =>
+      sharp(input, { limitInputPixels: 50_000_000 })
+        .rotate()
+        .resize(width, height, { fit: "cover", position: "left" })
+        .webp({ quality: 82 })
+        .toBuffer();
+    const [large, small] = await Promise.all([resize(BANNER.width, BANNER.height), resize(BANNER.smallWidth, BANNER.smallHeight)]);
+
+    const base = `${userId}/banner-${Date.now()}`;
+    const opts = { contentType: "image/webp", cacheControl: "31536000" };
+    const [a, b] = await Promise.all([bucket.upload(`${base}-1600.webp`, large, opts), bucket.upload(`${base}-800.webp`, small, opts)]);
+    if (a.error || b.error) return { error: "Couldn't save your banner. Please try again." };
+    return { url: bucket.getPublicUrl(`${base}-1600.webp`).data.publicUrl };
+  } catch {
+    return { error: "We couldn't read that image. Please try a different JPG or PNG." };
+  } finally {
+    await bucket.remove([uploadPath]);
+  }
 }
 
 // ---------------------------------------------------------------------------

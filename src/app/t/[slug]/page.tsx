@@ -6,6 +6,8 @@ import { BrandLogo } from "@/components/brand-logo";
 import { posterUrl } from "@/lib/cloudinary";
 import { getTeacherOffer, type TeacherOffer } from "@/lib/offers";
 import { naira } from "@/lib/pricing";
+import { bannerFor } from "@/lib/branding";
+import { TeacherBanner } from "@/components/teacher-banner";
 import { compressGrades, sortGrades } from "@/lib/grades";
 import { hasHouseRules, type HouseRules } from "@/lib/house-rules";
 import { formatDuration } from "@/lib/profile";
@@ -108,6 +110,13 @@ function ProfileBody({
           </Link>
         </p>
       )}
+      <TeacherBanner
+        priority
+        name={name}
+        color={t.brand_color}
+        banner={bannerFor({ ...t, gradesLine: compressGrades(grades).join(", ") })}
+        className="vt-in"
+      />
       <p className="m-0 text-sm text-muted">teachers.vikidemyhub.com/t/{slug}</p>
 
       <section className={`vt-in ${card} flex-row flex-wrap items-center gap-7`}>

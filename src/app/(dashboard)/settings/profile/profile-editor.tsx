@@ -33,6 +33,8 @@ import {
   type HouseRules,
 } from "@/lib/house-rules";
 import { CURRICULA, SUBJECTS } from "@/lib/teacher-options";
+import { BRAND_COLORS, DEFAULT_BRAND_COLOR, bannerFor, checkBannerFile } from "@/lib/branding";
+import { TeacherBanner } from "@/components/teacher-banner";
 import type { Certification, Teacher } from "@/types/database";
 import {
   type CertificationInput,
@@ -40,6 +42,7 @@ import {
   getVideoUploadParams,
   removeIntroVideo,
   saveCertification,
+  processBanner,
   saveIntroVideo,
   saveProfile,
 } from "./actions";
@@ -70,6 +73,8 @@ type FormValues = {
   accepts_requests: boolean;
   rules_do: string[];
   rules_dont: string[];
+  banner_url: string;
+  brand_color: string;
 };
 
 function initialValues(t: Teacher, suggestedSlug: string, rules: HouseRules): FormValues {
@@ -90,6 +95,8 @@ function initialValues(t: Teacher, suggestedSlug: string, rules: HouseRules): Fo
     accepts_requests: t.accepts_requests,
     rules_do: rules.do,
     rules_dont: rules.dont,
+    banner_url: t.banner_url ?? "",
+    brand_color: t.brand_color ?? "",
   };
 }
 
@@ -173,6 +180,8 @@ export function ProfileEditor({ teacher, houseRules, certifications, suggestedSl
       <form ref={formRef} action={action} className="flex flex-col gap-[22px]">
         <div className="flex flex-wrap items-start gap-[22px]">
           <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-[18px]">
+            <BrandSection teacher={teacher} values={values} set={set} />
+
             <BasicsSection teacher={teacher} values={values} set={set} />
 
             <section id="about" className={sectionClass}>
@@ -341,6 +350,129 @@ function Avatar({ url, name, size }: { url: string; name: string; size: number }
 }
 
 type SetValue = <K extends keyof FormValues>(key: K, value: FormValues[K]) => void;
+
+// ---------------------------------------------------------------------------
+// Banner and colour (saved with "Save changes")
+// ---------------------------------------------------------------------------
+
+function BrandSection({ teacher, values, set }: { teacher: Teacher; values: FormValues; set: SetValue }) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const banner = bannerFor({
+    banner_url: values.banner_url || null,
+    full_name: values.full_name,
+    photo_url: values.photo_url || null,
+    subjects: values.subjects,
+    gradesLine: compressGrades(values.grades).join(", "),
+  });
+  const color = values.brand_color || DEFAULT_BRAND_COLOR;
+
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    const problem = checkBannerFile(file);
+    if (problem) return setError(problem);
+    setUploading(true);
+    try {
+      const ext = file.type.split("/")[1].replace("jpeg", "jpg");
+      const path = `${teacher.id}/upload-${Date.now()}.${ext}`;
+      const { error: upError } = await createClient().storage.from("banners").upload(path, file, { contentType: file.type });
+      if (upError) return setError("Upload failed. Please try again.");
+      const res = await processBanner(path);
+      if ("error" in res) return setError(res.error);
+      set("banner_url", res.url);
+    } catch {
+      setError("Upload failed. Check your connection and try again.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <section id="banner" className={sectionClass}>
+      <div>
+        <h2 className="m-0 text-xl font-semibold">Banner and colour</h2>
+        <p className={hint}>Your banner sits at the top of your page and your learners&apos; dashboard, like a cover photo.</p>
+      </div>
+
+      <TeacherBanner banner={banner} color={color} name={values.full_name || "Your"} />
+
+      <div className="flex flex-wrap items-center gap-2.5">
+        <label htmlFor="ep-banner" className="sr-only">
+          Banner image
+        </label>
+        <input
+          ref={inputRef}
+          id="ep-banner"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={onFile}
+          disabled={uploading}
+          className="sr-only"
+        />
+        <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading} aria-busy={uploading} className={smallButton}>
+          <ButtonSpinner pending={uploading} pendingLabel="Uploading…">
+            {values.banner_url ? "Replace banner" : "Upload a banner"}
+          </ButtonSpinner>
+        </button>
+        {values.banner_url && (
+          <button
+            type="button"
+            onClick={() => set("banner_url", "")}
+            disabled={uploading}
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-[10px] border-0 bg-transparent px-4 text-[15px] font-semibold text-[#B42318] disabled:opacity-60"
+          >
+            Remove
+          </button>
+        )}
+        {!values.banner_url && <span className="text-[13px] text-muted">No banner yet, so learners see this automatic one.</span>}
+      </div>
+      {error && (
+        <p role="alert" className="m-0 text-sm font-medium text-[#B42318]">
+          {error}
+        </p>
+      )}
+      <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-[13px] leading-[1.5] text-muted">
+        <li>Best size 1600 × 440 px, JPG or PNG, under 5 MB.</li>
+        <li>Keep words and your face on the left two-thirds. Phones crop the right side.</li>
+        <li>Use your own photos and logo only.</li>
+      </ul>
+      <input type="hidden" name="banner_url" value={values.banner_url} />
+
+      <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
+        <legend className="mb-1 p-0 text-base font-semibold">Your colour</legend>
+        <p className="m-0 text-[13px] text-muted">Used for buttons and highlights on your learners&apos; dashboard.</p>
+        <div className="flex flex-wrap gap-3">
+          {BRAND_COLORS.map((c) => {
+            const on = color === c.hex;
+            return (
+              <button
+                key={c.hex}
+                type="button"
+                aria-pressed={on}
+                aria-label={c.name}
+                title={c.name}
+                onClick={() => set("brand_color", c.hex)}
+                className={`flex size-11 cursor-pointer items-center justify-center rounded-full border-0 p-0 ring-offset-2 ${on ? "ring-[3px]" : "ring-0 hover:ring-2"}`}
+                style={{ background: c.hex, ["--tw-ring-color" as string]: c.hex }}
+              >
+                {on && (
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <input type="hidden" name="brand_color" value={values.brand_color} />
+      </fieldset>
+    </section>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Basics

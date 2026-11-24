@@ -9,7 +9,20 @@ import type { CreditBalance, Learner, Student } from "@/types/database";
 export const STUDENT_COOKIE = "vt_student";
 export const DEFAULT_ZONE = "Africa/Lagos";
 
-export type TeacherInfo = { id: string; fullName: string; firstName: string; photoUrl: string | null; slug: string | null; isPublic: boolean; timezone: string };
+export type TeacherInfo = {
+  id: string;
+  fullName: string;
+  firstName: string;
+  photoUrl: string | null;
+  slug: string | null;
+  isPublic: boolean;
+  timezone: string;
+  /** For the personalised learner pages: their banner, colour and what they teach. */
+  bannerUrl: string | null;
+  brandColor: string | null;
+  subjects: string[];
+  grades: string[];
+};
 
 export type StudentSummary = Student & {
   /** Their main bundle (most recently active teacher), if they have one. */
@@ -48,7 +61,7 @@ export async function getLearnerContext(): Promise<LearnerContext> {
 
   const teacherIds = [...new Set((balances ?? []).map((b) => b.teacher_id))];
   const { data: teachers } = teacherIds.length
-    ? await createAdminClient().from("teachers").select("id, full_name, photo_url, public_slug, is_public, timezone").in("id", teacherIds)
+    ? await createAdminClient().from("teachers").select("id, full_name, photo_url, public_slug, is_public, timezone, banner_url, brand_color, subjects, grades").in("id", teacherIds)
     : { data: [] };
   const teacherById = new Map(
     (teachers ?? []).map((t) => [
@@ -61,6 +74,10 @@ export async function getLearnerContext(): Promise<LearnerContext> {
         slug: t.public_slug,
         isPublic: t.is_public,
         timezone: t.timezone,
+        bannerUrl: t.banner_url,
+        brandColor: t.brand_color,
+        subjects: t.subjects,
+        grades: t.grades,
       } satisfies TeacherInfo,
     ]),
   );

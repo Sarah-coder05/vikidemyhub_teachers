@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BrandLogo } from "@/components/brand-logo";
+import Image from "next/image";
+import { brandColorOrDefault, shade, tint } from "@/lib/branding";
 import { CardIcon, HomeIcon, ScheduleIcon, UserIcon } from "@/components/dashboard/nav-icons";
 import type { LearnerContext } from "@/lib/learner-context";
 import { LearnerSwitcher } from "./learner-switcher";
@@ -26,16 +27,11 @@ export function LearnerShell({ ctx, current, children }: { ctx: LearnerContext; 
   }));
 
   return (
-    <div className="min-h-screen w-full bg-surface text-ink">
+    <div className="min-h-screen w-full bg-surface text-ink" style={learnerTheme(ctx.selected?.teacher?.brandColor)}>
       <header className="sticky top-0 z-20 border-b border-line bg-white">
         <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-6 py-3 max-sm:px-4">
-          <Link href="/" aria-label="Vikidemy Teachers home" className="inline-flex text-ink">
-            <span className="max-sm:hidden">
-              <BrandLogo />
-            </span>
-            <span className="hidden max-sm:inline-flex">
-              <BrandLogo compact />
-            </span>
+          <Link href="/" aria-label="Vikidemy Hub, home" className="inline-flex min-h-11 items-center text-ink">
+            <Image src="/landing/logo.svg" alt="" width={34} height={29} priority className="block h-[29px] w-[34px]" />
           </Link>
           <nav aria-label="Main" className="flex gap-1 max-sm:hidden">
             {TABS.slice(0, 3).map((t) => (
@@ -87,4 +83,24 @@ export function LearnerShell({ ctx, current, children }: { ctx: LearnerContext; 
       </nav>
     </div>
   );
+}
+
+/**
+ * The learner pages use the teacher's colour in place of our teal (the website colour if they haven't picked one):
+ * buttons, links, active tabs and soft tints for chips and bars. Warnings and danger stay red.
+ */
+export function learnerTheme(color: string | null | undefined): React.CSSProperties {
+  const c = brandColorOrDefault(color);
+  return {
+    "--accent": c,
+    "--accent-strong": shade(c),
+    "--accent-tint": tint(c, 0.12),
+    "--accent-soft": tint(c, 0.3),
+    "--color-brand": c,
+    "--color-brand-dark": shade(c),
+    "--color-sky": c,
+    "--color-sky-light": tint(c, 0.5),
+    "--color-sky-tint": tint(c, 0.12),
+    "--color-surface": "#F7F5F2",
+  } as React.CSSProperties;
 }
