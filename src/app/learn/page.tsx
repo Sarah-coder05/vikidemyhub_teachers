@@ -167,9 +167,12 @@ async function Home() {
                 {(() => {
                   const opensAt = new Date(Date.parse(next.starts_at) - JOIN_OPENS_MIN * 60_000);
                   return now >= opensAt ? (
-                    <p className="m-0 rounded-[12px] bg-brand px-4 py-3.5 text-center text-base font-semibold text-white">
-                      Class time! The online classroom is coming soon.
-                    </p>
+                    <Link
+                      href={`/learn/class/${next.id}`}
+                      className="flex min-h-[52px] items-center justify-center rounded-[12px] bg-brand px-4 text-base font-semibold text-white hover:bg-brand-dark"
+                    >
+                      Join class
+                    </Link>
                   ) : (
                     <p className="m-0 rounded-[12px] bg-white/10 px-4 py-3.5 text-center text-base font-semibold">
                       Join opens at {clock(opensAt.toISOString(), zone)}

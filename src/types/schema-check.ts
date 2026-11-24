@@ -16,6 +16,8 @@ type Generated = {
   bookings:
     | "cancel_message" | "cancelled_at" | "cancelled_by" | "created_at" | "credit_returned" | "day_before_sent_at" | "ends_at" | "id"
     | "learner_id" | "reminder_sent_at" | "rescheduled_at" | "starts_at" | "status" | "student_id" | "teacher_id" | "updated_at";
+  class_attendance: "at" | "booking_id" | "event" | "id" | "role" | "user_id";
+  class_feedback: "booking_id" | "created_at" | "learner_id" | "rating" | "tags" | "teacher_id";
   class_requests: "consent_at" | "created_at" | "email" | "id" | "level" | "message" | "name" | "status" | "subject" | "teacher_id";
   credit_balances: "credits_purchased" | "credits_used" | "low_warned_at_purchased" | "student_id" | "teacher_id" | "updated_at";
   credit_ledger: "booking_ids" | "change" | "created_at" | "id" | "other_student_id" | "payment_id" | "reason" | "student_id" | "teacher_id";
@@ -41,6 +43,8 @@ type GeneratedFunctions =
 
 export type SchemaChecks = [
   Expect<Same<Cols<"bookings">, Generated["bookings"]>>,
+  Expect<Same<Cols<"class_attendance">, Generated["class_attendance"]>>,
+  Expect<Same<Cols<"class_feedback">, Generated["class_feedback"]>>,
   Expect<Same<Cols<"class_requests">, Generated["class_requests"]>>,
   Expect<Same<Cols<"credit_balances">, Generated["credit_balances"]>>,
   Expect<Same<Cols<"credit_ledger">, Generated["credit_ledger"]>>,

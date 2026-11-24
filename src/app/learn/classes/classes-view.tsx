@@ -284,10 +284,22 @@ function ClassPanel({
           <span className="self-start rounded-full bg-sky-tint px-3 py-1 text-[13px] font-semibold text-brand-dark">
             {relativeTime(c.startsAt, now, isToday)}
           </span>
-          {isToday && (
-            <p className="m-0 rounded-2xl bg-surface px-4 py-3 text-[15px]">
-              <strong>Join opens at {joinAt}.</strong> The online classroom is coming soon.
-            </p>
+          {Date.parse(c.startsAt) - 10 * 60_000 <= now.getTime() ? (
+            <Link
+              href={`/learn/class/${c.id}`}
+              className="flex min-h-12 items-center justify-center rounded-[12px] bg-brand text-base font-semibold text-white hover:bg-brand-dark"
+            >
+              Join class
+            </Link>
+          ) : (
+            isToday && (
+              <p className="m-0 rounded-2xl bg-surface px-4 py-3 text-[15px]">
+                <strong>Join opens at {joinAt}.</strong>{" "}
+                <Link href={`/learn/class/${c.id}`} className="font-semibold text-brand-dark underline">
+                  Get ready
+                </Link>
+              </p>
+            )
           )}
 
           {mode === "view" && (

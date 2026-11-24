@@ -132,6 +132,24 @@ export type HouseRule = {
   created_at: string;
 };
 
+export type ClassAttendance = {
+  id: number;
+  booking_id: string;
+  user_id: string;
+  role: "teacher" | "learner";
+  event: "joined" | "left";
+  at: string;
+};
+
+export type ClassFeedback = {
+  booking_id: string;
+  learner_id: string;
+  teacher_id: string;
+  rating: number;
+  tags: string[];
+  created_at: string;
+};
+
 export type ClassRequest = {
   id: string;
   teacher_id: string;
@@ -383,6 +401,20 @@ export type Database = {
         Row: LedgerRow;
         Insert: never;
         Update: never;
+        Relationships: [];
+      };
+      class_attendance: {
+        Row: ClassAttendance;
+        /** Server only (service role). */
+        Insert: Pick<ClassAttendance, "booking_id" | "user_id" | "role" | "event">;
+        Update: never;
+        Relationships: [];
+      };
+      class_feedback: {
+        Row: ClassFeedback;
+        /** Server only (service role). */
+        Insert: Pick<ClassFeedback, "booking_id" | "learner_id" | "teacher_id" | "rating"> & Partial<Pick<ClassFeedback, "tags">>;
+        Update: Partial<Pick<ClassFeedback, "rating" | "tags">>;
         Relationships: [];
       };
       teacher_house_rules: {
