@@ -51,6 +51,8 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
   const [speakerId, setSpeakerId] = useState("");
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [peerInLobby, setPeerInLobby] = useState(false);
+  /** Set when leaving before the class time is up: show "You left the class" with Rejoin instead of "Class ended". */
+  const [canRejoin, setCanRejoin] = useState(false);
 
   const stream = useRef<MediaStream | null>(null);
   const engine = useRef<CallEngine | null>(null);
@@ -138,7 +140,13 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
     };
   }, [phase, room.bookingId]);
 
-  // Minutes in class (for "Class finished · 56 minutes").
+  useEffect(() => {
+    if (!canRejoin) return;
+    const t = setTimeout(() => setCanRejoin(false), Math.max(0, new Date(room.endsAt).getTime() - Date.now()));
+    return () => clearTimeout(t);
+  }, [canRejoin, room.endsAt]);
+
+  // Minutes in class (for "Class ended · 56 minutes").
   useEffect(() => {
     if (!joinedAt) return;
     const t = setInterval(() => setMinutes(Math.round((Date.now() - joinedAt) / 60_000)), 15_000);
@@ -159,12 +167,23 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
   }
 
   async function leave() {
+    setCanRejoin(Date.now() < new Date(room.endsAt).getTime());
     if (joinedAt) setMinutes(Math.max(1, Math.round((Date.now() - joinedAt) / 60_000)));
     await engine.current?.stopScreenShare();
     await engine.current?.leave();
     setSharing(false);
     stream.current?.getTracks().forEach((t) => t.stop());
     setPhase("done");
+  }
+
+  /** After Leave/End class, while the room is still open: back to the waiting room, camera and mic restarted. */
+  function rejoinAfterLeaving() {
+    setError("");
+    setPeer(null);
+    setScreen(null);
+    setRemoteStream(null);
+    void startMedia(camId || undefined, micId || undefined);
+    setPhase("lobby");
   }
 
   function toggleMic() {
@@ -212,7 +231,9 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
     return (
       <div style={theme} className="min-h-screen w-full bg-surface text-ink">
         <TopBar dashboard={links.dashboard} />
-        {teacher ? (
+        {canRejoin ? (
+          <LeftClass title={title} until={timeFmt(room.endsAt, zone)} rejoin={rejoinAfterLeaving} dashboard={links.dashboard} teacher={teacher} />
+        ) : teacher ? (
           <TeacherFinished room={room} title={title} minutes={minutes} links={links} />
         ) : (
           <LearnerFinished room={room} title={title} minutes={minutes} links={links} zone={zone} nextClass={nextClass} />
@@ -999,7 +1020,41 @@ function ChatPanel({ messages, other, send, close }: { messages: ChatMessage[]; 
 // Finished
 // ---------------------------------------------------------------------------
 
-function LearnerFinished({ room, title, minutes, links, zone, nextClass }: { room: Room; title: string; minutes: number; links: Links; zone: string; nextClass: string | null }) {
+/** Left before the class time was up: rejoin any time until then. */
+function LeftClass({ title, until, rejoin, dashboard, teacher }: { title: string; until: string; rejoin: () => void; dashboard: string; teacher: boolean }) {
+  return (
+    <main className="mx-auto box-border flex max-w-[560px] flex-col px-6 py-12 max-sm:px-4 max-sm:py-8">
+      <section className="flex flex-col gap-4 rounded-[28px] bg-white p-[clamp(22px,4vw,36px)]">
+        <h1 className="m-0 text-[28px] font-medium tracking-[-0.02em]">You left the class</h1>
+        <p className="m-0 text-[15px] leading-[1.6] text-muted">
+          {title} runs until {until}. You can rejoin any time before then.
+        </p>
+        <button type="button" onClick={rejoin} className="flex min-h-[52px] cursor-pointer items-center justify-center rounded-[12px] border-0 bg-brand text-base font-semibold text-white hover:bg-brand-dark">
+          Rejoin class
+        </button>
+        <Link href={dashboard} className="flex min-h-12 items-center justify-center rounded-[12px] border border-line-strong bg-white text-base font-semibold text-ink hover:border-ink">
+          {teacher ? "Back to your schedule" : "Back to dashboard"}
+        </Link>
+      </section>
+    </main>
+  );
+}
+
+function LearnerFinished({
+  room,
+  title,
+  minutes,
+  links,
+  zone,
+  nextClass,
+}: {
+  room: Room;
+  title: string;
+  minutes: number;
+  links: Links;
+  zone: string;
+  nextClass: string | null;
+}) {
   const [rating, setRating] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
   const [sent, setSent] = useState(false);
@@ -1023,7 +1078,7 @@ function LearnerFinished({ room, title, minutes, links, zone, nextClass }: { roo
         <div className="flex items-center gap-4">
           <Avatar url={room.teacher.photoUrl} name={room.teacher.fullName} size={64} />
           <div>
-            <h1 className="m-0 text-[28px] font-medium tracking-[-0.02em]">Class finished</h1>
+            <h1 className="m-0 text-[28px] font-medium tracking-[-0.02em]">Class ended</h1>
             <p className="m-0 text-[15px] text-muted">
               {title}
               {minutes > 0 ? ` · ${minutes} ${minutes === 1 ? "minute" : "minutes"}` : ""}
@@ -1134,7 +1189,7 @@ function TeacherFinished({ room, title, minutes, links }: { room: Room; title: s
   return (
     <main className="mx-auto box-border flex max-w-[640px] flex-col gap-5 px-6 py-10 max-sm:px-4">
       <section className="flex flex-col gap-4 rounded-[28px] bg-white p-[clamp(22px,4vw,36px)]">
-        <h1 className="m-0 text-[28px] font-medium tracking-[-0.02em]">Class finished</h1>
+        <h1 className="m-0 text-[28px] font-medium tracking-[-0.02em]">Class ended</h1>
         <p className="m-0 text-[15px] text-muted">
           {title}
           {minutes > 0 ? ` · ${minutes} ${minutes === 1 ? "minute" : "minutes"}` : ""}
