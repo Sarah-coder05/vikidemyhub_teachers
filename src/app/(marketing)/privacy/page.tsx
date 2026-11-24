@@ -23,7 +23,7 @@ export default function PrivacyPage() {
   return (
     <LegalDoc
       title="Privacy Policy"
-      updated="16 November 2026"
+      updated="24 November 2026"
       intro={
         <>
           <strong>The short version.</strong> We collect what we need to run Vikidemy Teachers: profiles, learners&apos; details, classes, payments and
@@ -47,7 +47,7 @@ export default function PrivacyPage() {
           For notes and session logs a teacher writes about a learner, the teacher and Vikidemy are both responsible: the teacher for what they write and
           share, and Vikidemy for storing and protecting it.
         </li>
-        <li>Teachers see their own learners&apos; names, levels, bookings and messages. They never see learners&apos; card details.</li>
+        <li>Teachers see their own learners&apos; names, grades, bookings and messages. They never see learners&apos; card details.</li>
       </UL>
       <P>Data protection contact: the Vikidemy data protection team, {mail}.</P>
 
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
         rows={[
           [
             "Teachers",
-            "Name, email, password (stored encrypted), profile photo, optional phone or WhatsApp number, subjects, levels, curricula, time zone, profile details, intro video and certificates",
+            "Name, email, password (stored encrypted), profile photo, optional phone or WhatsApp number, subjects, grades taught, curricula, time zone, profile details (including house rules), intro video and certificates",
             "You, at sign-up and in your profile",
           ],
           [
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
           ],
           [
             "Learners and parents",
-            "Account holder's name, email and password; for a child, the child's first name and class or level",
+            "Account holder's name, email and password; for a child, the child's first name and grade",
             "You, when you sign up from a teacher's link",
           ],
           ["People who use Google", "Name, email and profile photo from your Google account", "Google, when you choose “Continue with Google”"],
@@ -79,7 +79,7 @@ export default function PrivacyPage() {
           ["Live classes", "Audio and video, carried live between participants only. Classes are not recorded.", "Participants' devices"],
           [
             "Payments",
-            "Credits bought, amounts, dates, and the last four digits and type of card",
+            "Credits bought, amounts, dates, the last four digits and type of card, and a copy of the teacher's house rules you agreed to when paying",
             "Paystack. We never receive full card numbers.",
           ],
           ["Technical", "IP address, browser and device type, log-in times, error logs", "Your device, automatically"],
@@ -116,7 +116,7 @@ export default function PrivacyPage() {
           A child can only take classes through an account created by their parent or guardian, who gives consent for the child&apos;s information when
           signing up.
         </li>
-        <li>We ask only for the child&apos;s first name and class or level. Parents can add more children later.</li>
+        <li>We ask only for the child&apos;s first name and grade. Parents can add more children later.</li>
         <li>We never show children advertising and never send marketing to children.</li>
         <li>A parent or guardian can see, correct or delete their child&apos;s information from their account, or by emailing {mail}.</li>
       </UL>
