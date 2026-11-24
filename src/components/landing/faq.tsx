@@ -1,21 +1,64 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { siteConfig } from "@/lib/site-config";
 
-const faqs = [
+const faqs: { q: string; a: ReactNode }[] = [
+  {
+    q: "Can I see what a teacher account looks like before I sign up?",
+    a: (
+      <>
+        Yes. Watch the{" "}
+        <a href="#classroom" className="text-brand hover:text-brand-dark">
+          one-minute tour
+        </a>{" "}
+        above. It walks through a real teacher account: your public page, credits, bookings, your calendar and earnings. You can also
+        start free and look around your own dashboard before you share your link with anyone.
+      </>
+    ),
+  },
   {
     q: "Do my students need to download anything?",
     a: "No. Classes run on the Vikidemy website, so a laptop, tablet or phone with a browser is all they need.",
   },
   {
+    q: "How do students book classes with me?",
+    a: "Share your page link. Parents or learners sign up, buy a bundle of class credits (1 class credit = 1 hour of class), then pick from the free times you've set. Every booking shows up in your calendar straight away.",
+  },
+  {
     q: "Can I bring students I already teach?",
-    a: "Yes. Send them your profile link. They sign up, buy credits for your classes and book your free slots.",
+    a: "Yes. Send them your page link and they follow the same steps: sign up, buy class credits and book your free times.",
   },
   {
-    q: "How is this different from Vikidemy Hub?",
-    a: "On Vikidemy Hub, we match students with our educators. Here, you run your own tutoring with your own students, using the same tools.",
+    q: "How do students get in touch with me?",
+    a: "Anyone can send you a class request from your public page, telling you the subject, level and what they need. It appears on your dashboard and you reply by email. Once they book, you can see who booked each class in your calendar.",
   },
   {
-    q: "How and when do I get paid?",
-    a: "Learners pay through Paystack when they buy credits (1 credit = one 60-minute class). Your share, after Vikidemy's 5% and Paystack's card fee, goes straight to your bank account the next working day. You see a breakdown of every payment.",
+    q: "What happens if a class is cancelled? Can parents get a refund?",
+    a: (
+      <>
+        If a learner cancels 24 hours or more before a class, they get the class credit back. Between 1 and 24 hours before, they can move the class
+        but not cancel it, and less than an hour before nothing can change. If you cancel, the learner always gets the class credit back. Payments for
+        class credits aren&apos;t refundable in cash, but class credits never expire. The full rules are in our{" "}
+        <Link href="/terms#class-rules" className="text-brand hover:text-brand-dark">
+          Terms
+        </Link>
+        .
+      </>
+    ),
+  },
+  {
+    q: "Who sorts out a complaint or disagreement?",
+    a: (
+      <>
+        Because you run your own classes, questions about the teaching itself are between you and the family, using the class rules everyone
+        agrees to before paying. For payment problems, like being charged twice, email us at {siteConfig.contactEmail} and we&apos;ll fix it
+        through Paystack. We also look into any report of a teacher or learner breaking our rules.
+      </>
+    ),
+  },
+  {
+    q: "How and when do I receive my earnings?",
+    a: "When a learner buys class credits, Paystack splits the payment for you. Your share, after Vikidemy's 5% and Paystack's card fee, goes straight to the bank account you added, usually the next working day. Your Earnings page shows a breakdown of every payment.",
   },
 ];
 
