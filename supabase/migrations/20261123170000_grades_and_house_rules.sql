@@ -24,23 +24,23 @@ alter table public.teachers
 comment on column public.teachers.grades is 'Exact grades taught, from public.valid_grades(). Replaces levels (kept for now, no longer used).';
 comment on column public.teachers.levels is 'Deprecated: broad levels from before grades. Use grades.';
 
--- Old levels → grades, kept in the fixed order.
+-- Old levels → grades, kept in the fixed order. Matched case-insensitively ("Junior Secondary" too).
 with level_map(level, grade) as (
   values
-    ('Early years', 'Nursery'),
-    ('Primary', 'Primary 1'), ('Primary', 'Primary 2'), ('Primary', 'Primary 3'),
-    ('Primary', 'Primary 4'), ('Primary', 'Primary 5'), ('Primary', 'Primary 6'),
-    ('Junior secondary', 'JSS 1'), ('Junior secondary', 'JSS 2'), ('Junior secondary', 'JSS 3'),
-    ('Senior secondary', 'SS 1'), ('Senior secondary', 'SS 2'), ('Senior secondary', 'SS 3'),
-    ('Exam prep (WAEC, JAMB, IGCSE)', 'WAEC / NECO'), ('Exam prep (WAEC, JAMB, IGCSE)', 'JAMB'),
-    ('Exam prep (WAEC, JAMB, IGCSE)', 'IGCSE'),
-    ('Adults', 'Adults')
+    ('early years', 'Nursery'),
+    ('primary', 'Primary 1'), ('primary', 'Primary 2'), ('primary', 'Primary 3'),
+    ('primary', 'Primary 4'), ('primary', 'Primary 5'), ('primary', 'Primary 6'),
+    ('junior secondary', 'JSS 1'), ('junior secondary', 'JSS 2'), ('junior secondary', 'JSS 3'),
+    ('senior secondary', 'SS 1'), ('senior secondary', 'SS 2'), ('senior secondary', 'SS 3'),
+    ('exam prep (waec, jamb, igcse)', 'WAEC / NECO'), ('exam prep (waec, jamb, igcse)', 'JAMB'),
+    ('exam prep (waec, jamb, igcse)', 'IGCSE'),
+    ('adults', 'Adults')
   )
 update public.teachers t
    set grades = coalesce((
      select array_agg(g.grade order by g.ord)
        from unnest(public.valid_grades()) with ordinality as g(grade, ord)
-      where g.grade in (select m.grade from level_map m where m.level = any (t.levels))
+      where g.grade in (select m.grade from level_map m where m.level in (select lower(l) from unnest(t.levels) l))
    ), '{}')
  where cardinality(t.levels) > 0;
 
