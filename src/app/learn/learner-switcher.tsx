@@ -84,12 +84,12 @@ export function LearnerSwitcher({ students, selectedId }: { students: Item[]; se
                 <span className="block truncate text-[13px] text-muted">
                   {s.subject ? `${s.subject} · ` : ""}
                   {!s.hasBundle ? (
-                    "No credits yet"
+                    "No class credits yet"
                   ) : s.creditsLeft === 0 ? (
-                    <span className="font-semibold text-[#B54708]">No credits left</span>
+                    <span className="font-semibold text-[#B54708]">No class credits left</span>
                   ) : (
                     <span className={isRunningLow(s.creditsLeft) ? "font-semibold text-[#B54708]" : ""}>
-                      {s.creditsLeft} {s.creditsLeft === 1 ? "credit" : "credits"} left
+                      {s.creditsLeft} {s.creditsLeft === 1 ? "class credit" : "class credits"} left
                     </span>
                   )}
                 </span>

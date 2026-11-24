@@ -341,7 +341,7 @@ function EmailPrefs({ email, prefs, teacherFirst }: { email: string; prefs: Pref
         <PrefRow pref="email_day_before" initial={prefs.email_day_before} title="Reminder the day before" body="With the time and the teacher" />
         <PrefRow pref="email_hour_before" initial={prefs.email_hour_before} title="Reminder 1 hour before" body="With the Join button" />
         <PrefRow pref="email_summaries" initial={prefs.email_summaries} title={`Class summaries${teacherFirst ? ` from ${teacherFirst}` : ""}`} body="What was covered and the homework" />
-        <PrefRow pref="email_running_low" initial={prefs.email_running_low} title="Running-low reminders" body="When a child has 2 credits or fewer left" />
+        <PrefRow pref="email_running_low" initial={prefs.email_running_low} title="Running-low reminders" body="When a child has 2 class credits or fewer left" />
         <PrefRow pref="marketing" initial={prefs.marketing} title="News and tips from Vikidemy" body="Now and then. You can turn this off any time." />
       </div>
     </section>
@@ -494,11 +494,11 @@ function YourData({ students }: { students: StudentRow[] }) {
           <ul className="m-0 flex flex-col gap-1 pl-5">
             {withClasses.map((s) => (
               <li key={s.id}>
-                {s.firstName}&apos;s {s.creditsLeft + s.booked} unused {s.creditsLeft + s.booked === 1 ? "credit" : "credits"} will be lost
+                {s.firstName}&apos;s {s.creditsLeft + s.booked} unused {s.creditsLeft + s.booked === 1 ? "class credit" : "class credits"} will be lost
                 {s.booked ? ` (${s.booked} already booked)` : ""}.
               </li>
             ))}
-            <li>All payments for credits are final and non-refundable.</li>
+            <li>All payments for class credits are final and non-refundable.</li>
             <li>Booked classes will be cancelled and the teacher told.</li>
             <li>We keep payment records, as the law requires.</li>
           </ul>

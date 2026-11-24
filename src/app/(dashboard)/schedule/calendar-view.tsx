@@ -404,7 +404,7 @@ function ClassPanel({ c, now, timezone, moveSlots }: { c: CalendarClass | null; 
           <dd className="m-0 text-right">{learnerTime}</dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-muted">Credits left</dt>
+          <dt className="text-muted">Class credits left</dt>
           <dd className="m-0 font-semibold tabular-nums">
             {c.creditsLeft} of {c.creditsBought}
           </dd>
@@ -443,7 +443,7 @@ function ClassPanel({ c, now, timezone, moveSlots }: { c: CalendarClass | null; 
             </button>
           </div>
           <p className="m-0 text-[13px] leading-[1.5] text-muted">
-            If you cancel, the learner gets the credit back and they&apos;re emailed straight away.
+            If you cancel, the learner gets the class credit back and they&apos;re emailed straight away.
           </p>
         </>
       )}
@@ -451,7 +451,7 @@ function ClassPanel({ c, now, timezone, moveSlots }: { c: CalendarClass | null; 
       {canChange && mode === "cancel" && (
         <div className="flex flex-col gap-3 rounded-2xl border border-[#FDA29B] p-4">
           <p className="m-0 text-[15px]">
-            Cancel {c.studentName}&apos;s class on {classTime(c.startsAt, timezone)}? {c.studentName} gets the credit back and we email them.
+            Cancel {c.studentName}&apos;s class on {classTime(c.startsAt, timezone)}? {c.studentName} gets the class credit back and we email them.
           </p>
           <label htmlFor="cancel-note" className="text-sm font-semibold">
             Message to the family <span className="font-normal text-muted">(optional)</span>

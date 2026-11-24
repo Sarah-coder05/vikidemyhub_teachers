@@ -60,7 +60,7 @@ async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]
             </span>
             <div>
               <p className="m-0 text-[17px] font-semibold">
-                Payment successful. {student.is_self ? "You have" : `${student.first_name} has`} {payment.credits} credits for classes with{" "}
+                Payment successful. {student.is_self ? "You have" : `${student.first_name} has`} {payment.credits} class credits for classes with{" "}
                 {teacherFirst}.
               </p>
               <p className="m-0 text-sm text-on-dark">Now pick your class times.</p>

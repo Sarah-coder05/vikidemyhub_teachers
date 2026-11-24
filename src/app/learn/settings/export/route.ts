@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUserId } from "@/lib/auth/dal";
 
-/** "Download my data": the account, its learners, classes, credit history and payments, as JSON. */
+/** "Download my data": the account, its learners, classes, class credit history and payments, as JSON. */
 export async function GET(request: NextRequest) {
   const { supabase, userId } = await getUserId();
   if (!userId) return NextResponse.redirect(new URL("/login", request.url));

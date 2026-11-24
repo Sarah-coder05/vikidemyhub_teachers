@@ -62,7 +62,7 @@ export function ProductTour() {
           setWithSound(false);
           video.play().catch(() => {});
         }}
-        aria-label="A one-minute tour of Vikidemy Teachers: your booking page, buying credits, booking classes, your calendar, teaching hours, earnings and the live classroom"
+        aria-label="A one-minute tour of Vikidemy Teachers: your booking page, buying class credits, booking classes, your calendar, teaching hours, earnings and the live classroom"
         className="block size-full object-cover"
       />
 

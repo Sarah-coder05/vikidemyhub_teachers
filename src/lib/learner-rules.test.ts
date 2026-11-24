@@ -46,11 +46,11 @@ describe("credit ledger balance", () => {
   it("after the teacher cancels (credit back)", () => assert.equal(lines[3].balance, 6));
   it("after moving 2 credits to a sibling", () => assert.equal(lines[4].balance, 4));
 
-  it("says Bought N credits", () => assert.equal(lines[0].text, "Bought 8 credits"));
+  it("says Bought N class credits", () => assert.equal(lines[0].text, "Bought 8 class credits"));
   it("groups a booking action into one line of classes", () => assert.equal(lines[1].text, "Booked 4 classes (17, 19, 23, 26 Nov)"));
-  it("says the credit came back", () => assert.equal(lines[2].text, "Cancelled Mon 23 Nov, credit returned"));
-  it("says who cancelled", () => assert.equal(lines[3].text, "Ngozi cancelled Thu 19 Nov, credit returned"));
-  it("describes moves in credits", () => assert.equal(lines[4].text, "Moved 2 credits to David"));
+  it("says the credit came back", () => assert.equal(lines[2].text, "Cancelled Mon 23 Nov, class credit returned"));
+  it("says who cancelled", () => assert.equal(lines[3].text, "Ngozi cancelled Thu 19 Nov, class credit returned"));
+  it("describes moves in credits", () => assert.equal(lines[4].text, "Moved 2 class credits to David"));
   it("sorts oldest first even if given out of order", () => {
     const shuffled = ledgerLines([e(9, "2026-11-02T00:00:00Z", -1, "booked", ["2026-11-03T00:00:00Z"]), e(8, "2026-11-01T00:00:00Z", 2, "bought")], day, dayNum);
     assert.deepEqual(shuffled.map((l) => l.balance), [2, 1]);

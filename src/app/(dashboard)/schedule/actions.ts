@@ -17,7 +17,7 @@ async function ownBooking(bookingId: string) {
   return data;
 }
 
-/** The teacher cancels a class that hasn't started. The learner always gets the credit back. */
+/** The teacher cancels a class that hasn't started. The learner always gets the class credit back. */
 export async function teacherCancelClass(bookingId: string, message?: string): Promise<TeacherChangeResult> {
   const booking = await ownBooking(bookingId);
   if (!booking || booking.status !== "booked") return { ok: false, error: "That class has already been cancelled." };

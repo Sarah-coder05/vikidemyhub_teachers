@@ -42,7 +42,7 @@ export async function bookClasses(studentId: string, teacherId: string, starts: 
   ]);
   if (!student || !balance) return { ok: false, error: "We couldn't find those classes. Please refresh and try again." };
   const left = balance.credits_purchased - balance.credits_used;
-  if (picked.length > left) return { ok: false, error: `You have ${left} ${left === 1 ? "credit" : "credits"} left, so you can book up to ${left} ${left === 1 ? "class" : "classes"}.` };
+  if (picked.length > left) return { ok: false, error: `You have ${left} ${left === 1 ? "class credit" : "class credits"} left, so you can book up to ${left} ${left === 1 ? "class" : "classes"}.` };
 
   // Check every time against the teacher's availability right now (never trust the browser).
   const now = new Date();
@@ -83,7 +83,7 @@ export async function bookClasses(studentId: string, teacherId: string, starts: 
 
 export type ChangeResult = { ok: true } | { ok: false; error: string; refresh?: boolean };
 
-/** Learner cancels: only 24 hours or more ahead, and they get the credit back. */
+/** Learner cancels: only 24 hours or more ahead, and they get the class credit back. */
 export async function cancelClass(bookingId: string, reason?: string): Promise<ChangeResult & { creditsLeft?: number }> {
   const { supabase, learner } = await requireLearner();
   const { data: booking } = await supabase.from("bookings").select("*").eq("id", bookingId).eq("learner_id", learner.id).maybeSingle();
@@ -149,7 +149,7 @@ export async function moveClasses(fromStudent: string, toStudent: string, teache
   if (error) {
     return {
       ok: false,
-      error: error.hint === "balance" ? "There aren't that many unused credits to move. Only credits not yet booked can move." : "We couldn't move the credits. Please try again.",
+      error: error.hint === "balance" ? "There aren't that many unused class credits to move. Only class credits not yet booked can move." : "We couldn't move the class credits. Please try again.",
     };
   }
   const admin = createAdminClient();

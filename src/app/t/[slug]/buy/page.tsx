@@ -10,7 +10,7 @@ import { hasHouseRules, houseRulesVersion } from "@/lib/house-rules";
 import { BundlePicker } from "./bundle-picker";
 import { Skeleton, SkeletonRegion } from "@/components/loading";
 
-export const metadata: Metadata = { title: "Buy credits — Vikidemy Teachers", robots: { index: false } };
+export const metadata: Metadata = { title: "Buy class credits — Vikidemy Teachers", robots: { index: false } };
 
 export default function BuyPage({ params }: PageProps<"/t/[slug]/buy">) {
   return (
@@ -50,7 +50,7 @@ async function Buy({ params }: { params: PageProps<"/t/[slug]/buy">["params"] })
     return (
       <main className="mx-auto max-w-[560px] px-6 py-16 text-center">
         <h1 className="m-0 text-2xl font-semibold">You&apos;re logged in as a teacher</h1>
-        <p className="mt-2 mb-6 text-muted">To buy credits, log out and create a learner account.</p>
+        <p className="mt-2 mb-6 text-muted">To buy class credits, log out and create a learner account.</p>
         <Link href={`/t/${slug}`} className="font-semibold text-brand-dark underline">
           Back to {offer.firstName}&apos;s page
         </Link>
@@ -87,7 +87,7 @@ async function Buy({ params }: { params: PageProps<"/t/[slug]/buy">["params"] })
 
 function BuySkeleton() {
   return (
-    <SkeletonRegion label="Loading credit bundles" className="mx-auto box-border flex max-w-[1200px] flex-wrap items-start gap-7 px-6 py-10 max-sm:px-4 max-sm:py-7">
+    <SkeletonRegion label="Loading class credit bundles" className="mx-auto box-border flex max-w-[1200px] flex-wrap items-start gap-7 px-6 py-10 max-sm:px-4 max-sm:py-7">
       <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
         <Skeleton className="h-9 w-full max-w-[560px]" />
         <Skeleton className="h-4 w-96 max-w-full" />

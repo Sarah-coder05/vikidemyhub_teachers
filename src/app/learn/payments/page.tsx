@@ -65,7 +65,7 @@ async function Payments() {
     <LearnerShell ctx={ctx} current="payments">
       <main className="mx-auto box-border flex max-w-[1240px] flex-col gap-5 px-6 py-8 max-sm:px-4 max-sm:py-5">
         <header>
-          <h1 className="m-0 text-[clamp(26px,3.4vw,32px)] font-medium tracking-[-0.02em]">Payments and credits</h1>
+          <h1 className="m-0 text-[clamp(26px,3.4vw,32px)] font-medium tracking-[-0.02em]">Payments and class credits</h1>
           <p className="m-0 text-[15px] text-muted">
             Everything you&apos;ve bought{teacherNames.length === 1 ? ` from ${teacherNames[0]}` : ""}, for each {students.length > 1 ? "child" : "learner"}.
           </p>
@@ -73,10 +73,10 @@ async function Payments() {
 
         <section aria-labelledby="bundles-heading" className={card}>
           <h2 id="bundles-heading" className="m-0 text-xl font-semibold">
-            Credits
+            Class credits
           </h2>
           {withBundles.length === 0 ? (
-            <p className="m-0 text-[15px] text-muted">No credits bought yet.</p>
+            <p className="m-0 text-[15px] text-muted">No class credits bought yet.</p>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] gap-4">
               {withBundles.map((s) => {
@@ -125,8 +125,8 @@ async function Payments() {
                       <p className="m-0 flex items-center gap-2.5 rounded-xl bg-warn-tint px-3.5 py-2.5 text-sm text-[#93370D]">
                         <WarningIcon size={18} />
                         {s.creditsLeft === 0
-                          ? `No credits left. Buy more credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`
-                          : `${s.creditsLeft} ${s.creditsLeft === 1 ? "credit" : "credits"} left. Buy more credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`}
+                          ? `No class credits left. Buy more class credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`
+                          : `${s.creditsLeft} ${s.creditsLeft === 1 ? "class credit" : "class credits"} left. Buy more class credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`}
                       </p>
                     )}
                     <div className="flex flex-wrap gap-2.5">
@@ -142,7 +142,7 @@ async function Payments() {
                             s.creditsLeft > 0 ? "border border-line-strong bg-white text-ink hover:border-ink" : "bg-brand text-white hover:bg-brand-dark"
                           }`}
                         >
-                          Buy more credits
+                          Buy more class credits
                         </Link>
                       )}
                       {t && s.creditsLeft > 0 && others.length > 0 && (
@@ -202,7 +202,7 @@ async function Payments() {
               </div>
             )}
             <p className="m-0 text-sm leading-[1.6] text-muted">
-              All payments for credits are final and non-refundable. Credits never expire while {teacherNames.length === 1 ? `${withBundles[0]?.teacher?.firstName}'s` : "the teacher's"} account is
+              All payments for class credits are final and non-refundable. Class credits never expire while {teacherNames.length === 1 ? `${withBundles[0]?.teacher?.firstName}'s` : "the teacher's"} account is
               open. Charged twice by mistake? Email us and we&apos;ll fix it through Paystack.{" "}
               <Link href="/terms#class-rules" className="font-semibold text-brand-dark underline underline-offset-2">
                 Class rules
@@ -214,9 +214,9 @@ async function Payments() {
             <section aria-labelledby="history-heading" className={`${card} min-w-0 flex-[1_1_360px]`}>
               <div>
                 <h2 id="history-heading" className="m-0 text-xl font-semibold">
-                  {possessive(selected)} credit history
+                  {possessive(selected)} class credit history
                 </h2>
-                <p className="mt-1 mb-0 text-sm text-muted">Every credit added or used, so the numbers always add up.</p>
+                <p className="mt-1 mb-0 text-sm text-muted">Every class credit added or used, so the numbers always add up.</p>
               </div>
               {lines.length === 0 ? (
                 <p className="m-0 text-[15px] text-muted">Nothing yet.</p>

@@ -35,9 +35,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const rows: [string, string][] = [
     ["Paid by", `${p.payer_name ?? ""}${p.payer_name ? " - " : ""}${p.payer_email}`],
     ["Learner", p.student_name],
-    ["Purchase", `${p.credits} credits - 1 credit = one 60-minute class`],
+    ["Purchase", `${p.credits} class credits - 1 class credit = 1 hour of class`],
     ["Teacher", teacher?.full_name ?? "Your teacher"],
-    ["Bundle", `${p.credits} credits${p.subjects?.length ? ` - ${p.subjects.join(", ")}` : ""}`],
+    ["Bundle", `${p.credits} class credits${p.subjects?.length ? ` - ${p.subjects.join(", ")}` : ""}`],
     ["Date", `${paid} (Lagos time)`],
     ["Paid with", methodLabel(p.channel, p.card_last4).replace("••••", "ending") || "Paystack"],
     ["Reference", p.reference],
@@ -54,8 +54,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   y += 92;
 
   const notes = [
-    "All payments for credits are final and non-refundable. Credits never expire while the",
-    "teacher's account is open, and unused credits can move to another child on your account.",
+    "All payments for class credits are final and non-refundable. Class credits never expire while the",
+    "teacher's account is open, and unused class credits can move to another child on your account.",
     "Charged twice by mistake? Email hello@vikidemyhub.com and we'll fix it through Paystack.",
   ];
   notes.forEach((n, i) => page.text(L, y + i * 16, n, { size: 10, color: muted }));

@@ -114,14 +114,14 @@ async function Home() {
               </section>
             ) : null}
 
-            {/* Credits */}
+            {/* Class credits */}
             <section aria-labelledby="bundle-heading" className={card}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="bundle-heading" className="m-0 text-base font-medium text-muted">
-                  {possessive(s)} credits{teacher ? ` with ${teacher.firstName}` : ""}
+                  {possessive(s)} class credits{teacher ? ` with ${teacher.firstName}` : ""}
                 </h2>
                 <p className="m-0 text-[15px]">
-                  <span className="text-[22px] font-semibold tabular-nums">{s.creditsLeft}</span> {s.creditsLeft === 1 ? "credit" : "credits"} left ·{" "}
+                  <span className="text-[22px] font-semibold tabular-nums">{s.creditsLeft}</span> {s.creditsLeft === 1 ? "class credit" : "class credits"} left ·{" "}
                   <span className="font-semibold tabular-nums">{s.booked}</span> {s.booked === 1 ? "class" : "classes"} booked
                 </p>
               </div>
@@ -135,8 +135,8 @@ async function Home() {
                   {isRunningLow(s.creditsLeft) && (
                     <p className="m-0 rounded-xl bg-warn-tint px-3.5 py-2.5 text-sm text-[#93370D]">
                       {s.creditsLeft === 0
-                        ? `No credits left. Buy more credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`
-                        : `Running low: ${s.creditsLeft} ${s.creditsLeft === 1 ? "credit" : "credits"} left. Buy more credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`}
+                        ? `No class credits left. Buy more class credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`
+                        : `Running low: ${s.creditsLeft} ${s.creditsLeft === 1 ? "class credit" : "class credits"} left. Buy more class credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`}
                     </p>
                   )}
                   {s.creditsLeft > 0 && bookHref && (
@@ -151,12 +151,12 @@ async function Home() {
                         s.creditsLeft > 0 ? "border border-line-strong bg-white text-ink hover:border-ink" : "bg-brand text-white hover:bg-brand-dark"
                       }`}
                     >
-                      Buy more credits
+                      Buy more class credits
                     </Link>
                   )}
                 </>
               ) : (
-                <p className="m-0 text-[15px] text-muted">No credits yet for {s.is_self ? "you" : s.first_name}.</p>
+                <p className="m-0 text-[15px] text-muted">No class credits yet for {s.is_self ? "you" : s.first_name}.</p>
               )}
             </section>
           </div>

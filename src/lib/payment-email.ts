@@ -53,7 +53,7 @@ export function buildPaymentEmail(
   const receives = nairaFromKobo(teacherReceivesKobo(p));
   const arrives = weekdayDayMonth(expectedPayoutDay(p.paid_at));
   const bank = payout ? `${escapeHtml(payout.bank_name)} account ending ${escapeHtml(payout.account_last4)}` : "bank account";
-  const who = p.payer_name && p.payer_name.split(" ")[0] !== p.student_name ? `${payer} bought ${p.credits} credits for ${student}.` : `${student} bought ${p.credits} credits.`;
+  const who = p.payer_name && p.payer_name.split(" ")[0] !== p.student_name ? `${payer} bought ${p.credits} class credits for ${student}.` : `${student} bought ${p.credits} class credits.`;
 
   const row = (label: string, value: string, strong = false) =>
     `<tr><td style="padding:6px 0;color:${strong ? "#101828" : "#4a5565"};font-size:15px">${label}</td><td align="right" style="padding:6px 0;font-size:15px;color:${strong ? "#101828" : "#4a5565"};${strong ? "font-weight:600" : ""}">${value}</td></tr>`;
@@ -81,12 +81,12 @@ export function buildPaymentEmail(
   <p style="margin:20px 0;font-size:15px;line-height:1.6">It will arrive in your <strong>${bank}</strong> on <strong>${arrives}</strong>.</p>
   <a href="${SITE}/earnings" style="display:block;background:#11809f;color:#ffffff;text-align:center;text-decoration:none;font-weight:600;font-size:16px;padding:15px 20px;border-radius:12px">View earnings</a>
   ${p.subjects?.length ? `<p style="margin:0 0 20px;font-size:15px;line-height:1.6">Classes for: <strong>${p.subjects.map(escapeHtml).join(", ")}</strong></p>` : ""}
-  <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#4a5565">${student} now has ${p.credits} more credits with you (1 credit = 1 class).</p>
+  <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#4a5565">${student} now has ${p.credits} more class credits with you (1 class credit = 1 hour of class).</p>
 </td></tr></table>
 <p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#4a5565;text-align:center">Vikidemy Hub · Lagos, Nigeria<br>You're getting this because you teach on Vikidemy Teachers. Payment emails can't be turned off.</p>
 </td></tr></table></body></html>`;
 
-  return { subject: `You've been paid ${receives} for ${p.credits} credits`, html };
+  return { subject: `You've been paid ${receives} for ${p.credits} class credits`, html };
 }
 
 export { methodLabel as paymentMethodLabel } from "./payment-method";
@@ -151,20 +151,20 @@ export function buildLearnerPaymentEmail(p: {
 <tr><td style="padding:28px 32px 32px">
   <p style="margin:0 0 6px;font-size:15px;color:#4a5565">Hi ${first},</p>
   <h1 style="margin:0 0 10px;font-size:28px;line-height:1.25;font-weight:500">Payment confirmed</h1>
-  <p style="margin:0 0 20px;font-size:16px;line-height:1.6;color:#4a5565">You've bought ${p.credits} credits for ${p.isSelf ? "your" : `${student}'s`} classes with ${teacher}. 1 credit = one 60-minute class. Pick your class times now so you get the slots you want.</p>
+  <p style="margin:0 0 20px;font-size:16px;line-height:1.6;color:#4a5565">You've bought ${p.credits} class credits for ${p.isSelf ? "your" : `${student}'s`} classes with ${teacher}. 1 class credit = 1 hour of class. Pick your class times now so you get the slots you want.</p>
   <a href="${p.bookUrl}" style="display:block;background:#11809f;color:#ffffff;text-align:center;text-decoration:none;font-weight:600;font-size:16px;padding:15px 20px;border-radius:12px">${p.isSelf ? "Book your classes" : `Book ${student}'s classes`}</a>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 0;border-top:1px solid #e5e7eb;padding-top:8px">
-    ${row("Bundle", `${p.credits} credits${subjectText ? ` · ${subjectText}` : ""}`)}
+    ${row("Bundle", `${p.credits} class credits${subjectText ? ` · ${subjectText}` : ""}`)}
     ${row("Teacher", teacher)}
     ${row("Paid on", `${paidOn}${p.method ? ` · ${escapeHtml(p.method)}` : ""}`)}
     ${row("Reference", escapeHtml(p.reference))}
     <tr><td colspan="2" style="border-top:1px solid #e5e7eb;padding-top:4px"></td></tr>
     ${row("Total paid", total, true)}
   </table>
-  <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#4a5565;background:#f9fafb;border-radius:12px;padding:14px 16px">Credits never expire while ${teacherFirst}'s account is open. Cancel a class 24 hours or more before and you get the credit back. All payments for credits are final and non-refundable. <a href="${SITE}/terms#class-rules" style="color:#11809f">Class rules</a></p>
+  <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#4a5565;background:#f9fafb;border-radius:12px;padding:14px 16px">Class credits never expire while ${teacherFirst}'s account is open. Cancel a class 24 hours or more before and you get the class credit back. All payments for class credits are final and non-refundable. <a href="${SITE}/terms#class-rules" style="color:#11809f">Class rules</a></p>
 </td></tr></table>
 <p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#4a5565;text-align:center">Vikidemy Teachers · payments processed securely by Paystack<br>Questions about your classes? Reply to reach ${teacherFirst}.</p>
 </td></tr></table></body></html>`;
 
-  return { subject: `Payment confirmed: ${p.credits} credits with ${p.teacherName.split(" ")[0]}`, html };
+  return { subject: `Payment confirmed: ${p.credits} class credits with ${p.teacherName.split(" ")[0]}`, html };
 }

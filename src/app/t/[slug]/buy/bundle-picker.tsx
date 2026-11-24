@@ -30,7 +30,7 @@ export function BundlePicker({
   students: StudentOption[];
 }) {
   const router = useRouter();
-  // "Most chosen": the middle bundle when there are three, else the 8-credit one if offered.
+  // "Most chosen": the middle bundle when there are three, else the 8-class credit one if offered.
   const popular = bundles.length === 3 ? bundles[1].credits : bundles.find((b) => b.credits === 8)?.credits;
   const [selected, setSelected] = useState<BundleSize>(popular ?? bundles[0].credits);
   const [studentId, setStudentId] = useState(students[0]?.id ?? "");
@@ -45,7 +45,7 @@ export function BundlePicker({
   const bundle = bundles.find((b) => b.credits === selected) ?? bundles[0];
   const student = students.find((s) => s.id === studentId);
   const forWhom = student ? (student.is_self ? "your" : `${student.first_name}'s`) : "your";
-  const title = `Buy credits for ${forWhom} classes with ${teacher.firstName}`;
+  const title = `Buy class credits for ${forWhom} classes with ${teacher.firstName}`;
 
   function pick(v: string) {
     setSubjectError(false);
@@ -91,7 +91,7 @@ export function BundlePicker({
         <div className="flex flex-col gap-1.5">
           <h1 className="m-0 text-[clamp(26px,3.6vw,34px)] font-medium tracking-[-0.02em]">{title}</h1>
           <p className="m-0 text-base text-muted">
-            1 credit = one 60-minute class, live in the browser. Book times that suit you after paying.
+            1 class credit = 1 hour of class, live in the browser. Book times that suit you after paying.
           </p>
         </div>
 
@@ -226,9 +226,9 @@ export function BundlePicker({
             i
           </span>
           <span>
-            Credits never expire while {teacher.firstName}&apos;s account is open, and you can move unused credits to another child on
-            your account. Cancel a class 24 hours or more before and you get the credit back. From 1 to 24 hours before, you can
-            reschedule. Missed classes still use the credit.{" "}
+            Class credits never expire while {teacher.firstName}&apos;s account is open, and you can move unused class credits to another child on
+            your account. Cancel a class 24 hours or more before and you get the class credit back. From 1 to 24 hours before, you can
+            reschedule. Missed classes still use the class credit.{" "}
             <Link href="/terms#class-rules" target="_blank" className="font-semibold text-brand-dark underline underline-offset-2">
               Read the class rules
             </Link>
@@ -280,7 +280,7 @@ export function BundlePicker({
             <path d="M12 16h.01" />
           </svg>
           <span>
-            <strong>All payments for credits are final and non-refundable.</strong> There are no cash refunds, but your credits never
+            <strong>All payments for class credits are final and non-refundable.</strong> There are no cash refunds, but your class credits never
             expire.
           </span>
         </p>

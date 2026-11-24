@@ -1,7 +1,7 @@
 import type { BundleSize } from "@/types/database";
 
 /**
- * Prices and how a payment splits. Learners buy credits in bundles; 1 credit = one 60-minute class,
+ * Prices and how a payment splits. Learners buy class credits in bundles; 1 class credit = 1 hour of class,
  * and teachers set their price per class. Shared by the teacher's "Get paid" page and
  * (later) checkout, so what a teacher is shown is exactly what Paystack is asked to do.
  * Amounts are worked out in kobo (₦1 = 100 kobo) to avoid rounding drift.
@@ -27,7 +27,7 @@ export function paystackFeeKobo(amountKobo: number) {
 }
 
 export type BundleQuote = {
-  /** How many credits the bundle gives (1 credit = 1 class). */
+  /** How many class credits the bundle gives (1 class credit = 1 hour of class). */
   credits: BundleSize;
   discountPercent: number;
   /** What the learner pays, in whole naira. */
