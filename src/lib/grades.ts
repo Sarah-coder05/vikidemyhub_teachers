@@ -77,5 +77,6 @@ export const LEGACY_LEVEL_GRADES: Record<string, Grade[]> = {
 };
 
 export function gradesFromLegacyLevels(levels: readonly string[]): Grade[] {
-  return sortGrades(levels.flatMap((l) => LEGACY_LEVEL_GRADES[l] ?? []));
+  const byLower = new Map(Object.entries(LEGACY_LEVEL_GRADES).map(([k, v]) => [k.toLowerCase(), v]));
+  return sortGrades(levels.flatMap((l) => byLower.get(l.toLowerCase()) ?? []));
 }
