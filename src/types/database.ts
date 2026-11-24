@@ -10,7 +10,10 @@ export type Teacher = {
   photo_url: string | null;
   phone: string | null;
   subjects: string[];
+  /** Deprecated broad levels; use grades. */
   levels: string[];
+  /** Exact grades taught, from GRADES in src/lib/grades.ts. */
+  grades: string[];
   curricula: string[];
   timezone: string;
   plan: Plan;
@@ -52,6 +55,7 @@ export type TeacherUpdate = Partial<
     | "phone"
     | "subjects"
     | "levels"
+    | "grades"
     | "curricula"
     | "timezone"
     | "onboarding_completed"
@@ -76,7 +80,7 @@ export type TeacherUpdate = Partial<
 
 /** The columns visitors (not signed in) can read for a public profile. */
 export const PUBLIC_TEACHER_COLUMNS =
-  "id, full_name, photo_url, subjects, levels, curricula, timezone, headline, about, years_teaching, city, country, languages, intro_video_url, intro_video_duration_s, public_slug, is_public, accepts_requests";
+  "id, full_name, photo_url, subjects, grades, curricula, timezone, headline, about, years_teaching, city, country, languages, intro_video_url, intro_video_duration_s, public_slug, is_public, accepts_requests";
 
 export type PublicTeacher = Pick<
   Teacher,
@@ -84,7 +88,7 @@ export type PublicTeacher = Pick<
   | "full_name"
   | "photo_url"
   | "subjects"
-  | "levels"
+  | "grades"
   | "curricula"
   | "timezone"
   | "headline"
@@ -109,6 +113,15 @@ export type Certification = {
   file_url: string | null;
   file_path: string | null;
   file_name: string | null;
+  created_at: string;
+};
+
+export type HouseRule = {
+  id: string;
+  teacher_id: string;
+  kind: "do" | "dont";
+  text: string;
+  position: number;
   created_at: string;
 };
 
@@ -208,6 +221,8 @@ export type Payment = {
   paid_at: string | null;
   last_checked_at: string | null;
   refund_terms_accepted_at: string | null;
+  /** The house rules the payer agreed to (see src/lib/house-rules.ts); null if the teacher had none. */
+  house_rules_snapshot: import("@/lib/house-rules").HouseRulesSnapshot | null;
   card_last4: string | null;
   card_type: string | null;
   created_at: string;
@@ -332,8 +347,8 @@ export type Database = {
       };
       payments: {
         Row: Payment;
-        Insert: Omit<Payment, "id" | "status" | "subjects" | "refund_terms_accepted_at" | "card_last4" | "card_type" | "paystack_transaction_id" | "channel" | "paid_at" | "last_checked_at" | "created_at" | "updated_at"> &
-          Partial<Pick<Payment, "status" | "subjects" | "refund_terms_accepted_at">>;
+        Insert: Omit<Payment, "id" | "status" | "subjects" | "refund_terms_accepted_at" | "house_rules_snapshot" | "card_last4" | "card_type" | "paystack_transaction_id" | "channel" | "paid_at" | "last_checked_at" | "created_at" | "updated_at"> &
+          Partial<Pick<Payment, "status" | "subjects" | "refund_terms_accepted_at" | "house_rules_snapshot">>;
         Update: Partial<Pick<Payment, "status" | "last_checked_at" | "card_last4" | "card_type">>;
         Relationships: [];
       };
@@ -361,6 +376,12 @@ export type Database = {
         Row: LedgerRow;
         Insert: never;
         Update: never;
+        Relationships: [];
+      };
+      teacher_house_rules: {
+        Row: HouseRule;
+        Insert: Pick<HouseRule, "teacher_id" | "kind" | "text"> & Partial<Pick<HouseRule, "position">>;
+        Update: Partial<Pick<HouseRule, "kind" | "text" | "position">>;
         Relationships: [];
       };
       class_requests: {
@@ -402,6 +423,10 @@ export type Database = {
       check_reminders_secret: {
         Args: { p_token: string };
         Returns: boolean;
+      };
+      replace_house_rules: {
+        Args: { p_do: string[]; p_dont: string[] };
+        Returns: undefined;
       };
       accept_terms: {
         Args: { p_terms_version: string; p_privacy_version: string; p_marketing_opt_in: boolean };

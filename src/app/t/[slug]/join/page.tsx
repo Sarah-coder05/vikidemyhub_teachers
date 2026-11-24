@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/shell";
 import { Avatar } from "@/components/avatar";
+import { compressGrades } from "@/lib/grades";
 import { getTeacherOffer, type TeacherOffer } from "@/lib/offers";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerSignupForm } from "./learner-signup-form";
@@ -44,13 +45,14 @@ async function Join({ params }: { params: PageProps<"/t/[slug]/join">["params"] 
       <LearnerSignupForm
         slug={slug}
         teacher={{ fullName: offer.fullName, photoUrl: offer.photoUrl }}
+        grades={offer.grades}
       />
     </AuthShell>
   );
 }
 
 function TeacherPanel({ offer }: { offer: TeacherOffer }) {
-  const subline = [offer.subjects.slice(0, 3).join(" and "), offer.levels.slice(0, 3).join(", ")].filter(Boolean).join(" · ");
+  const subline = [offer.subjects.slice(0, 3).join(" and "), compressGrades(offer.grades).slice(0, 3).join(", ")].filter(Boolean).join(" · ");
   return (
     <aside className="box-border min-w-0 flex-[1_1_560px] p-4 max-[960px]:hidden">
       <div className="sticky top-4 h-[calc(100vh-32px)] min-h-[600px] overflow-hidden rounded-[32px_32px_32px_8px] bg-navy">

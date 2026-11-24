@@ -13,13 +13,27 @@ import { claimLearnerAccount, signUpLearner } from "./actions";
 
 type Who = "me" | "child";
 
-export function LearnerSignupForm({ slug, teacher }: { slug: string; teacher: { fullName: string; photoUrl: string | null } }) {
+export function LearnerSignupForm({
+  slug,
+  teacher,
+  grades,
+}: {
+  slug: string;
+  teacher: { fullName: string; photoUrl: string | null };
+  /** The teacher's grades; only these are offered. Empty → every grade. */
+  grades: string[];
+}) {
+  const options: readonly string[] = grades.length ? grades : LEARNER_LEVELS;
   const [state, action, pending] = useActionState(signUpLearner.bind(null, slug), undefined);
   const consent = useConsent();
   const [who, setWho] = useState<Who>(state?.fields?.who === "me" ? "me" : "child");
   const [fullName, setFullName] = useState(state?.fields?.full_name ?? "");
   const [childName, setChildName] = useState(state?.fields?.child_name ?? "");
-  const [level, setLevel] = useState(state?.fields?.level || "Primary 5");
+  const [level, setLevel] = useState(() => {
+    const kept = state?.fields?.level;
+    if (kept && options.includes(kept)) return kept;
+    return options.includes("Primary 5") ? "Primary 5" : options[0];
+  });
 
   // After "Continue with Google": signed in, but the learner details/consent may still be missing.
   const [googleDone, setGoogleDone] = useState(false);
@@ -136,7 +150,7 @@ export function LearnerSignupForm({ slug, teacher }: { slug: string; teacher: { 
             )}
             <div className="min-w-0 flex-[1_1_160px]">
               <label htmlFor="lj-level" className={labelClass}>
-                {who === "child" ? "Class or level" : "Your class or level"}
+                {who === "child" ? "Grade" : "Your grade"}
               </label>
               <select
                 id="lj-level"
@@ -145,7 +159,7 @@ export function LearnerSignupForm({ slug, teacher }: { slug: string; teacher: { 
                 onChange={(e) => setLevel(e.target.value)}
                 className={`${fieldClass} w-full cursor-pointer`}
               >
-                {LEARNER_LEVELS.map((l) => (
+                {options.map((l) => (
                   <option key={l} value={l}>
                     {l}
                   </option>

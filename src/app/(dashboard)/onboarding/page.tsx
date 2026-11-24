@@ -24,7 +24,7 @@ async function Onboarding() {
         photo_url: t.photo_url,
         phone: t.phone,
         subjects: t.subjects,
-        levels: t.levels,
+        grades: t.grades,
         curricula: t.curricula,
         timezone: t.timezone,
       }}

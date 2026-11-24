@@ -23,7 +23,16 @@ import {
   strengthItems,
 } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/client";
-import { CURRICULA, LEVELS, SUBJECTS } from "@/lib/teacher-options";
+import { compressGrades, GRADES, sortGrades } from "@/lib/grades";
+import {
+  HOUSE_RULE_MAX_LENGTH,
+  HOUSE_RULES_MAX,
+  HOUSE_RULES_NOTE,
+  POPULAR_HOUSE_RULES,
+  type HouseRuleKind,
+  type HouseRules,
+} from "@/lib/house-rules";
+import { CURRICULA, SUBJECTS } from "@/lib/teacher-options";
 import type { Certification, Teacher } from "@/types/database";
 import {
   type CertificationInput,
@@ -37,6 +46,7 @@ import {
 
 type Props = {
   teacher: Teacher;
+  houseRules: HouseRules;
   certifications: Certification[];
   suggestedSlug: string;
   videoUploadsEnabled: boolean;
@@ -53,14 +63,16 @@ type FormValues = {
   languages: string[];
   about: string;
   subjects: string[];
-  levels: string[];
+  grades: string[];
   curricula: string[];
   public_slug: string;
   is_public: boolean;
   accepts_requests: boolean;
+  rules_do: string[];
+  rules_dont: string[];
 };
 
-function initialValues(t: Teacher, suggestedSlug: string): FormValues {
+function initialValues(t: Teacher, suggestedSlug: string, rules: HouseRules): FormValues {
   return {
     full_name: t.full_name ?? "",
     photo_url: t.photo_url ?? "",
@@ -71,11 +83,13 @@ function initialValues(t: Teacher, suggestedSlug: string): FormValues {
     languages: t.languages,
     about: t.about ?? "",
     subjects: t.subjects,
-    levels: t.levels,
+    grades: sortGrades(t.grades),
     curricula: t.curricula,
     public_slug: t.public_slug ?? (isValidSlug(suggestedSlug) ? suggestedSlug : ""),
     is_public: t.is_public,
     accepts_requests: t.accepts_requests,
+    rules_do: rules.do,
+    rules_dont: rules.dont,
   };
 }
 
@@ -85,10 +99,10 @@ const smallButton =
   "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[10px] border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink hover:border-ink disabled:cursor-wait disabled:opacity-60";
 const hint = "mt-1.5 mb-0 text-[13px] leading-[1.5] text-muted";
 
-export function ProfileEditor({ teacher, certifications, suggestedSlug, videoUploadsEnabled }: Props) {
+export function ProfileEditor({ teacher, houseRules, certifications, suggestedSlug, videoUploadsEnabled }: Props) {
   const router = useRouter();
   const [, startRefresh] = useTransition();
-  const [saved, setSaved] = useState(() => initialValues(teacher, suggestedSlug));
+  const [saved, setSaved] = useState(() => initialValues(teacher, suggestedSlug, houseRules));
   const [values, setValues] = useState(saved);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   // What was saved before the last save, for Undo.
@@ -190,6 +204,8 @@ export function ProfileEditor({ teacher, certifications, suggestedSlug, videoUpl
             <VideoSection teacher={teacher} enabled={videoUploadsEnabled} />
 
             <TeachSection values={values} set={set} />
+
+            <HouseRulesSection values={values} set={set} />
 
             <CertificationsSection teacherId={teacher.id} certifications={certifications} />
 
@@ -730,7 +746,7 @@ function TeachSection({ values, set }: { values: FormValues; set: SetValue }) {
   const custom = values.subjects.filter((s) => !(SUBJECTS as readonly string[]).includes(s));
   const rows: [string, string[]][] = [
     ["Subjects", values.subjects],
-    ["Levels", values.levels],
+    ["Grades", compressGrades(values.grades)],
     ["Curricula", values.curricula],
   ];
 
@@ -754,7 +770,7 @@ function TeachSection({ values, set }: { values: FormValues; set: SetValue }) {
               }}
             />
           </ChipGroup>
-          <ChipGroup legend="Levels" name="levels" options={LEVELS} selected={values.levels} onToggle={(v) => set("levels", toggle(values.levels, v))} />
+          <ChipGroup legend="Grades you teach" name="grades" options={GRADES} selected={values.grades} onToggle={(v) => set("grades", sortGrades(toggle(values.grades, v)))} />
           <ChipGroup legend="Curricula" name="curricula" options={CURRICULA} selected={values.curricula} onToggle={(v) => set("curricula", toggle(values.curricula, v))} />
         </div>
       ) : (
@@ -768,11 +784,113 @@ function TeachSection({ values, set }: { values: FormValues; set: SetValue }) {
             ))}
           </div>
           {/* Keep submitting the values while the editor is closed */}
-          {(["subjects", "levels", "curricula"] as const).flatMap((name) =>
+          {(["subjects", "grades", "curricula"] as const).flatMap((name) =>
             values[name].map((v) => <input key={`${name}-${v}`} type="hidden" name={name} value={v} />),
           )}
         </>
       )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// House rules (saved with "Save changes")
+// ---------------------------------------------------------------------------
+
+const RULE_LISTS: { kind: HouseRuleKind; key: "rules_do" | "rules_dont"; title: string; placeholder: string }[] = [
+  { kind: "do", key: "rules_do", title: "Please do", placeholder: "e.g. Have your exercise book ready" },
+  { kind: "dont", key: "rules_dont", title: "Please don't", placeholder: "e.g. Use your phone during class" },
+];
+
+function HouseRulesSection({ values, set }: { values: FormValues; set: SetValue }) {
+  const has = (text: string) =>
+    [...values.rules_do, ...values.rules_dont].some((r) => r.trim().toLowerCase() === text.toLowerCase());
+  const popular = POPULAR_HOUSE_RULES.filter((p) => !has(p.text));
+
+  return (
+    <section id="house-rules" className={sectionClass}>
+      <div>
+        <h2 className="m-0 text-xl font-semibold">House rules</h2>
+        <p className={hint}>
+          What you expect in your classes, and what you don&apos;t allow. Parents and learners see these on your page and agree to them when
+          they buy credits.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-[22px]">
+        {RULE_LISTS.map(({ kind, key, title, placeholder }) => {
+          const list = values[key];
+          const full = list.length >= HOUSE_RULES_MAX;
+          return (
+            <fieldset key={kind} className="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0">
+              <legend className="mb-2.5 p-0 text-base font-semibold">
+                {title} <span className="text-sm font-medium text-muted">({list.length} of {HOUSE_RULES_MAX})</span>
+              </legend>
+              {list.map((rule, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <label htmlFor={`hr-${kind}-${i}`} className="sr-only">
+                    {title} rule {i + 1}
+                  </label>
+                  <input
+                    id={`hr-${kind}-${i}`}
+                    name={`rule_${kind}`}
+                    value={rule}
+                    maxLength={HOUSE_RULE_MAX_LENGTH}
+                    placeholder={placeholder}
+                    onChange={(e) => set(key, list.map((r, j) => (j === i ? e.target.value : r)))}
+                    className={`${inputClass} min-w-0 flex-1`}
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Delete rule: ${rule || `${title} rule ${i + 1}`}`}
+                    onClick={() => set(key, list.filter((_, j) => j !== i))}
+                    className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] border border-line-strong bg-white text-muted hover:border-ink hover:text-ink"
+                  >
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                disabled={full}
+                onClick={() => set(key, [...list, ""])}
+                className="inline-flex min-h-11 cursor-pointer items-center self-start rounded-[10px] border-[1.5px] border-dashed border-line-dashed bg-white px-4 text-[15px] font-semibold text-brand disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                + Add a rule
+              </button>
+              {full && <p className="m-0 text-[13px] text-muted">That&apos;s the most for this list.</p>}
+            </fieldset>
+          );
+        })}
+      </div>
+
+      {popular.length > 0 && (
+        <div>
+          <p className="mt-0 mb-2.5 text-sm font-semibold text-muted">Popular rules</p>
+          <div className="flex flex-wrap gap-2.5">
+            {popular.map((p) => {
+              const key = p.kind === "do" ? "rules_do" : "rules_dont";
+              const full = values[key].filter((r) => r.trim()).length >= HOUSE_RULES_MAX;
+              return (
+                <button
+                  key={p.text}
+                  type="button"
+                  disabled={full}
+                  title={`Adds "${p.text}" to ${p.kind === "do" ? "Please do" : "Please don't"}`}
+                  onClick={() => set(key, [...values[key].filter((r) => r.trim()), p.text])}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] border-line-strong bg-white px-4 text-[15px] font-medium text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span aria-hidden="true">+</span> {p.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <p className="m-0 rounded-xl bg-surface p-4 text-[13px] leading-[1.55] text-muted">{HOUSE_RULES_NOTE}</p>
     </section>
   );
 }
