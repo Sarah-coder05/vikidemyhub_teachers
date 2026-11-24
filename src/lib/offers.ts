@@ -1,5 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { sortGrades } from "./grades";
+import type { HouseRules } from "./house-rules";
 import { paystackMode } from "./paystack";
 import { BUNDLE_SIZES, isValidPrice, quoteBundle, type BundleQuote } from "./pricing";
 import { profileTag } from "./profile";
@@ -18,7 +20,8 @@ export type TeacherOffer = {
   firstName: string;
   photoUrl: string | null;
   subjects: string[];
-  levels: string[];
+  grades: string[];
+  houseRules: HouseRules;
   priceNgn: number;
   bundles: BundleQuote[];
 };
@@ -40,15 +43,16 @@ export async function loadTeacherOffer(slug: string): Promise<TeacherOffer | nul
   const admin = createAdminClient();
   const { data: t } = await admin
     .from("teachers")
-    .select("id, full_name, photo_url, subjects, levels, class_price_ngn, public_slug, is_public")
+    .select("id, full_name, photo_url, subjects, grades, class_price_ngn, public_slug, is_public")
     .eq("public_slug", slug)
     .eq("is_public", true)
     .maybeSingle();
   if (!t || !isValidPrice(t.class_price_ngn)) return null;
 
-  const [{ data: payout }, { data: rows }] = await Promise.all([
+  const [{ data: payout }, { data: rows }, houseRules] = await Promise.all([
     admin.from("teacher_payout_accounts").select("paystack_mode").eq("teacher_id", t.id).maybeSingle(),
     admin.from("teacher_bundles").select("credits, discount_percent, enabled").eq("teacher_id", t.id),
+    loadHouseRules(admin, t.id),
   ]);
   if (!payout || payout.paystack_mode !== mode) return null;
 
@@ -69,8 +73,23 @@ export async function loadTeacherOffer(slug: string): Promise<TeacherOffer | nul
     firstName: fullName.split(/\s+/)[0],
     photoUrl: t.photo_url,
     subjects: t.subjects,
-    levels: t.levels,
+    grades: sortGrades(t.grades),
+    houseRules,
     priceNgn: t.class_price_ngn as number,
     bundles,
   };
+}
+
+/** A teacher's house rules in display order. Works with any client allowed to read them. */
+export async function loadHouseRules(
+  client: { from: ReturnType<typeof createAdminClient>["from"] },
+  teacherId: string,
+): Promise<HouseRules> {
+  const { data } = await client
+    .from("teacher_house_rules")
+    .select("kind, text, position")
+    .eq("teacher_id", teacherId)
+    .order("position", { ascending: true });
+  const rows = data ?? [];
+  return { do: rows.filter((r) => r.kind === "do").map((r) => r.text), dont: rows.filter((r) => r.kind === "dont").map((r) => r.text) };
 }

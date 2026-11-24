@@ -6,6 +6,8 @@ import { BrandLogo } from "@/components/brand-logo";
 import { posterUrl } from "@/lib/cloudinary";
 import { getTeacherOffer, type TeacherOffer } from "@/lib/offers";
 import { naira } from "@/lib/pricing";
+import { compressGrades, sortGrades } from "@/lib/grades";
+import { hasHouseRules, type HouseRules } from "@/lib/house-rules";
 import { formatDuration } from "@/lib/profile";
 import { IntroVideo, RequestForm, ShareButton } from "./client";
 import { getOwnDraftProfile, getPublicProfile, timezoneAbbreviation, type PublicProfile } from "./data";
@@ -80,13 +82,14 @@ function ProfileBody({
   draft: boolean;
   offer: TeacherOffer | null;
 }) {
-  const { teacher: t, certifications } = profile;
+  const { teacher: t, certifications, houseRules } = profile;
   const name = t.full_name ?? "Your tutor";
   const first = name.split(" ")[0];
   const location = [t.city, t.country].filter(Boolean).join(", ");
   const tz = timezoneAbbreviation(t.timezone);
   const hasAbout = Boolean(t.about?.trim());
-  const hasTeaching = t.subjects.length + t.levels.length + t.curricula.length > 0;
+  const grades = sortGrades(t.grades);
+  const hasTeaching = t.subjects.length + grades.length + t.curricula.length > 0;
 
   const meta: { icon: React.ReactNode; text: string }[] = [];
   if (t.years_teaching !== null && t.years_teaching > 0) {
@@ -180,12 +183,14 @@ function ProfileBody({
               {hasTeaching && (
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-[18px]">
                   <TagList label="Subjects" items={t.subjects} highlight />
-                  <TagList label="Levels" items={t.levels} />
+                  <TagList label="Grades" items={compressGrades(grades)} />
                   <TagList label="Curricula" items={t.curricula} />
                 </div>
               )}
             </section>
           )}
+
+          {hasHouseRules(houseRules) && <HouseRulesCard first={first} rules={houseRules} />}
 
           {certifications.length > 0 && (
             <section className={`vt-in ${card} gap-[18px]`}>
@@ -240,7 +245,7 @@ function ProfileBody({
                     Visitors will be able to send you requests here once your profile is public.
                   </p>
                 ) : (
-                  <RequestForm teacherId={t.id} firstName={first} subjects={t.subjects} levels={t.levels} />
+                  <RequestForm teacherId={t.id} firstName={first} subjects={t.subjects} grades={grades} />
                 )}
               </>
             ) : (
@@ -265,6 +270,48 @@ function ProfileBody({
         </aside>
       </div>
     </div>
+  );
+}
+
+/** "<First name>'s house rules": what the teacher expects. Anchored at #house-rules (checkout links here). */
+function HouseRulesCard({ first, rules }: { first: string; rules: HouseRules }) {
+  const column = (title: string, items: string[], kind: "do" | "dont") =>
+    items.length > 0 && (
+      <div className="min-w-0">
+        <h3 className="mt-0 mb-3 text-sm font-semibold text-muted">{title}</h3>
+        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+          {items.map((r) => (
+            <li key={r} className="flex items-start gap-2.5 text-base leading-[1.5]">
+              {kind === "do" ? <TickIcon /> : <CrossIcon />}
+              <span>
+                <span className="sr-only">{kind === "do" ? "Please do: " : "Please don't: "}</span>
+                {r}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  return (
+    <section id="house-rules" aria-labelledby="house-rules-title" className={`vt-in ${card} scroll-mt-24 gap-[18px]`}>
+      <div>
+        <h2 id="house-rules-title" className="m-0 text-[22px] font-semibold tracking-[-0.01em]">
+          {first}&apos;s house rules
+        </h2>
+        <p className="mt-2 mb-0 text-[15px] leading-[1.6] text-muted">
+          What {first} expects in their classes. You agree to these when you buy credits. Cancellations, refunds and payments always
+          follow the{" "}
+          <Link href="/terms#class-rules" className="font-semibold text-brand hover:text-brand-dark">
+            Vikidemy Teachers terms
+          </Link>
+          .
+        </p>
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-[22px]">
+        {column("Please do", rules.do, "do")}
+        {column("Please don't", rules.dont, "dont")}
+      </div>
+    </section>
   );
 }
 
@@ -341,6 +388,20 @@ const iconProps = {
   strokeLinejoin: "round",
 } as const;
 
+function TickIcon() {
+  return (
+    <svg {...iconProps} className="mt-[3px] flex-none text-brand">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+function CrossIcon() {
+  return (
+    <svg {...iconProps} className="mt-[3px] flex-none text-[#DC6803]">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
 function ClockIcon() {
   return (
     <svg {...iconProps} className="flex-none text-brand">

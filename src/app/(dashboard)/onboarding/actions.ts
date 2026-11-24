@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { getUserId } from "@/lib/auth/dal";
 import { toE164 } from "@/lib/phone";
 import { getSupabaseEnv } from "@/lib/supabase/env";
-import { CURRICULA, LEVELS, PHONE_COUNTRIES } from "@/lib/teacher-options";
+import { sortGrades } from "@/lib/grades";
+import { CURRICULA, PHONE_COUNTRIES } from "@/lib/teacher-options";
 
 export type StepState =
   | {
@@ -70,7 +71,7 @@ export async function saveAboutYou(_prev: StepState, formData: FormData): Promis
   return { ok: true };
 }
 
-/** Step 2: subjects, levels, curricula. */
+/** Step 2: subjects, grades, curricula. */
 export async function saveTeaching(_prev: StepState, formData: FormData): Promise<StepState> {
   const { supabase, userId } = await getUserId();
   if (!userId) redirect("/login");
@@ -80,22 +81,22 @@ export async function saveTeaching(_prev: StepState, formData: FormData): Promis
     .map((s) => s.trim())
     .filter(Boolean);
   const subjects = unique([...list(formData, "subjects"), ...otherSubjects]);
-  const levels = unique(list(formData, "levels")).filter((l) => (LEVELS as readonly string[]).includes(l));
+  const grades = sortGrades(list(formData, "grades"));
   const curricula = unique(list(formData, "curricula")).filter((c) => (CURRICULA as readonly string[]).includes(c));
 
   const fields = {
     subjects: list(formData, "subjects"),
     other_subjects: text(formData, "other_subjects"),
-    levels,
+    grades,
     curricula,
   };
   if (subjects.length === 0) return { error: "Please choose at least one subject.", fields };
-  if (levels.length === 0) return { error: "Please choose at least one level.", fields };
+  if (grades.length === 0) return { error: "Please choose at least one grade you teach.", fields };
   if (subjects.length > MAX_ITEMS || subjects.some((s) => s.length > MAX_LEN)) {
     return { error: "Please shorten your subject list.", fields };
   }
 
-  const { error } = await supabase.from("teachers").update({ subjects, levels, curricula }).eq("id", userId);
+  const { error } = await supabase.from("teachers").update({ subjects, grades, curricula }).eq("id", userId);
   if (error) return { error: "Couldn't save. Please try again.", fields };
   return { ok: true };
 }

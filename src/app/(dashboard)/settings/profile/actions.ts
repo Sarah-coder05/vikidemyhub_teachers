@@ -7,7 +7,9 @@ import { deleteVideo, getCloudinaryConfig, getVideo, playbackUrl, signVideoUploa
 import { countryNames } from "@/lib/countries";
 import { ABOUT_MAX, HEADLINE_MAX, isValidSlug, missingForPublic, profileTag } from "@/lib/profile";
 import { getSupabaseEnv } from "@/lib/supabase/env";
-import { CURRICULA, LEVELS } from "@/lib/teacher-options";
+import { sortGrades } from "@/lib/grades";
+import { validateHouseRules } from "@/lib/house-rules";
+import { CURRICULA } from "@/lib/teacher-options";
 
 export type ProfileState = { ok?: boolean; error?: string; message?: string } | undefined;
 
@@ -54,12 +56,16 @@ export async function saveProfile(_prev: ProfileState, fd: FormData): Promise<Pr
   const country = text(fd, "country");
   const languages = list(fd, "languages").slice(0, 15);
   const subjects = list(fd, "subjects");
-  const levels = list(fd, "levels").filter((l) => (LEVELS as readonly string[]).includes(l));
+  const grades = sortGrades(list(fd, "grades"));
   const curricula = list(fd, "curricula").filter((c) => (CURRICULA as readonly string[]).includes(c));
   const slug = text(fd, "public_slug").toLowerCase();
   const isPublic = fd.get("is_public") === "on";
   const acceptsRequests = fd.get("accepts_requests") === "on";
   const photoUrl = text(fd, "photo_url") || null;
+  // Every row is sent (empty ones too), so read them raw rather than with list().
+  const rawRules = (name: string) => fd.getAll(name).filter((v): v is string => typeof v === "string");
+  const houseRules = validateHouseRules({ do: rawRules("rule_do"), dont: rawRules("rule_dont") });
+  if ("error" in houseRules) return { error: houseRules.error };
 
   if (!fullName) return { error: "Please enter your name." };
   if (fullName.length > 120) return { error: "That name is too long." };
@@ -108,7 +114,7 @@ export async function saveProfile(_prev: ProfileState, fd: FormData): Promise<Pr
       country: country || null,
       languages,
       subjects,
-      levels,
+      grades,
       curricula,
       public_slug: slug || null,
       is_public: isPublic,
@@ -120,6 +126,15 @@ export async function saveProfile(_prev: ProfileState, fd: FormData): Promise<Pr
     if (error.code === "23505") return { error: "That link is already taken. Please try another." };
     if (error.hint === "profile_incomplete") return { error: error.message };
     return { error: "Couldn't save your profile. Please try again." };
+  }
+
+  const { error: rulesError } = await supabase.rpc("replace_house_rules", {
+    p_do: houseRules.rules.do,
+    p_dont: houseRules.rules.dont,
+  });
+  if (rulesError) {
+    if (rulesError.hint === "too_many_house_rules") return { error: rulesError.message };
+    return { error: "Your profile saved, but your house rules didn't. Please try again." };
   }
 
   refreshPublicPage(current?.public_slug, slug);

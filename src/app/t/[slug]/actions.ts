@@ -29,7 +29,7 @@ export async function requestClass(_prev: RequestState, fd: FormData): Promise<R
 
   if (!name || name.length > 100) return { error: "Please enter your name.", fields };
   if (!EMAIL_RE.test(email) || email.length > 254) return { error: "Please enter a valid email address.", fields };
-  if (subject.length > 80 || level.length > 80) return { error: "Please choose a subject and level.", fields };
+  if (subject.length > 80) return { error: "Please choose a subject.", fields };
   if (message.length > 1000) return { error: "Please keep your message under 1000 characters.", fields };
   if (fd.get("agree") !== "on") {
     return { error: "Please agree to the Terms and Privacy Policy so the teacher can contact you.", fields };
@@ -38,6 +38,12 @@ export async function requestClass(_prev: RequestState, fd: FormData): Promise<R
   // Inserted as a logged-out visitor: the database only accepts it for a public
   // teacher who accepts requests, and limits how many arrive per day.
   const supabase = createPublicClient();
+
+  // The grade must be one this teacher teaches.
+  if (level) {
+    const { data: teacher } = await supabase.from("teachers").select("grades").eq("id", teacherId).maybeSingle();
+    if (!teacher?.grades.includes(level)) return { error: "Please choose one of the grades this teacher teaches.", fields };
+  }
   const { error } = await supabase.from("class_requests").insert({
     teacher_id: teacherId,
     name,
@@ -71,7 +77,7 @@ async function notifyTeacher(
     const rows = [
       ["From", `${r.name} (${r.email})`],
       ["Subject", r.subject],
-      ["Level", r.level],
+      ["Grade", r.level],
       ["Message", r.message],
     ]
       .filter(([, v]) => v)

@@ -9,18 +9,19 @@ import { ButtonSpinner } from "@/components/loading";
 import { ChipGroup, toggle } from "@/components/chips";
 import { splitE164 } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/client";
-import { CURRICULA, DEFAULT_TIMEZONE, LEVELS, PHONE_COUNTRIES, SUBJECTS } from "@/lib/teacher-options";
+import { compressGrades, GRADES, sortGrades } from "@/lib/grades";
+import { CURRICULA, DEFAULT_TIMEZONE, PHONE_COUNTRIES, SUBJECTS } from "@/lib/teacher-options";
 import type { Teacher } from "@/types/database";
 import { completeOnboarding, saveAboutYou, saveTeaching, type StepState } from "./actions";
 import { cityName, compareTimes, timezoneLabel } from "./timezones";
 
 type WizardTeacher = Pick<
   Teacher,
-  "id" | "email" | "full_name" | "photo_url" | "phone" | "subjects" | "levels" | "curricula" | "timezone"
+  "id" | "email" | "full_name" | "photo_url" | "phone" | "subjects" | "grades" | "curricula" | "timezone"
 >;
 
 /** What the student-facing preview card shows; updated live as the teacher fills in each step. */
-type Preview = { name: string; photoUrl: string; subjects: string[]; levels: string[] };
+type Preview = { name: string; photoUrl: string; subjects: string[]; grades: string[] };
 
 export function OnboardingWizard({ teacher }: { teacher: WizardTeacher }) {
   const [step, setStep] = useState(1);
@@ -28,7 +29,7 @@ export function OnboardingWizard({ teacher }: { teacher: WizardTeacher }) {
     name: teacher.full_name ?? "",
     photoUrl: teacher.photo_url ?? "",
     subjects: teacher.subjects,
-    levels: teacher.levels,
+    grades: teacher.grades,
   });
   const update = (p: Partial<Preview>) => setPreview((prev) => ({ ...prev, ...p }));
 
@@ -66,7 +67,7 @@ export function OnboardingWizard({ teacher }: { teacher: WizardTeacher }) {
           )}
           {step === 3 && <TimezoneStep teacher={teacher} onBack={() => setStep(2)} />}
         </section>
-        <StudentPreview preview={preview} email={teacher.email} showLevels={step >= 2} />
+        <StudentPreview preview={preview} email={teacher.email} showGrades={step >= 2} />
       </div>
     </div>
   );
@@ -176,7 +177,7 @@ function Avatar({ url, name, email, size }: { url: string; name: string; email: 
   );
 }
 
-function StudentPreview({ preview, email, showLevels }: { preview: Preview; email: string; showLevels: boolean }) {
+function StudentPreview({ preview, email, showGrades }: { preview: Preview; email: string; showGrades: boolean }) {
   const name = preview.name.trim() || "Your name";
   const first = preview.name.trim().split(/\s+/)[0] || "you";
   return (
@@ -201,9 +202,9 @@ function StudentPreview({ preview, email, showLevels }: { preview: Preview; emai
             </span>
           ))}
         </div>
-        {showLevels && (
+        {showGrades && (
           <p className="m-0 text-sm text-muted">
-            {preview.levels.length ? preview.levels.join(" · ") : "Pick the levels you teach"}
+            {preview.grades.length ? compressGrades(preview.grades).join(" · ") : "Pick the grades you teach"}
           </p>
         )}
         <div className="flex items-center gap-2.5 rounded-xl bg-sky-tint p-3 text-sm font-semibold text-brand-dark">
@@ -407,7 +408,7 @@ function TeachingStep({
   const [dismissed, setDismissed] = useState<StepState>(undefined);
   const error = state !== dismissed ? state?.error : undefined;
   const [subjects, setSubjects] = useState(teacher.subjects);
-  const [levels, setLevels] = useState(teacher.levels.filter((l) => (LEVELS as readonly string[]).includes(l)));
+  const [grades, setGrades] = useState<string[]>(sortGrades(teacher.grades));
   const [curricula, setCurricula] = useState(
     teacher.curricula.filter((c) => (CURRICULA as readonly string[]).includes(c)),
   );
@@ -421,9 +422,10 @@ function TeachingStep({
     update({ subjects: next });
     setDismissed(state);
   };
-  const setLevelList = (next: string[]) => {
-    setLevels(next);
-    update({ levels: next });
+  const setGradeList = (next: string[]) => {
+    const sorted = sortGrades(next);
+    setGrades(sorted);
+    update({ grades: sorted });
     setDismissed(state);
   };
 
@@ -493,11 +495,11 @@ function TeachingStep({
           )}
         </ChipGroup>
         <ChipGroup
-          legend="Levels"
-          name="levels"
-          options={LEVELS}
-          selected={levels}
-          onToggle={(v) => setLevelList(toggle(levels, v))}
+          legend="Grades you teach"
+          name="grades"
+          options={GRADES}
+          selected={grades}
+          onToggle={(v) => setGradeList(toggle(grades, v))}
         />
         <ChipGroup
           legend="Curricula"

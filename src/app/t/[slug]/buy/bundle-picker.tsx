@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { FormAlert } from "@/components/auth/ui";
 import { Avatar } from "@/components/avatar";
@@ -19,12 +20,16 @@ export function BundlePicker({
   teacher,
   bundles,
   students,
+  houseRulesVersion,
 }: {
   slug: string;
   teacher: { fullName: string; firstName: string; photoUrl: string | null; subjects: string[] };
+  /** Fingerprint of the house rules shown on the teacher's page; null if they have none. */
+  houseRulesVersion: string | null;
   bundles: Bundle[];
   students: StudentOption[];
 }) {
+  const router = useRouter();
   // "Most chosen": the middle bundle when there are three, else the 8-credit one if offered.
   const popular = bundles.length === 3 ? bundles[1].credits : bundles.find((b) => b.credits === 8)?.credits;
   const [selected, setSelected] = useState<BundleSize>(popular ?? bundles[0].credits);
@@ -66,11 +71,17 @@ export function BundlePicker({
       return;
     }
     start(async () => {
-      const res = await startCheckout(slug, student.id, bundle.credits, subjects, ack).catch(() => ({
+      const res = await startCheckout(slug, student.id, bundle.credits, subjects, ack, houseRulesVersion).catch(() => ({
         error: "We couldn't start the payment. Check your connection and try again.",
+        rulesChanged: false,
       }));
       // On success the server redirects to Paystack, so we only get here on an error.
       if (res?.error) setError(res.error);
+      // The teacher changed their house rules: show the new ones and ask again.
+      if (res && "rulesChanged" in res && res.rulesChanged) {
+        setAck(false);
+        router.refresh();
+      }
     });
   }
 
@@ -284,10 +295,23 @@ export function BundlePicker({
             className="mt-0.5 size-5 flex-none accent-brand"
           />
           <span>
-            I understand this payment is non-refundable and agree to the{" "}
+            I understand this payment is non-refundable, and I agree to the{" "}
             <Link href="/terms#class-rules" target="_blank" className="font-semibold text-brand-dark underline underline-offset-2">
               class rules
             </Link>
+            {houseRulesVersion ? (
+              <>
+                {" "}
+                and{" "}
+                <Link
+                  href={`/t/${slug}#house-rules`}
+                  target="_blank"
+                  className="font-semibold text-brand-dark underline underline-offset-2"
+                >
+                  {teacher.firstName}&apos;s house rules
+                </Link>
+              </>
+            ) : null}
             .
           </span>
         </label>

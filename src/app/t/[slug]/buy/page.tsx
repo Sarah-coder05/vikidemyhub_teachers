@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { ShieldCheckIcon } from "@/components/dashboard/nav-icons";
 import { getTeacherOffer } from "@/lib/offers";
 import { createClient } from "@/lib/supabase/server";
+import { hasHouseRules, houseRulesVersion } from "@/lib/house-rules";
 import { BundlePicker } from "./bundle-picker";
 import { Skeleton, SkeletonRegion } from "@/components/loading";
 
@@ -72,6 +73,7 @@ async function Buy({ params }: { params: PageProps<"/t/[slug]/buy">["params"] })
         photoUrl: offer.photoUrl,
         subjects: offer.subjects,
       }}
+      houseRulesVersion={hasHouseRules(offer.houseRules) ? houseRulesVersion(offer.houseRules) : null}
       bundles={offer.bundles.map((b) => ({
         credits: b.credits,
         totalNgn: b.totalNgn,

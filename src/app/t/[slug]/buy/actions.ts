@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getSiteUrl } from "@/lib/auth/site-url";
+import { snapshotHouseRules } from "@/lib/house-rules";
 import { MAX_BUNDLE_SUBJECTS, SUBJECT_MAX_LENGTH } from "@/lib/learner-options";
 import { loadTeacherOffer } from "@/lib/offers";
 import { newPaymentReference } from "@/lib/payments";
@@ -16,7 +17,9 @@ export async function startCheckout(
   credits: number,
   subjectsInput: string[],
   acceptedRefundTerms: boolean,
-): Promise<{ error: string }> {
+  /** Fingerprint of the house rules the learner was shown (null if none). */
+  seenHouseRulesVersion: string | null = null,
+): Promise<{ error: string; rulesChanged?: boolean }> {
   if (acceptedRefundTerms !== true) return { error: "Please tick the box to confirm you understand payments are non-refundable." };
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
@@ -46,6 +49,11 @@ export async function startCheckout(
   const quote = offer.bundles.find((b) => b.credits === credits);
   if (!quote) return { error: "That bundle isn't available any more. Please choose another." };
 
+  // Keep a copy of exactly the house rules the learner agreed to, so later edits can't change it.
+  const agreedAt = new Date();
+  const houseRules = snapshotHouseRules(offer.houseRules, seenHouseRulesVersion, agreedAt);
+  if ("error" in houseRules) return { error: houseRules.error, rulesChanged: true };
+
   const mode = paystackMode();
   const admin = createAdminClient();
   const { data: payout } = await admin
@@ -73,7 +81,8 @@ export async function startCheckout(
     teacher_share_kobo: quote.teacherReceivesKobo,
     paystack_subaccount_code: payout.paystack_subaccount_code,
     paystack_mode: mode,
-    refund_terms_accepted_at: new Date().toISOString(),
+    refund_terms_accepted_at: agreedAt.toISOString(),
+    house_rules_snapshot: houseRules.snapshot,
   });
   if (error) {
     console.error("Creating payment failed", error.message);

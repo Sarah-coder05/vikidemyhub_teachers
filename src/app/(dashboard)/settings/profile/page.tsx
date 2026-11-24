@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
 import { getCurrentTeacher } from "@/lib/auth/dal";
 import { getCloudinaryConfig } from "@/lib/cloudinary";
+import { loadHouseRules } from "@/lib/offers";
 import { slugify } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileEditor } from "./profile-editor";
@@ -27,6 +28,7 @@ async function ProfileSettings() {
     .select("*")
     .eq("teacher_id", teacher.id)
     .order("created_at");
+  const houseRules = await loadHouseRules(supabase, teacher.id);
   const config = getCloudinaryConfig();
 
   return (
@@ -37,6 +39,7 @@ async function ProfileSettings() {
         <ProfileEditor
           teacher={teacher}
           certifications={certifications ?? []}
+          houseRules={houseRules}
           suggestedSlug={slugify(teacher.full_name ?? teacher.email.split("@")[0])}
           videoUploadsEnabled={Boolean(config)}
         />

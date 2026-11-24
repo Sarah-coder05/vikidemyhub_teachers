@@ -26,17 +26,18 @@ type Generated = {
   payments:
     | "amount_kobo" | "card_last4" | "card_type" | "channel" | "created_at" | "credits" | "discount_percent" | "id" | "last_checked_at"
     | "learner_id" | "paid_at" | "payer_email" | "payer_name" | "paystack_fee_kobo" | "paystack_mode" | "paystack_subaccount_code"
-    | "paystack_transaction_id" | "reference" | "refund_terms_accepted_at" | "status" | "student_id" | "student_name" | "subjects"
+    | "paystack_transaction_id" | "reference" | "refund_terms_accepted_at" | "house_rules_snapshot" | "status" | "student_id" | "student_name" | "subjects"
     | "teacher_id" | "teacher_share_kobo" | "updated_at" | "vikidemy_fee_kobo";
   students: "age" | "created_at" | "first_name" | "guardian_consent_at" | "id" | "is_self" | "last_name" | "learner_id" | "level" | "subject";
   teacher_availability: "book_ahead_weeks" | "break_minutes" | "created_at" | "days_off" | "min_notice_hours" | "teacher_id" | "updated_at" | "weekly";
   teacher_bundles: "credits" | "discount_percent" | "enabled" | "teacher_id" | "updated_at";
+  teacher_house_rules: "created_at" | "id" | "kind" | "position" | "teacher_id" | "text";
   test_call_stats: "created_at" | "id" | "kbps_in" | "kbps_out" | "loss_pct" | "mb_total" | "network" | "quality" | "room" | "rtt_ms" | "user_id";
 };
 
 type GeneratedFunctions =
   | "accept_terms" | "book_classes" | "cancel_booking" | "check_reminders_secret" | "confirm_payment"
-  | "is_valid_legal_version" | "move_credits" | "reschedule_booking";
+  | "is_valid_legal_version" | "move_credits" | "replace_house_rules" | "reschedule_booking" | "valid_grades";
 
 export type SchemaChecks = [
   Expect<Same<Cols<"bookings">, Generated["bookings"]>>,
@@ -48,7 +49,8 @@ export type SchemaChecks = [
   Expect<Same<Cols<"students">, Generated["students"]>>,
   Expect<Same<Cols<"teacher_availability">, Generated["teacher_availability"]>>,
   Expect<Same<Cols<"teacher_bundles">, Generated["teacher_bundles"]>>,
+  Expect<Same<Cols<"teacher_house_rules">, Generated["teacher_house_rules"]>>,
   Expect<Same<Cols<"test_call_stats">, Generated["test_call_stats"]>>,
-  // Every database function we call is typed (is_valid_legal_version is only used inside SQL).
-  Expect<Same<Exclude<GeneratedFunctions, "is_valid_legal_version">, Exclude<keyof Database["public"]["Functions"], never>>>,
+  // Every database function we call is typed (is_valid_legal_version and valid_grades are only used inside SQL).
+  Expect<Same<Exclude<GeneratedFunctions, "is_valid_legal_version" | "valid_grades">, Exclude<keyof Database["public"]["Functions"], never>>>,
 ];

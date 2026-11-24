@@ -14,14 +14,7 @@ export const SUBJECTS = [
   "Further Maths",
 ] as const;
 
-export const LEVELS = [
-  "Early years",
-  "Primary",
-  "Junior secondary",
-  "Senior secondary",
-  "Exam prep (WAEC, JAMB, IGCSE)",
-  "Adults",
-] as const;
+// Grades (which replaced broad levels) live in ./grades.ts.
 
 export const CURRICULA = ["Nigerian", "British", "American", "Montessori"] as const;
 

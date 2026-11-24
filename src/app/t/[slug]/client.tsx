@@ -84,12 +84,13 @@ export function RequestForm({
   teacherId,
   firstName,
   subjects,
-  levels,
+  grades,
 }: {
   teacherId: string;
   firstName: string;
   subjects: string[];
-  levels: string[];
+  /** Only the grades this teacher teaches. */
+  grades: string[];
 }) {
   const [state, action, pending] = useActionState(requestClass, undefined);
   const [agreed, setAgreed] = useState(false);
@@ -137,10 +138,10 @@ export function RequestForm({
         </label>
         <input id="rq-email" name="email" type="email" required maxLength={254} autoComplete="email" placeholder="you@example.com" defaultValue={f?.email} className={inputClass} />
       </div>
-      {(subjects.length > 0 || levels.length > 0) && (
+      {(subjects.length > 0 || grades.length > 0) && (
         <div className="grid grid-cols-2 gap-2.5">
           {subjects.length > 0 && (
-            <div className={levels.length ? "" : "col-span-2"}>
+            <div className={grades.length ? "" : "col-span-2"}>
               <label htmlFor="rq-sub" className={labelClass}>
                 Subject
               </label>
@@ -151,13 +152,13 @@ export function RequestForm({
               </select>
             </div>
           )}
-          {levels.length > 0 && (
+          {grades.length > 0 && (
             <div className={subjects.length ? "" : "col-span-2"}>
               <label htmlFor="rq-lvl" className={labelClass}>
-                Level
+                Grade
               </label>
               <select id="rq-lvl" name="level" defaultValue={f?.level} className={`${inputClass} pr-2`}>
-                {levels.map((l) => (
+                {grades.map((l) => (
                   <option key={l}>{l}</option>
                 ))}
               </select>

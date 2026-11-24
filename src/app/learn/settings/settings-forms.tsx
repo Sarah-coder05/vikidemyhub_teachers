@@ -270,7 +270,7 @@ function ChildForm({ mode, student, teacherFirst, onDone }: { mode: "add" | "edi
         )}
         <div>
           <label htmlFor={`c-level-${id}`} className={labelClass}>
-            Class or level
+            Grade
           </label>
           <select id={`c-level-${id}`} value={v.level} onChange={(e) => setV({ ...v, level: e.target.value })} className={inputClass}>
             <option value="">Choose…</option>

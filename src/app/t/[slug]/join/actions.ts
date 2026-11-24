@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { getSiteUrl } from "@/lib/auth/site-url";
-import { LEARNER_LEVELS, STUDENT_NAME_MAX } from "@/lib/learner-options";
+import { GRADES } from "@/lib/grades";
+import { STUDENT_NAME_MAX } from "@/lib/learner-options";
 import { PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
 import { getTeacherOffer } from "@/lib/offers";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -23,19 +24,19 @@ function text(fd: FormData, name: string) {
 }
 
 /** The learner details shared by email and Google sign-up. Returns an error message or the clean values. */
-function readLearner(input: {
-  who: string;
-  fullName: string;
-  childName: string;
-  level: string;
-}): { error: string } | { who: Who; fullName: string; studentName: string; level: string } {
+function readLearner(
+  input: { who: string; fullName: string; childName: string; level: string },
+  /** The teacher's grades; the learner's grade must be one of them. */
+  teacherGrades: readonly string[],
+): { error: string } | { who: Who; fullName: string; studentName: string; level: string } {
   const who: Who = input.who === "me" ? "me" : "child";
   const fullName = input.fullName.slice(0, 80);
   const childName = input.childName.slice(0, STUDENT_NAME_MAX);
-  const level = (LEARNER_LEVELS as readonly string[]).includes(input.level) ? input.level : "";
+  const allowed: readonly string[] = teacherGrades.length ? teacherGrades : GRADES;
+  const level = allowed.includes(input.level) ? input.level : "";
   if (!fullName) return { error: who === "child" ? "Please enter your name." : "Please enter your full name." };
   if (who === "child" && !childName) return { error: "Please enter your child's first name." };
-  if (!level) return { error: "Please choose a class or level." };
+  if (!level) return { error: "Please choose a grade." };
   const studentName = who === "child" ? childName : fullName.split(" ")[0].slice(0, STUDENT_NAME_MAX);
   return { who, fullName, studentName, level };
 }
@@ -52,7 +53,10 @@ export async function signUpLearner(slug: string, _prev: JoinState, fd: FormData
   const offer = await getTeacherOffer(slug);
   if (!offer) return { error: NOT_BOOKABLE, fields };
 
-  const learner = readLearner({ who: fields.who, fullName: fields.full_name, childName: fields.child_name, level: fields.level });
+  const learner = readLearner(
+    { who: fields.who, fullName: fields.full_name, childName: fields.child_name, level: fields.level },
+    offer.grades,
+  );
   if ("error" in learner) return { error: learner.error, fields };
   if (!EMAIL_RE.test(fields.email)) return { error: "Please enter a valid email address.", fields };
   const password = fd.get("password");
@@ -121,7 +125,7 @@ export async function claimLearnerAccount(slug: string, input: ClaimInput): Prom
     fullName: String(input?.fullName ?? "").trim().replace(/\s+/g, " ") || (meta.full_name ?? meta.name ?? "").trim(),
     childName: String(input?.childName ?? "").trim().replace(/\s+/g, " "),
     level: String(input?.level ?? ""),
-  });
+  }, offer.grades);
   if ("error" in learner) return { error: learner.error };
   if (input?.accepted !== true) return { error: CONSENT_REQUIRED };
 
