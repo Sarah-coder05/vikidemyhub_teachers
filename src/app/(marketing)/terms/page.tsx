@@ -17,7 +17,7 @@ export default function TermsPage() {
     </a>
   );
   return (
-    <LegalDoc title="Terms of Service" updated="16 November 2026">
+    <LegalDoc title="Terms of Service" updated="25 November 2026">
       <H2>1. About these terms</H2>
       <P>
         These Terms of Service are an agreement between you and {entityLine()}, who runs Vikidemy Teachers in Nigeria (&quot;Vikidemy&quot;,
@@ -174,6 +174,11 @@ export default function TermsPage() {
           Nothing in these terms removes rights you have under Nigerian consumer protection law.
         </li>
         <li>Teachers can&apos;t set stricter rules than these. They may choose to be more generous, for example by offering a refund themselves.</li>
+        <li>
+          <strong>House rules.</strong> A teacher may add their own house rules about how their classes run, for example keeping cameras on. Learners
+          agree to them when they buy class credits, and we keep a copy of the version they agreed to. House rules can&apos;t change cancellations,
+          refunds, payments or anything else in these terms; if they clash, these terms apply. We may remove house rules that are unfair or unlawful.
+        </li>
       </UL>
 
       <H2>8. Acceptable use</H2>
@@ -198,6 +203,13 @@ export default function TermsPage() {
           <strong>What you let us do with it.</strong> You give us permission to store, copy and display your content only as needed to run, secure and
           improve the Service for you. This permission ends when your content is deleted, except for copies kept in backups for a short time or where the
           law requires us to keep them.
+        </li>
+        <li>
+          <strong>Reviews.</strong> After a class, a learner or parent can give the teacher a star rating and a short written review. These appear on
+          the teacher&apos;s profile with the reviewer&apos;s first name, so other families know what to expect. Reviews must be honest, about the
+          teaching, and follow the acceptable use rules above. Only people who had a class with the teacher can review them. Teachers can&apos;t edit or
+          delete reviews, but can report one they think is unfair; we may remove reviews that are false, abusive or not about the teaching. Some
+          feedback choices (such as &quot;too fast&quot;) are shown only to the teacher.
         </li>
         <li>
           <strong>Feedback.</strong> If you send us ideas or suggestions, we may use them without owing you anything.

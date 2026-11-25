@@ -84,7 +84,7 @@ function ProfileBody({
   draft: boolean;
   offer: TeacherOffer | null;
 }) {
-  const { teacher: t, certifications, houseRules } = profile;
+  const { teacher: t, certifications, houseRules, rating, reviews } = profile;
   const name = t.full_name ?? "Your tutor";
   const first = name.split(" ")[0];
   const location = [t.city, t.country].filter(Boolean).join(", ");
@@ -93,7 +93,8 @@ function ProfileBody({
   const grades = sortGrades(t.grades);
   const hasTeaching = t.subjects.length + grades.length + t.curricula.length > 0;
 
-  const meta: { icon: React.ReactNode; text: string }[] = [];
+  const meta: { icon: React.ReactNode; text: string; href?: string }[] = [];
+  if (rating) meta.push({ icon: <StarIcon />, text: `${rating.average} (${rating.count} ${rating.count === 1 ? "review" : "reviews"})`, href: "#reviews" });
   if (t.years_teaching !== null && t.years_teaching > 0) {
     meta.push({ icon: <ClockIcon />, text: `${t.years_teaching} ${t.years_teaching === 1 ? "year" : "years"} teaching` });
   }
@@ -138,7 +139,13 @@ function ProfileBody({
               {meta.map((m) => (
                 <li key={m.text} className="inline-flex items-center gap-2">
                   {m.icon}
-                  {m.text}
+                  {m.href ? (
+                    <a href={m.href} className="font-semibold text-ink underline underline-offset-2">
+                      {m.text}
+                    </a>
+                  ) : (
+                    m.text
+                  )}
                 </li>
               ))}
             </ul>
@@ -231,7 +238,7 @@ function ProfileBody({
               </ul>
             </section>
           )}
-          {/* Reviews appear here once students can leave them. */}
+          {reviews.length > 0 && rating && <ReviewsCard first={first} rating={rating} reviews={reviews} />}
         </div>
 
         <aside className="sticky top-[88px] flex min-w-0 flex-[1_1_340px] flex-col gap-4 max-[960px]:static">
@@ -279,6 +286,56 @@ function ProfileBody({
         </aside>
       </div>
     </div>
+  );
+}
+
+/** Reviews from learners who've had classes with this teacher (first name only). */
+function ReviewsCard({ first, rating, reviews }: { first: string; rating: { average: string; count: number }; reviews: PublicProfile["reviews"] }) {
+  const month = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" });
+  const written = reviews.filter((r) => r.review);
+  return (
+    <section id="reviews" aria-labelledby="reviews-title" className={`vt-in ${card} scroll-mt-24 gap-[18px]`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 id="reviews-title" className="m-0 text-[22px] font-semibold tracking-[-0.01em]">
+          Reviews
+        </h2>
+        <p className="m-0 flex items-center gap-2 text-[15px]">
+          <Stars value={Math.round(Number(rating.average))} />
+          <span className="font-semibold">{rating.average}</span>
+          <span className="text-muted">
+            from {rating.count} {rating.count === 1 ? "review" : "reviews"}
+          </span>
+        </p>
+      </div>
+      <p className="m-0 text-sm text-muted">From parents and learners after a class with {first}.</p>
+      {written.length > 0 ? (
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {written.map((r) => (
+            <li key={r.id} className="flex flex-col gap-1.5 rounded-2xl border border-line p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Stars value={r.rating} />
+                <span className="text-[13px] text-muted">
+                  {r.reviewer} · {month.format(new Date(r.createdAt))}
+                </span>
+              </div>
+              <p className="m-0 text-[15px] leading-[1.6] whitespace-pre-line">{r.review}</p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+function Stars({ value }: { value: number }) {
+  return (
+    <span role="img" aria-label={`${value} out of 5 stars`} className="inline-flex gap-0.5">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <svg key={n} aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill={n <= value ? "#F79009" : "#D0D5DD"}>
+          <path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" />
+        </svg>
+      ))}
+    </span>
   );
 }
 
@@ -397,6 +454,13 @@ const iconProps = {
   strokeLinejoin: "round",
 } as const;
 
+function StarIcon() {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#F79009" className="flex-none">
+      <path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" />
+    </svg>
+  );
+}
 function TickIcon() {
   return (
     <svg {...iconProps} className="mt-[3px] flex-none text-brand">

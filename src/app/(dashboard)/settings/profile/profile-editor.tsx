@@ -395,7 +395,7 @@ function BrandSection({ teacher, values, set }: { teacher: Teacher; values: Form
     <section id="banner" className={sectionClass}>
       <div>
         <h2 className="m-0 text-xl font-semibold">Banner and colour</h2>
-        <p className={hint}>Your banner sits at the top of your page and your learners&apos; dashboard, like a cover photo.</p>
+        <p className={hint}>Your banner sits at the top of your profile and your learners&apos; dashboard, so it feels like your own classroom.</p>
       </div>
 
       <TeacherBanner banner={banner} color={color} name={values.full_name || "Your"} />

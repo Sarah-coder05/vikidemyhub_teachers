@@ -12,6 +12,7 @@ import type { Classroom as Room } from "@/lib/classroom";
 import { classClock, FEEDBACK_TAGS, roomClosesAt, roomOpensAt } from "@/lib/classroom-rules";
 import { isRunningLow } from "@/lib/learner-rules";
 import { createClient } from "@/lib/supabase/client";
+import { REVIEW_MAX_LENGTH, reviewerName } from "@/lib/reviews";
 import { sendClassFeedback } from "./actions";
 
 type Links = { dashboard: string; book: string; buy: string | null; terms: string };
@@ -1057,6 +1058,7 @@ function LearnerFinished({
 }) {
   const [rating, setRating] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
+  const [review, setReview] = useState("");
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -1066,7 +1068,7 @@ function LearnerFinished({
   async function send() {
     setSending(true);
     setError("");
-    const res = await sendClassFeedback(room.bookingId, { rating, tags }).catch(() => ({ error: "Couldn't send your feedback. Please try again." }));
+    const res = await sendClassFeedback(room.bookingId, { rating, tags, review }).catch(() => ({ error: "Couldn't send your feedback. Please try again." }));
     setSending(false);
     if ("error" in res) setError(res.error);
     else setSent(true);
@@ -1087,7 +1089,7 @@ function LearnerFinished({
         </div>
         {sent ? (
           <p role="status" className="m-0 rounded-xl bg-[#ECFDF3] px-4 py-3 text-[15px] font-semibold text-[#067647]">
-            Thanks! {room.teacher.firstName} will see your feedback.
+            Thanks! Your rating is now on {room.teacher.firstName}&apos;s profile, and {room.teacher.firstName} will see your feedback.
           </p>
         ) : (
           <>
@@ -1113,7 +1115,7 @@ function LearnerFinished({
             </fieldset>
             <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
               <legend className="mb-2.5 p-0 text-base font-semibold">
-                What stood out? <span className="font-normal text-muted">(optional)</span>
+                What stood out? <span className="font-normal text-muted">(optional, only {room.teacher.firstName} sees these)</span>
               </legend>
               <div className="flex flex-wrap gap-2">
                 {FEEDBACK_TAGS.map((t) => {
@@ -1132,6 +1134,23 @@ function LearnerFinished({
                 })}
               </div>
             </fieldset>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <label htmlFor="cr-review" className="text-base font-semibold">
+                  Write a review <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <span className="text-[13px] text-muted">{review.length} / {REVIEW_MAX_LENGTH}</span>
+              </div>
+              <textarea
+                id="cr-review"
+                rows={3}
+                maxLength={REVIEW_MAX_LENGTH}
+                value={review}
+                onChange={(e) => setReview(e.target.value)}
+                placeholder={`What would you tell other parents about ${room.teacher.firstName}?`}
+                className="box-border w-full resize-y rounded-[12px] border border-line-strong bg-white px-4 py-3 text-[15px] leading-[1.55]"
+              />
+            </div>
             {error && (
               <p role="alert" className="m-0 text-sm font-medium text-[#B42318]">
                 {error}
@@ -1148,7 +1167,10 @@ function LearnerFinished({
                 Send feedback
               </ButtonSpinner>
             </button>
-            <p className="m-0 text-[13px] text-muted">Only {room.teacher.firstName} sees this.</p>
+            <p className="m-0 text-[13px] leading-[1.5] text-muted">
+              Your stars and review appear on {room.teacher.firstName}&apos;s profile with your first name ({reviewerName(room.learner.firstName, room.student.isSelf)}), so other
+              parents know what to expect.
+            </p>
           </>
         )}
       </section>
