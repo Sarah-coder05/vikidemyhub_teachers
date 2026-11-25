@@ -23,7 +23,7 @@ export default function PrivacyPage() {
   return (
     <LegalDoc
       title="Privacy Policy"
-      updated="24 November 2026"
+      updated="25 November 2026"
       intro={
         <>
           <strong>The short version.</strong> We collect what we need to run Vikidemy Teachers: profiles, learners&apos; details, classes, payments and
@@ -48,6 +48,10 @@ export default function PrivacyPage() {
           share, and Vikidemy for storing and protecting it.
         </li>
         <li>Teachers see their own learners&apos; names, grades, bookings and messages. They never see learners&apos; card details.</li>
+        <li>
+          If you rate a class, your star rating and any written review are public on the teacher&apos;s profile with your first name only (for example
+          &quot;Funmi · Parent&quot;). The extra feedback choices, such as &quot;too fast&quot;, are seen only by the teacher.
+        </li>
       </UL>
       <P>Data protection contact: the Vikidemy data protection team, {mail}.</P>
 

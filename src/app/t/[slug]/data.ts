@@ -3,12 +3,44 @@ import { cacheLife, cacheTag } from "next/cache";
 import { profileTag } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { ratingSummary } from "@/lib/reviews";
 import type { HouseRules } from "@/lib/house-rules";
 import { loadHouseRules } from "@/lib/offers";
 import { PUBLIC_TEACHER_COLUMNS, type Certification, type PublicTeacher } from "@/types/database";
 
 export type PublicCertification = Pick<Certification, "id" | "title" | "issuer" | "year" | "file_url" | "file_name">;
-export type PublicProfile = { teacher: PublicTeacher; certifications: PublicCertification[]; houseRules: HouseRules };
+export type PublicReview = { id: string; rating: number; review: string | null; reviewer: string; createdAt: string };
+export type PublicProfile = {
+  teacher: PublicTeacher;
+  certifications: PublicCertification[];
+  houseRules: HouseRules;
+  rating: { average: string; count: number } | null;
+  reviews: PublicReview[];
+};
+
+/** Public reviews (stars + written review, first name only). Never the private "what stood out" choices. */
+async function loadReviews(teacherId: string) {
+  const { data } = await createAdminClient()
+    .from("class_feedback")
+    .select("booking_id, rating, review, reviewer_name, created_at")
+    .eq("teacher_id", teacherId)
+    .eq("is_public", true)
+    .is("hidden_at", null)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  const rows = data ?? [];
+  return {
+    rating: ratingSummary(rows.map((r) => r.rating)),
+    reviews: rows.slice(0, 20).map((r) => ({
+      id: r.booking_id,
+      rating: r.rating,
+      review: r.review,
+      reviewer: r.reviewer_name ?? "A learner",
+      createdAt: r.created_at,
+    })),
+  };
+}
 
 /**
  * A public profile as a logged-out visitor sees it. Cached and tagged so
@@ -33,9 +65,9 @@ export async function getPublicProfile(slug: string): Promise<PublicProfile | nu
     .select("id, title, issuer, year, file_url, file_name")
     .eq("teacher_id", teacher.id)
     .order("year", { ascending: false, nullsFirst: false });
-  const houseRules = await loadHouseRules(supabase, teacher.id);
+  const [houseRules, reviews] = await Promise.all([loadHouseRules(supabase, teacher.id), loadReviews(teacher.id)]);
 
-  return { teacher, certifications: certifications ?? [], houseRules };
+  return { teacher, certifications: certifications ?? [], houseRules, ...reviews };
 }
 
 /** Lets a teacher preview their own page before it's public. Reads the session, so never cached. */
@@ -58,9 +90,9 @@ export async function getOwnDraftProfile(slug: string): Promise<PublicProfile | 
     .select("id, title, issuer, year, file_url, file_name")
     .eq("teacher_id", userId)
     .order("year", { ascending: false, nullsFirst: false });
-  const houseRules = await loadHouseRules(supabase, userId);
+  const [houseRules, reviews] = await Promise.all([loadHouseRules(supabase, userId), loadReviews(userId)]);
 
-  return { teacher, certifications: certifications ?? [], houseRules };
+  return { teacher, certifications: certifications ?? [], houseRules, ...reviews };
 }
 
 /** "WAT", "GMT", "EST"… falling back to the UTC offset. */

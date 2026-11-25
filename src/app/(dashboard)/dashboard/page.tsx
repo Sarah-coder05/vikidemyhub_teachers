@@ -7,7 +7,8 @@ import { getCurrentTeacher } from "@/lib/auth/dal";
 import { settleTeacherPayments } from "@/lib/payments";
 import { paystackMode } from "@/lib/paystack";
 import { createClient } from "@/lib/supabase/server";
-import type { ClassRequest, Teacher } from "@/types/database";
+import type { ClassFeedback, ClassRequest, Teacher } from "@/types/database";
+import { ReportReview } from "./report-review";
 import DashboardLoading from "./loading";
 
 export default function DashboardPage() {
@@ -28,10 +29,16 @@ async function Dashboard() {
   const sessionsToday = 0;
   const logsToWrite = 0;
   const supabase = await createClient();
-  const [{ data: requests }, { data: payout }, { data: availability }] = await Promise.all([
+  const [{ data: requests }, { data: payout }, { data: availability }, { data: feedback }] = await Promise.all([
     supabase.from("class_requests").select("*").eq("teacher_id", teacher.id).order("created_at", { ascending: false }).limit(5),
     supabase.from("teacher_payout_accounts").select("paystack_mode").eq("teacher_id", teacher.id).maybeSingle(),
     supabase.from("teacher_availability").select("weekly").eq("teacher_id", teacher.id).maybeSingle(),
+    supabase
+      .from("class_feedback")
+      .select("booking_id, rating, tags, review, reviewer_name, is_public, reported_at, hidden_at, created_at")
+      .eq("teacher_id", teacher.id)
+      .order("created_at", { ascending: false })
+      .limit(5),
   ]);
   const paymentsDone = Boolean(payout && payout.paystack_mode === paystackMode() && teacher.class_price_ngn);
   const availabilityDone = Boolean(availability && Object.keys(availability.weekly ?? {}).length);
@@ -47,6 +54,7 @@ async function Dashboard() {
             <GettingStarted profileDone={teacher.is_public} paymentsDone={paymentsDone} availabilityDone={availabilityDone} />
           )}
           {requests && requests.length > 0 && <ClassRequests requests={requests} timezone={teacher.timezone} />}
+          {feedback && feedback.length > 0 && <Feedback items={feedback} slug={teacher.is_public ? teacher.public_slug : null} />}
           <Stats
             sessionsToday={sessionsToday}
             studentCount={studentCount}
@@ -106,7 +114,7 @@ function GettingStarted({ profileDone, paymentsDone, availabilityDone }: { profi
     { title: "Create your account", body: "Your account is set up.", done: true },
     {
       title: "Add your bank and price",
-      body: paymentsDone ? "Learners can pay you, straight to your bank." : "Set your price per class and class credit bundles, and the bank account you're paid into.",
+      body: paymentsDone ? "Learners can pay you, straight to your bank." : "Add your bank account, price per class and class credit bundles. Needed before anyone can book.",
       action: "Set up payments",
       href: "/settings/payments",
       done: paymentsDone,
@@ -194,6 +202,49 @@ function GettingStarted({ profileDone, paymentsDone, availabilityDone }: { profi
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+function Feedback({ items, slug }: { items: Pick<ClassFeedback, "booking_id" | "rating" | "tags" | "review" | "reviewer_name" | "is_public" | "reported_at" | "hidden_at" | "created_at">[]; slug: string | null }) {
+  const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+  return (
+    <section className="flex flex-col gap-4 rounded-3xl bg-white p-[clamp(20px,3vw,32px)]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="m-0 text-xl font-semibold">Reviews and feedback</h2>
+        {slug && (
+          <Link href={`/t/${slug}#reviews`} className="text-sm font-semibold text-brand">
+            See them on your profile
+          </Link>
+        )}
+      </div>
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+        {items.map((f) => (
+          <li key={f.booking_id} className="flex flex-col gap-2 rounded-2xl border border-line p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[15px] font-semibold">
+                <span aria-label={`${f.rating} out of 5 stars`} className="text-[#F79009]">
+                  {"★".repeat(f.rating)}
+                </span>
+                <span aria-hidden="true" className="text-line-strong">
+                  {"★".repeat(5 - f.rating)}
+                </span>
+                <span className="ml-2 text-sm font-normal text-muted">
+                  {f.reviewer_name ?? "A learner"} · {day.format(new Date(f.created_at))}
+                  {f.hidden_at ? " · removed" : f.is_public ? " · on your profile" : " · private"}
+                </span>
+              </span>
+              {f.is_public && !f.hidden_at && <ReportReview bookingId={f.booking_id} reported={Boolean(f.reported_at)} />}
+            </div>
+            {f.review && <p className="m-0 text-[15px] leading-[1.55] whitespace-pre-line">{f.review}</p>}
+            {f.tags.length > 0 && (
+              <p className="m-0 text-sm text-muted">
+                <span className="font-semibold">Only you see this:</span> {f.tags.join(", ")}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

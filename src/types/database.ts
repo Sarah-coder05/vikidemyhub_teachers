@@ -146,7 +146,15 @@ export type ClassFeedback = {
   learner_id: string;
   teacher_id: string;
   rating: number;
+  /** Private to the teacher. */
   tags: string[];
+  /** Public, with reviewer_name, when is_public (and not hidden). */
+  review: string | null;
+  is_public: boolean;
+  reviewer_name: string | null;
+  reported_at: string | null;
+  report_reason: string | null;
+  hidden_at: string | null;
   created_at: string;
 };
 
@@ -413,8 +421,9 @@ export type Database = {
       class_feedback: {
         Row: ClassFeedback;
         /** Server only (service role). */
-        Insert: Pick<ClassFeedback, "booking_id" | "learner_id" | "teacher_id" | "rating"> & Partial<Pick<ClassFeedback, "tags">>;
-        Update: Partial<Pick<ClassFeedback, "rating" | "tags">>;
+        Insert: Pick<ClassFeedback, "booking_id" | "learner_id" | "teacher_id" | "rating"> &
+          Partial<Pick<ClassFeedback, "tags" | "review" | "is_public" | "reviewer_name">>;
+        Update: Partial<Pick<ClassFeedback, "rating" | "tags" | "review" | "is_public" | "reviewer_name" | "reported_at" | "report_reason" | "hidden_at">>;
         Relationships: [];
       };
       teacher_house_rules: {
