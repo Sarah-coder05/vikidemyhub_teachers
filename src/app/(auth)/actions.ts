@@ -95,17 +95,22 @@ export async function logIn(_prev: FormState, formData: FormData): Promise<FormS
     return { error: error.message, fields };
   }
   // Straight to the right step: Server Action redirects bypass the proxy.
-  // Learners can be sent back to where they were (e.g. choosing a bundle).
+  // People who are fully set up go back to where they were (?next=, our own site only): a learner choosing a
+  // bundle, or a tutor connecting Claude/ChatGPT on /oauth/consent. Teachers who still have a step to do
+  // (accept the terms, onboarding) do that first.
   const dest = await getNextStepPath();
-  redirect(dest === "/learn" ? safeNextPath(field(formData, "next"), "/learn") : dest);
+  const next = field(formData, "next");
+  if (dest === "/learn" || dest === "/dashboard") redirect(safeNextPath(next, dest));
+  redirect(dest);
 }
 
-async function startGoogle(errorPath: string) {
+async function startGoogle(errorPath: string, next = "/dashboard") {
   const supabase = await createClient();
   const siteUrl = await getSiteUrl();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${siteUrl}/auth/callback?next=/dashboard` },
+    // The callback checks ?next= again (our own site only); the proxy then sends anyone with a step to do there first.
+    options: { redirectTo: `${siteUrl}/auth/callback?next=${encodeURIComponent(safeNextPath(next))}` },
   });
   if (error || !data.url) redirect(`${errorPath}?error=google`);
   redirect(data.url);
@@ -115,8 +120,9 @@ async function startGoogle(errorPath: string) {
  * "Continue with Google" on the log-in and sign-up pages. Teachers who haven't accepted
  * the current Terms yet (every new Google account) are sent to /accept-terms afterwards.
  */
-export async function signInWithGoogle() {
-  await startGoogle("/login");
+export async function signInWithGoogle(formData?: FormData) {
+  const next = formData?.get("next");
+  await startGoogle("/login", typeof next === "string" ? next : undefined);
 }
 
 export async function signUpWithGoogle() {
