@@ -20,8 +20,5 @@ export async function getSiteUrl() {
   return process.env.NEXT_PUBLIC_APP_URL ?? "https://teachers.vikidemyhub.com";
 }
 
-/** Only allow same-site relative paths as post-auth destinations. */
-export function safeNextPath(next: string | null | undefined, fallback = "/dashboard") {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
-  return next;
-}
+/** Only allow paths on our own site as post-auth destinations (see ./next-path). */
+export { safeNextPath } from "./next-path";
