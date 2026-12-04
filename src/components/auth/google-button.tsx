@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Script from "next/script";
+import { safeNextPath } from "@/lib/auth/next-path";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { FormAlert, GoogleIcon, secondaryButtonClass } from "./ui";
@@ -68,7 +69,7 @@ export function GoogleSignInButton({
   /** Runs after a successful Google sign-in instead of going to the teacher dashboard. */
   onSignedIn?: () => void | Promise<void>;
   /** Server action for the redirect flow, used if Google's script isn't available. */
-  fallbackAction: () => Promise<void>;
+  fallbackAction: (formData: FormData) => Promise<void>;
 }) {
   const slot = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -119,8 +120,9 @@ export function GoogleSignInButton({
           setState("ready");
           return;
         }
-        // The proxy (and the pages themselves) send new teachers to /accept-terms, then onboarding.
-        router.replace("/dashboard");
+        // Back to ?next= (our own site only), else the dashboard. The proxy (and the pages themselves) send new
+        // teachers to /accept-terms, then onboarding, first.
+        router.replace(safeNextPath(new URLSearchParams(window.location.search).get("next")));
         router.refresh();
       },
     });
@@ -185,10 +187,19 @@ export function GoogleSignInButton({
 }
 
 /** The original redirect-based button (goes via Supabase's own domain). */
-function FallbackButton({ action }: { action: () => Promise<void> }) {
+function FallbackButton({ action }: { action: (formData: FormData) => Promise<void> }) {
   const [pending, setPending] = useState(false);
   return (
-    <form action={action} onSubmit={() => setPending(true)}>
+    <form
+      action={action}
+      onSubmit={(e) => {
+        setPending(true);
+        // Carry ?next= through Google and back (checked again on the server).
+        const next = new URLSearchParams(window.location.search).get("next");
+        if (next) e.currentTarget.next.value = next;
+      }}
+    >
+      <input type="hidden" name="next" defaultValue="" />
       <button type="submit" disabled={pending} className={secondaryButtonClass}>
         <GoogleIcon />
         <ButtonSpinner pending={pending} pendingLabel="Opening Google…">
