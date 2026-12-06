@@ -37,8 +37,9 @@ export async function updateSession(request: NextRequest) {
 /** Copy refreshed session cookies onto a redirect so the session isn't lost. */
 export function redirectWithCookies(request: NextRequest, from: NextResponse, pathname: string) {
   const target = request.nextUrl.clone();
-  target.pathname = pathname;
-  target.search = "";
+  const [path, query] = pathname.split("?");
+  target.pathname = path;
+  target.search = query ? `?${query}` : "";
   const redirect = NextResponse.redirect(target);
   from.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
   const cacheControl = from.headers.get("cache-control");

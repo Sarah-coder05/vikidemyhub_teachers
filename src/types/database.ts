@@ -43,6 +43,9 @@ export type Teacher = {
   // Banner and colour (see src/lib/branding.ts)
   banner_url: string | null;
   brand_color: string | null;
+  /** Set by an admin: the teacher's page stops taking bookings, payments and class requests. */
+  suspended_at: string | null;
+  suspended_by: string | null;
   // Get paid
   class_price_ngn: number | null;
   created_at: string;
@@ -228,7 +231,7 @@ export type Student = {
   created_at: string;
 };
 
-export type PaymentStatus = "pending" | "success" | "failed" | "abandoned";
+export type PaymentStatus = "pending" | "success" | "failed" | "abandoned" | "reversed";
 
 export type Payment = {
   id: string;
@@ -283,7 +286,15 @@ export type TeacherAvailability = {
   updated_at: string;
 };
 
-export type LedgerReason = "bought" | "booked" | "cancelled_returned" | "teacher_cancelled" | "moved_to_sibling" | "moved_from_sibling";
+export type LedgerReason =
+  | "bought"
+  | "booked"
+  | "cancelled_returned"
+  | "teacher_cancelled"
+  | "moved_to_sibling"
+  | "moved_from_sibling"
+  | "admin_added"
+  | "admin_removed";
 
 export type LedgerRow = {
   id: number;
@@ -294,7 +305,25 @@ export type LedgerRow = {
   payment_id: string | null;
   booking_ids: string[];
   other_student_id: string | null;
+  /** Admin adjustments: the required reason and who made it. */
+  note: string | null;
+  admin_name: string | null;
   created_at: string;
+};
+
+export type AdminRow = { user_id: string; full_name: string; created_at: string };
+
+export type ReconciliationRun = {
+  id: number;
+  trigger: "schedule" | "daily" | "admin";
+  started_at: string;
+  finished_at: string | null;
+  checked: number;
+  added: number;
+  skipped: number;
+  errors: number;
+  details: { reference: string; outcome: "added" | "skipped" | "error"; note: string }[];
+  error: string | null;
 };
 
 export type Booking = {
@@ -380,7 +409,7 @@ export type Database = {
       };
       payments: {
         Row: Payment;
-        Insert: Omit<Payment, "id" | "status" | "subjects" | "refund_terms_accepted_at" | "house_rules_snapshot" | "card_last4" | "card_type" | "paystack_transaction_id" | "channel" | "paid_at" | "last_checked_at" | "created_at" | "updated_at"> &
+        Insert: Omit<Payment, "status" | "subjects" | "refund_terms_accepted_at" | "house_rules_snapshot" | "card_last4" | "card_type" | "paystack_transaction_id" | "channel" | "paid_at" | "last_checked_at" | "created_at" | "updated_at"> &
           Partial<Pick<Payment, "status" | "subjects" | "refund_terms_accepted_at" | "house_rules_snapshot">>;
         Update: Partial<Pick<Payment, "status" | "last_checked_at" | "card_last4" | "card_type">>;
         Relationships: [];
@@ -432,6 +461,19 @@ export type Database = {
         Update: Partial<Pick<HouseRule, "kind" | "text" | "position">>;
         Relationships: [];
       };
+      admins: {
+        Row: AdminRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      reconciliation_runs: {
+        Row: ReconciliationRun;
+        /** Server only (service role). */
+        Insert: Pick<ReconciliationRun, "trigger">;
+        Update: Partial<Pick<ReconciliationRun, "finished_at" | "checked" | "added" | "skipped" | "errors" | "details" | "error">>;
+        Relationships: [];
+      };
       class_requests: {
         Row: ClassRequest;
         Insert: Pick<ClassRequest, "teacher_id" | "name" | "email"> &
@@ -474,6 +516,18 @@ export type Database = {
       };
       replace_house_rules: {
         Args: { p_do: string[]; p_dont: string[] };
+        Returns: undefined;
+      };
+      is_admin: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
+      admin_adjust_credits: {
+        Args: { p_student_id: string; p_teacher_id: string; p_change: number; p_reason: string };
+        Returns: number;
+      };
+      admin_set_teacher_suspended: {
+        Args: { p_teacher_id: string; p_suspended: boolean };
         Returns: undefined;
       };
       accept_terms: {

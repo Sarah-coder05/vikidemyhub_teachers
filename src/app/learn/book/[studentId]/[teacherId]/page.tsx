@@ -43,9 +43,10 @@ async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]
   const schedule = await loadTeacherSchedule(teacherId, now);
   if (!schedule) notFound();
   const move = moving && moving.status === "booked" ? { id: moving.id, startsAt: moving.starts_at } : null;
-  const slots = openSlots(schedule, now, { ignoreBookingId: move?.id }).filter((s) => !move || s.start !== move.startsAt);
-
   const t = schedule.teacher;
+  // A suspended teacher takes no new bookings; classes already booked can still be moved.
+  const paused = Boolean(t.suspended_at) && !move;
+  const slots = paused ? [] : openSlots(schedule, now, { ignoreBookingId: move?.id }).filter((s) => !move || s.start !== move.startsAt);
   const teacherFirst = t.full_name?.split(" ")[0] ?? "your teacher";
 
   return (
@@ -66,6 +67,14 @@ async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]
               <p className="m-0 text-sm text-on-dark">Now pick your class times.</p>
             </div>
           </div>
+        )}
+        {paused && (
+          <p role="alert" className="m-0 rounded-2xl bg-white px-5 py-4 text-[15px]">
+            {t.full_name?.split(" ")[0] ?? "This teacher"} isn&apos;t taking new bookings right now. Classes already booked stay as they are.{" "}
+            <Link href="/learn" className="font-semibold text-brand-dark underline">
+              Back to my classes
+            </Link>
+          </p>
         )}
         {moveId && !move && (
           <p role="alert" className="m-0 rounded-2xl bg-white px-5 py-4 text-[15px]">

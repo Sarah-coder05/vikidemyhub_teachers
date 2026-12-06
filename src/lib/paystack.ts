@@ -12,6 +12,10 @@ import { VIKIDEMY_PERCENT } from "./pricing";
 
 const API = "https://api.paystack.co";
 
+import { isTeachersTransaction, readMetadata, TEACHERS_APP_TAG, TEACHERS_REFERENCE_PREFIX } from "./paystack-tags";
+
+export { isTeachersTransaction, readMetadata, TEACHERS_APP_TAG, TEACHERS_REFERENCE_PREFIX };
+
 export type PaystackMode = "test" | "live";
 
 function secretKey() {
@@ -212,8 +216,11 @@ export async function initializeTransaction(input: {
   callbackUrl: string;
   /** Shown on Paystack's dashboard and the payer's receipt, e.g. "8 class credits · Ngozi Okafor · Grace". */
   description: string;
+  /** The tags every Teachers payment carries (see TEACHERS_APP_TAG). */
+  tags: { teacher_id: string; learner_id: string; purchase_id: string };
   metadata: Record<string, string | number>;
 }): Promise<{ url: string } | { error: string }> {
+  if (!input.reference.startsWith(TEACHERS_REFERENCE_PREFIX)) return { error: "We couldn't open the payment page. Please try again." };
   try {
     const data = await paystack<{ authorization_url: string; reference: string }>("/transaction/initialize", {
       method: "POST",
@@ -230,7 +237,8 @@ export async function initializeTransaction(input: {
           ...input.metadata,
           description: input.description,
           custom_fields: [{ display_name: "Purchase", variable_name: "purchase", value: input.description }],
-          app: "vikidemy-teachers",
+          ...input.tags,
+          app: TEACHERS_APP_TAG,
         },
       },
     });
@@ -252,6 +260,7 @@ export type VerifiedTransaction = {
   paid_at: string | null;
   fees: number | null;
   subaccount: { subaccount_code?: string } | null;
+  metadata?: unknown;
   authorization?: { last4?: string | null; card_type?: string | null; bank?: string | null; channel?: string | null } | null;
 };
 
@@ -264,4 +273,21 @@ export async function verifyTransaction(reference: string): Promise<VerifiedTran
     if (status !== 400 && status !== 404) console.warn("Paystack verify failed", status, e instanceof Error ? e.message : e);
     return null;
   }
+}
+
+export type ListedTransaction = { id: number; status: string; reference: string; amount: number; paid_at: string | null; metadata?: unknown };
+
+/**
+ * Successful transactions in the whole Paystack account (Hub and Teachers) since `from`, newest first.
+ * Callers must filter with isTeachersTransaction. Stops after `maxPages` pages of 100.
+ */
+export async function listSuccessfulTransactions(from: Date, maxPages = 10): Promise<ListedTransaction[]> {
+  const out: ListedTransaction[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const q = new URLSearchParams({ status: "success", from: from.toISOString(), perPage: "100", page: String(page) });
+    const rows = await paystack<ListedTransaction[]>(`/transaction?${q}`);
+    out.push(...rows);
+    if (rows.length < 100) break;
+  }
+  return out;
 }

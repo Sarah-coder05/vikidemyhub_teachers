@@ -7,6 +7,8 @@ import { redirectWithCookies, updateSession } from "@/lib/supabase/proxy";
 const PROTECTED_PREFIXES = ["/accept-terms", "/onboarding", "/dashboard", "/settings", "/earnings", "/schedule", "/classroom"];
 /** The learner area (parents and adult learners). */
 const LEARNER_PREFIXES = ["/learn"];
+/** The admin area. Signed-in only; the pages themselves check the admin role (and show a 404 to anyone else). */
+const ADMIN_PREFIXES = ["/admin"];
 /** Pages a signed-in teacher who is fully set up is sent away from. */
 const GUEST_ONLY = ["/login", "/signup"];
 /** Always reachable, whatever state the teacher is in. */
@@ -48,8 +50,11 @@ export async function proxy(request: NextRequest) {
   if (request.method !== "GET" && request.method !== "HEAD") return getResponse();
 
   if (!userId) {
+    if (matches(pathname, ADMIN_PREFIXES)) return to(`/login?next=${encodeURIComponent(pathname)}`);
     return matches(pathname, PROTECTED_PREFIXES) || matches(pathname, LEARNER_PREFIXES) ? to("/login") : getResponse();
   }
+  // Admins may also be learners or teachers: never run them through the teacher steps here.
+  if (matches(pathname, ADMIN_PREFIXES)) return getResponse();
 
   // /reset-password stays open so a teacher at any stage can recover their account.
   if (isPublicPage(pathname)) return getResponse();

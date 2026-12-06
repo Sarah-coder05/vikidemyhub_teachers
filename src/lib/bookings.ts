@@ -6,7 +6,7 @@ import type { Booking } from "@/types/database";
 
 
 export type TeacherSchedule = {
-  teacher: { id: string; full_name: string | null; email: string; photo_url: string | null; timezone: string; public_slug: string | null };
+  teacher: { id: string; full_name: string | null; email: string; photo_url: string | null; timezone: string; public_slug: string | null; suspended_at: string | null };
   availability: AvailabilityValue;
   /** Booked (not cancelled) classes that haven't ended, plus the window ahead. */
   busy: Pick<Booking, "id" | "starts_at" | "ends_at">[];
@@ -16,7 +16,7 @@ export type TeacherSchedule = {
 export async function loadTeacherSchedule(teacherId: string, now: Date): Promise<TeacherSchedule | null> {
   const admin = createAdminClient();
   const [{ data: teacher }, { data: row }, { data: busy }] = await Promise.all([
-    admin.from("teachers").select("id, full_name, email, photo_url, timezone, public_slug").eq("id", teacherId).maybeSingle(),
+    admin.from("teachers").select("id, full_name, email, photo_url, timezone, public_slug, suspended_at").eq("id", teacherId).maybeSingle(),
     admin.from("teacher_availability").select("*").eq("teacher_id", teacherId).maybeSingle(),
     admin
       .from("bookings")
@@ -65,5 +65,6 @@ export function bookingError(e: { code?: string; hint?: string | null; message?:
   if (e.code === "23P01") return "Someone just booked one of those times. Please pick again.";
   if (e.hint === "balance") return "There aren't enough class credits left for all those times.";
   if (e.hint === "not_booked") return "That class has already been cancelled.";
+  if (e.hint === "suspended") return "This teacher isn't taking new bookings right now. Your classes already booked stay as they are.";
   return "We couldn't book that. Please try again.";
 }

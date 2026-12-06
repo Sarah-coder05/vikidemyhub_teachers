@@ -22,7 +22,11 @@ type Generated = {
     | "reviewer_name" | "tags" | "teacher_id";
   class_requests: "consent_at" | "created_at" | "email" | "id" | "level" | "message" | "name" | "status" | "subject" | "teacher_id";
   credit_balances: "credits_purchased" | "credits_used" | "low_warned_at_purchased" | "student_id" | "teacher_id" | "updated_at";
-  credit_ledger: "booking_ids" | "change" | "created_at" | "id" | "other_student_id" | "payment_id" | "reason" | "student_id" | "teacher_id";
+  admins: "created_at" | "full_name" | "user_id";
+  credit_ledger:
+    | "admin_name" | "booking_ids" | "change" | "created_at" | "id" | "note" | "other_student_id" | "payment_id" | "reason" | "student_id"
+    | "teacher_id";
+  reconciliation_runs: "added" | "checked" | "details" | "error" | "errors" | "finished_at" | "id" | "skipped" | "started_at" | "trigger";
   learners:
     | "created_at" | "cross_border_consent_at" | "email" | "email_day_before" | "email_hour_before" | "email_running_low" | "email_summaries"
     | "full_name" | "id" | "marketing_opt_in" | "marketing_opt_in_at" | "phone" | "privacy_version" | "save_data_default" | "terms_accepted_at"
@@ -40,8 +44,8 @@ type Generated = {
 };
 
 type GeneratedFunctions =
-  | "accept_terms" | "book_classes" | "cancel_booking" | "check_reminders_secret" | "confirm_payment"
-  | "is_valid_legal_version" | "move_credits" | "replace_house_rules" | "reschedule_booking" | "valid_grades";
+  | "accept_terms" | "admin_adjust_credits" | "admin_set_teacher_suspended" | "book_classes" | "cancel_booking" | "check_reminders_secret" | "confirm_payment"
+  | "is_admin" | "is_valid_legal_version" | "move_credits" | "replace_house_rules" | "reschedule_booking" | "valid_grades";
 
 export type SchemaChecks = [
   Expect<Same<Cols<"bookings">, Generated["bookings"]>>,
@@ -50,6 +54,8 @@ export type SchemaChecks = [
   Expect<Same<Cols<"class_requests">, Generated["class_requests"]>>,
   Expect<Same<Cols<"credit_balances">, Generated["credit_balances"]>>,
   Expect<Same<Cols<"credit_ledger">, Generated["credit_ledger"]>>,
+  Expect<Same<Cols<"admins">, Generated["admins"]>>,
+  Expect<Same<Cols<"reconciliation_runs">, Generated["reconciliation_runs"]>>,
   Expect<Same<Cols<"learners">, Generated["learners"]>>,
   Expect<Same<Cols<"payments">, Generated["payments"]>>,
   Expect<Same<Cols<"students">, Generated["students"]>>,

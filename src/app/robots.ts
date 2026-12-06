@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       // Signed-in areas and APIs have nothing for search engines.
-      disallow: ["/api/", "/auth/", "/oauth/", "/dev/", "/learn/", "/dashboard", "/earnings", "/onboarding", "/schedule", "/settings", "/accept-terms", "/check-email", "/reset-password"],
+      disallow: ["/api/", "/admin", "/auth/", "/oauth/", "/dev/", "/learn/", "/dashboard", "/earnings", "/onboarding", "/schedule", "/settings", "/accept-terms", "/check-email", "/reset-password"],
     },
     sitemap: `${appUrl}/sitemap.xml`,
     host: appUrl,

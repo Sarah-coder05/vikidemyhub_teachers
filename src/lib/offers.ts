@@ -43,11 +43,12 @@ export async function loadTeacherOffer(slug: string): Promise<TeacherOffer | nul
   const admin = createAdminClient();
   const { data: t } = await admin
     .from("teachers")
-    .select("id, full_name, photo_url, subjects, grades, class_price_ngn, public_slug, is_public")
+    .select("id, full_name, photo_url, subjects, grades, class_price_ngn, public_slug, is_public, suspended_at")
     .eq("public_slug", slug)
     .eq("is_public", true)
     .maybeSingle();
-  if (!t || !isValidPrice(t.class_price_ngn)) return null;
+  // A suspended teacher's page stops taking payments (see the admin area).
+  if (!t || t.suspended_at || !isValidPrice(t.class_price_ngn)) return null;
 
   const [{ data: payout }, { data: rows }, houseRules] = await Promise.all([
     admin.from("teacher_payout_accounts").select("paystack_mode").eq("teacher_id", t.id).maybeSingle(),

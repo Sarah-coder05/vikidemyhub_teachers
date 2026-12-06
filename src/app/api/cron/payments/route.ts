@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { settleAllRecentPayments } from "@/lib/payments";
+import { reconcilePaystack } from "@/lib/payments";
+
+export const maxDuration = 60;
 
 /**
- * Daily backup check (Vercel Cron, see vercel.json): confirms any payment from the last two days
- * that's still unfinished, e.g. the learner paid but never came back and hasn't opened their dashboard.
+ * Daily backup run of the Paystack reconciliation (Vercel Cron, see vercel.json), in case the
+ * 15-minute Supabase schedule (/api/cron/reconcile) stops.
  * Vercel sends "Authorization: Bearer <CRON_SECRET>".
  */
 export async function GET(request: NextRequest) {
@@ -11,6 +13,6 @@ export async function GET(request: NextRequest) {
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const result = await settleAllRecentPayments();
+  const result = await reconcilePaystack("daily");
   return NextResponse.json(result);
 }

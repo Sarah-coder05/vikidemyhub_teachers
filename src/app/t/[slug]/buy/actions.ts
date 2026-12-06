@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { getSiteUrl } from "@/lib/auth/site-url";
 import { snapshotHouseRules } from "@/lib/house-rules";
@@ -64,7 +65,9 @@ export async function startCheckout(
   if (!mode || !payout || payout.paystack_mode !== mode) return { error: "This teacher isn't taking new bookings right now." };
 
   const reference = newPaymentReference();
+  const purchaseId = randomUUID();
   const { error } = await admin.from("payments").insert({
+    id: purchaseId,
     reference,
     learner_id: learner.id,
     student_id: student.id,
@@ -85,6 +88,7 @@ export async function startCheckout(
     house_rules_snapshot: houseRules.snapshot,
   });
   if (error) {
+    if (error.hint === "suspended") return { error: "This teacher isn't taking new bookings right now." };
     console.error("Creating payment failed", error.message);
     return { error: "We couldn't start the payment. Please try again." };
   }
@@ -99,6 +103,7 @@ export async function startCheckout(
     // Paystack adds ?reference=... when it sends the learner back.
     callbackUrl: `${siteUrl}/learn/paid`,
     description: `${quote.credits} class credits · ${offer.fullName} · ${student.first_name}`,
+    tags: { teacher_id: offer.teacherId, learner_id: learner.id, purchase_id: purchaseId },
     metadata: { student: student.first_name, teacher: offer.fullName, credits: quote.credits, subjects: subjects.join(", ") },
   });
   if ("error" in checkout) {

@@ -54,6 +54,8 @@ export type LedgerEntry = {
   /** Class times for booked / cancelled rows (ISO), already in order. */
   classTimes: string[];
   otherName?: string | null;
+  /** The reason given for an admin adjustment. */
+  note?: string | null;
   teacherFirst: string;
 };
 
@@ -91,6 +93,12 @@ export function ledgerLines(entries: LedgerEntry[], day: (iso: string) => string
           break;
         case "moved_from_sibling":
           text = `${credits.charAt(0).toUpperCase()}${credits.slice(1)} moved from ${e.otherName ?? "another child"}`;
+          break;
+        case "admin_added":
+          text = `${credits.charAt(0).toUpperCase()}${credits.slice(1)} added by Vikidemy${e.note ? `: ${e.note}` : ""}`;
+          break;
+        case "admin_removed":
+          text = `${credits.charAt(0).toUpperCase()}${credits.slice(1)} removed by Vikidemy${e.note ? `: ${e.note}` : ""}`;
           break;
       }
       return { id: e.id, createdAt: e.createdAt, text, change: e.change, balance: total };

@@ -50,6 +50,7 @@ async function Payments() {
         reason: l.reason,
         classTimes: l.booking_ids.map((id) => startOf.get(id)).filter((x): x is string => Boolean(x)).sort(),
         otherName: l.other_student_id ? (nameOf.get(l.other_student_id) ?? null) : null,
+        note: l.note,
         teacherFirst: selected?.teacher?.firstName ?? "Your teacher",
       }),
     ),
