@@ -38,6 +38,7 @@ function buildView(payments: Payment[]) {
       paid: nairaFromKobo(p.amount_kobo),
       paystackFee: nairaFromKobo(p.paystack_fee_kobo),
       vikidemyFee: nairaFromKobo(p.vikidemy_fee_kobo),
+      freeMonth: p.trial,
       receives: nairaFromKobo(teacherReceivesKobo(p)),
       paidOut: isPaidOut(p.paid_at as string, now),
       arrives: weekdayDayMonth(expectedPayoutDay(p.paid_at as string)),

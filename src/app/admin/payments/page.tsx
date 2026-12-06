@@ -83,7 +83,11 @@ async function Payments({ searchParams }: { searchParams: SP }) {
 
       <section className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
         <StatTile label="Total paid" value={koboToNaira(totals.paidKobo)} sub={`${totals.count} successful ${totals.count === 1 ? "payment" : "payments"}`} />
-        <StatTile label="Vikidemy 5%" value={koboToNaira(totals.vikidemyKobo)} sub="Stays in Vikidemy Hub's Paystack balance" />
+        <StatTile
+          label="Vikidemy 5%"
+          value={koboToNaira(totals.vikidemyKobo)}
+          sub={totals.trialCount ? `${totals.trialCount} free-month ${totals.trialCount === 1 ? "payment" : "payments"} had no fee` : "Stays in Vikidemy Hub's Paystack balance"}
+        />
         <StatTile label="To teachers" value={koboToNaira(totals.teachersKobo)} sub={`After Paystack fees of ${koboToNaira(totals.paystackFeeKobo)}`} />
       </section>
       <p className="m-0 -mt-2 text-xs text-muted">
@@ -114,7 +118,9 @@ async function Payments({ searchParams }: { searchParams: SP }) {
                 <td className="px-3 py-2.5 text-right tabular-nums">{p.credits}</td>
                 <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{koboToNaira(p.paidKobo)}</td>
                 <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{koboToNaira(p.paystackFeeKobo)}</td>
-                <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{koboToNaira(p.vikidemyKobo)}</td>
+                <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
+                  {p.trial ? <span className="rounded bg-sky-tint px-1.5 py-0.5 text-xs font-semibold text-brand-dark">Trial, no fee</span> : koboToNaira(p.vikidemyKobo)}
+                </td>
                 <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{koboToNaira(p.teacherShareKobo)}</td>
                 <td className="px-3 py-2.5 font-mono text-xs">
                   {p.reference}

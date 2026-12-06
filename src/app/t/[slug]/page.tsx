@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { posterUrl } from "@/lib/cloudinary";
 import { getTeacherOffer, type TeacherOffer } from "@/lib/offers";
 import { naira } from "@/lib/pricing";
+import { bundleHeldNote } from "@/lib/trial";
 import { bannerFor } from "@/lib/branding";
 import { TeacherBanner } from "@/components/teacher-banner";
 import { compressGrades, sortGrades } from "@/lib/grades";
@@ -515,6 +517,36 @@ function AwardIcon() {
   );
 }
 
+/** The bundles as of now: during the teacher's free month, bundles over 8 class credits show when they open. */
+async function BundleListNow({ offer }: { offer: TeacherOffer }) {
+  await connection();
+  const now = new Date();
+  return <BundleList offer={offer} held={Object.fromEntries(offer.bundles.map((b) => [b.credits, bundleHeldNote(b.credits, offer, now)]))} />;
+}
+
+function BundleList({ offer, held }: { offer: TeacherOffer; held: Record<number, string | null> }) {
+  return (
+    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      {offer.bundles.map((b) => (
+        <li
+          key={b.credits}
+          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-[15px] ${held[b.credits] ? "border-dashed border-line text-muted" : "border-line"}`}
+        >
+          <span>
+            <span className="font-semibold">{b.credits} class credits</span>
+            {held[b.credits] ? (
+              <span className="ml-1.5 text-[13px]">{held[b.credits]}</span>
+            ) : (
+              b.savingNgn > 0 && <span className="ml-1.5 text-[13px] text-brand-dark">save {naira(b.savingNgn)}</span>
+            )}
+          </span>
+          <span className="font-semibold tabular-nums">{naira(b.totalNgn)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function OfferCard({ offer }: { offer: TeacherOffer }) {
   const cheapest = Math.min(...offer.bundles.map((b) => b.perClassNgn));
   return (
@@ -529,17 +561,9 @@ function OfferCard({ offer }: { offer: TeacherOffer }) {
           From <span className="font-semibold text-ink">{naira(cheapest)}</span> a class. 1 class credit = 1 hour of class.
         </p>
       </div>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {offer.bundles.map((b) => (
-          <li key={b.credits} className="flex items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-[15px]">
-            <span>
-              <span className="font-semibold">{b.credits} class credits</span>
-              {b.savingNgn > 0 && <span className="ml-1.5 text-[13px] text-brand-dark">save {naira(b.savingNgn)}</span>}
-            </span>
-            <span className="font-semibold tabular-nums">{naira(b.totalNgn)}</span>
-          </li>
-        ))}
-      </ul>
+      <Suspense fallback={<BundleList offer={offer} held={{}} />}>
+        <BundleListNow offer={offer} />
+      </Suspense>
       <Link
         href={`/t/${offer.slug}/join`}
         className="flex min-h-[50px] items-center justify-center rounded-[10px] bg-brand px-6 text-base font-semibold text-white hover:bg-brand-dark"

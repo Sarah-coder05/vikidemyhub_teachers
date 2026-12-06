@@ -35,7 +35,7 @@ type Generated = {
     | "amount_kobo" | "card_last4" | "card_type" | "channel" | "created_at" | "credits" | "discount_percent" | "id" | "last_checked_at"
     | "learner_id" | "paid_at" | "payer_email" | "payer_name" | "paystack_fee_kobo" | "paystack_mode" | "paystack_subaccount_code"
     | "paystack_transaction_id" | "reference" | "refund_terms_accepted_at" | "house_rules_snapshot" | "status" | "student_id" | "student_name" | "subjects"
-    | "teacher_id" | "teacher_share_kobo" | "updated_at" | "vikidemy_fee_kobo";
+    | "teacher_id" | "teacher_share_kobo" | "trial" | "updated_at" | "vikidemy_fee_kobo";
   students: "age" | "created_at" | "first_name" | "guardian_consent_at" | "id" | "is_self" | "last_name" | "learner_id" | "level" | "subject";
   teacher_availability: "book_ahead_weeks" | "break_minutes" | "created_at" | "days_off" | "min_notice_hours" | "teacher_id" | "updated_at" | "weekly";
   teacher_bundles: "credits" | "discount_percent" | "enabled" | "teacher_id" | "updated_at";

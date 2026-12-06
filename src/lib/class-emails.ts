@@ -2,6 +2,7 @@ import "server-only";
 import { subjectLine, subjectsFor } from "./bookings";
 import { escapeHtml, sendEmail } from "./email";
 import { shouldWarnRunningLow } from "./learner-rules";
+import { trialEmailDue, type TrialEmail } from "./trial";
 import { naira } from "./pricing";
 import { loadTeacherOffer } from "./offers";
 import { classesIcs } from "./classroom-rules";
@@ -472,7 +473,70 @@ export async function sendDueReminders(now = new Date()) {
       .catch((e) => console.warn("Running-low email failed", e instanceof Error ? e.message : e));
   }
 
-  return { hour: hour?.length ?? 0, day: day?.length ?? 0, sent, runningLow: low };
+  const freeMonth = await sendTrialEmails(now);
+  return { hour: hour?.length ?? 0, day: day?.length ?? 0, sent, runningLow: low, freeMonth };
+}
+
+// ---------------------------------------------------------------------------
+// Free month (see src/lib/trial.ts): 7 days before it ends, 1 day before, and when it ends
+// ---------------------------------------------------------------------------
+
+async function sendTrialEmails(now: Date) {
+  const admin = createAdminClient();
+  // Free months ending within the next 7 days or in the last 2 (a late run still sends the "ended" email).
+  const { data: teachers } = await admin
+    .from("teachers")
+    .select("id, email, full_name, timezone, trial_started_at, trial_ends_at, trial_email_sent")
+    .not("trial_ends_at", "is", null)
+    .lte("trial_ends_at", new Date(now.getTime() + 7 * 86_400_000).toISOString())
+    .gte("trial_ends_at", new Date(now.getTime() - 2 * 86_400_000).toISOString());
+  let sent = 0;
+  for (const t of teachers ?? []) {
+    const due = trialEmailDue({ trialStartedAt: t.trial_started_at, trialEndsAt: t.trial_ends_at }, t.trial_email_sent, now);
+    if (!due) continue;
+    // Claim it first, so two runs never send the same email.
+    let claim = admin.from("teachers").update({ trial_email_sent: due }).eq("id", t.id);
+    claim = t.trial_email_sent ? claim.eq("trial_email_sent", t.trial_email_sent) : claim.is("trial_email_sent", null);
+    const { data: claimed } = await claim.select("id");
+    if (!claimed?.length) continue;
+    await emailTrialReminder(t, due)
+      .then(() => sent++)
+      .catch((e) => console.warn("Free month email failed", t.id, e instanceof Error ? e.message : e));
+  }
+  return sent;
+}
+
+export async function emailTrialReminder(
+  t: { email: string; full_name: string | null; timezone: string; trial_ends_at: string | null },
+  which: TrialEmail,
+) {
+  const ends = t.trial_ends_at
+    ? new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true, timeZone: t.timezone }).format(
+        new Date(t.trial_ends_at),
+      )
+    : "";
+  const copy = {
+    "7d": {
+      subject: "Your free month ends in 7 days",
+      title: "7 days left of your free month",
+      body: `Until ${escapeHtml(ends)} there's no Vikidemy fee: you keep everything from each payment except Paystack's charge. After that, Vikidemy's 5% applies to new payments, and learners can buy bundles of more than 8 class credits again.`,
+    },
+    "1d": {
+      subject: "Your free month ends tomorrow",
+      title: "Your free month ends tomorrow",
+      body: `It ends ${escapeHtml(ends)}. Payments made before then still have no Vikidemy fee. From then on, Vikidemy's 5% applies to new payments, and learners can buy bundles of more than 8 class credits again.`,
+    },
+    ended: {
+      subject: "Your free month has ended",
+      title: "Your free month has ended",
+      body: `From now on Vikidemy's 5% applies to new payments, and Paystack's charge still comes out of your side as before. Learners can now buy every bundle you offer, including bundles of more than 8 class credits. Payments made during your free month aren't affected.`,
+    },
+  }[which];
+  await sendEmail({
+    to: t.email,
+    subject: copy.subject,
+    html: layout(`${hi(t.full_name)}${h1(copy.title)}${para(copy.body)}${button(`${SITE}/earnings`, "See my earnings")}`, teacherFooter),
+  });
 }
 
 /** To a teacher when a family deletes their account: which future classes were cancelled. */

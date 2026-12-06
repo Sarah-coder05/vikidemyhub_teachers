@@ -74,6 +74,8 @@ export type AdminPayment = {
   reference: string;
   status: PaymentStatus;
   mode: "test" | "live";
+  /** Made during the teacher's free month: no Vikidemy fee. */
+  trial: boolean;
   creditsAdded: boolean;
 };
 
@@ -121,6 +123,7 @@ export async function loadAdminPayments(supabase: Db, f: PaymentFilters) {
     reference: p.reference,
     status: p.status,
     mode: p.paystack_mode,
+    trial: p.trial,
     creditsAdded: addedSet.has(p.id),
   }));
 
@@ -131,6 +134,7 @@ export async function loadAdminPayments(supabase: Db, f: PaymentFilters) {
     vikidemyKobo: ok.reduce((s, p) => s + p.vikidemyKobo, 0),
     teachersKobo: ok.reduce((s, p) => s + p.teacherShareKobo, 0),
     paystackFeeKobo: ok.reduce((s, p) => s + p.paystackFeeKobo, 0),
+    trialCount: ok.filter((p) => p.trial).length,
   };
   return { list, totals, truncated: rows.length === PAYMENT_ROW_LIMIT };
 }

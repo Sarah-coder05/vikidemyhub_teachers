@@ -41,6 +41,8 @@ export async function emailTeacherAboutPayment(p: Payment) {
 /** The email itself (separate so it can be previewed without sending). */
 export function buildPaymentEmail(
   p: Pick<Payment, "student_name" | "payer_name" | "credits" | "amount_kobo" | "paystack_fee_kobo" | "vikidemy_fee_kobo"> & {
+    /** Paid during the teacher's free month: no Vikidemy fee. */
+    trial?: boolean;
     paid_at: string;
     subjects?: string[];
   },
@@ -74,7 +76,7 @@ export function buildPaymentEmail(
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;border-radius:12px;padding:12px 18px">
     ${row("Learner paid", nairaFromKobo(p.amount_kobo), true)}
     ${row("Paystack fee", `− ${nairaFromKobo(p.paystack_fee_kobo)}`)}
-    ${row(`Vikidemy (${VIKIDEMY_PERCENT}%)`, `− ${nairaFromKobo(p.vikidemy_fee_kobo)}`)}
+    ${p.trial ? row("Vikidemy (free month)", "No fee") : row(`Vikidemy (${VIKIDEMY_PERCENT}%)`, `− ${nairaFromKobo(p.vikidemy_fee_kobo)}`)}
     <tr><td colspan="2" style="border-top:1px solid #e5e7eb;padding-top:10px"></td></tr>
     <tr><td style="font-size:15px;font-weight:600">You receive</td><td align="right" style="font-size:24px;font-weight:700;color:#11809f">${receives}</td></tr>
   </table>

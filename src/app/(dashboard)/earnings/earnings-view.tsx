@@ -15,6 +15,8 @@ export type EarningsRow = {
   paid: string;
   paystackFee: string;
   vikidemyFee: string;
+  /** Paid during the teacher's free month: no Vikidemy fee. */
+  freeMonth: boolean;
   receives: string;
   paidOut: boolean;
   arrives: string;
@@ -175,8 +177,8 @@ export function EarningsView({ rows, bank, publicSlug }: { rows: EarningsRow[]; 
               <dd className="m-0 tabular-nums">− {selected.paystackFee}</dd>
             </div>
             <div className="flex justify-between gap-3 text-muted">
-              <dt>Vikidemy ({VIKIDEMY_PERCENT}%)</dt>
-              <dd className="m-0 tabular-nums">− {selected.vikidemyFee}</dd>
+              <dt>{selected.freeMonth ? "Vikidemy (free month)" : `Vikidemy (${VIKIDEMY_PERCENT}%)`}</dt>
+              <dd className="m-0 tabular-nums">{selected.freeMonth ? "No fee" : `− ${selected.vikidemyFee}`}</dd>
             </div>
             <div className="mt-1 flex items-end justify-between gap-3 border-t border-line pt-3">
               <dt className="font-semibold">You receive</dt>

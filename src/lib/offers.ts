@@ -23,7 +23,11 @@ export type TeacherOffer = {
   grades: string[];
   houseRules: HouseRules;
   priceNgn: number;
+  /** Every bundle the teacher has on, at the normal split. Apply the free month with src/lib/trial.ts at the payment's time. */
   bundles: BundleQuote[];
+  /** The teacher's free month (null until their first live payment). */
+  trialStartedAt: string | null;
+  trialEndsAt: string | null;
 };
 
 export async function getTeacherOffer(slug: string): Promise<TeacherOffer | null> {
@@ -43,7 +47,7 @@ export async function loadTeacherOffer(slug: string): Promise<TeacherOffer | nul
   const admin = createAdminClient();
   const { data: t } = await admin
     .from("teachers")
-    .select("id, full_name, photo_url, subjects, grades, class_price_ngn, public_slug, is_public, suspended_at")
+    .select("id, full_name, photo_url, subjects, grades, class_price_ngn, public_slug, is_public, suspended_at, trial_started_at, trial_ends_at")
     .eq("public_slug", slug)
     .eq("is_public", true)
     .maybeSingle();
@@ -78,6 +82,8 @@ export async function loadTeacherOffer(slug: string): Promise<TeacherOffer | nul
     houseRules,
     priceNgn: t.class_price_ngn as number,
     bundles,
+    trialStartedAt: t.trial_started_at,
+    trialEndsAt: t.trial_ends_at,
   };
 }
 

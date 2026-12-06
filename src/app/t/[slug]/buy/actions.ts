@@ -8,6 +8,7 @@ import { MAX_BUNDLE_SUBJECTS, SUBJECT_MAX_LENGTH } from "@/lib/learner-options";
 import { loadTeacherOffer } from "@/lib/offers";
 import { newPaymentReference } from "@/lib/payments";
 import { initializeTransaction, paystackMode } from "@/lib/paystack";
+import { bundleAvailable, quoteAt, TRIAL_MAX_CREDITS } from "@/lib/trial";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -47,8 +48,14 @@ export async function startCheckout(
 
   const offer = await loadTeacherOffer(slug);
   if (!offer) return { error: "This teacher isn't taking new bookings right now." };
-  const quote = offer.bundles.find((b) => b.credits === credits);
-  if (!quote) return { error: "That bundle isn't available any more. Please choose another." };
+  const bundle = offer.bundles.find((b) => b.credits === credits);
+  if (!bundle) return { error: "That bundle isn't available any more. Please choose another." };
+  // The free month is decided by the payment's time: now, when Paystack's split is fixed.
+  const paidAt = new Date();
+  if (!bundleAvailable(credits, offer, paidAt)) {
+    return { error: `For now you can buy up to ${TRIAL_MAX_CREDITS} class credits at a time. Please choose a smaller bundle.` };
+  }
+  const { quote, trial } = quoteAt(bundle, offer, paidAt);
 
   // Keep a copy of exactly the house rules the learner agreed to, so later edits can't change it.
   const agreedAt = new Date();
@@ -84,6 +91,7 @@ export async function startCheckout(
     teacher_share_kobo: quote.teacherReceivesKobo,
     paystack_subaccount_code: payout.paystack_subaccount_code,
     paystack_mode: mode,
+    trial,
     refund_terms_accepted_at: agreedAt.toISOString(),
     house_rules_snapshot: houseRules.snapshot,
   });

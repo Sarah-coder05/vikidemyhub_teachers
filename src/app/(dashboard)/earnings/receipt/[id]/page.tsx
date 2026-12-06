@@ -37,7 +37,7 @@ async function Receipt({ params }: { params: PageProps<"/earnings/receipt/[id]">
   const rows: [string, string, boolean?][] = [
     ["Learner paid", nairaFromKobo(p.amount_kobo), true],
     ["Paystack fee", `− ${nairaFromKobo(p.paystack_fee_kobo)}`],
-    [`Vikidemy (${VIKIDEMY_PERCENT}%)`, `− ${nairaFromKobo(p.vikidemy_fee_kobo)}`],
+    p.trial ? ["Vikidemy (free month)", "No fee"] : [`Vikidemy (${VIKIDEMY_PERCENT}%)`, `− ${nairaFromKobo(p.vikidemy_fee_kobo)}`],
   ];
   const meta: [string, string][] = [
     ["Date paid", longDate(p.paid_at)],

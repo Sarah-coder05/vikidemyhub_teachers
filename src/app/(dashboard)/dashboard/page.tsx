@@ -6,6 +6,7 @@ import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
 import { getCurrentTeacher } from "@/lib/auth/dal";
 import { settleTeacherPayments } from "@/lib/payments";
 import { todayIn } from "@/lib/availability";
+import { TRIAL_MAX_CREDITS, trialDaysLeft, trialState } from "@/lib/trial";
 import { paystackMode } from "@/lib/paystack";
 import { zonedToUtc } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
@@ -63,6 +64,7 @@ async function Dashboard() {
         <MobileTopBar />
         <main className="flex flex-col gap-6 px-[clamp(20px,3vw,44px)] py-7">
           <Header teacher={teacher} />
+          <FreeMonth teacher={teacher} />
           {!(teacher.is_public && paymentsDone && availabilityDone) && (
             <GettingStarted profileDone={teacher.is_public} paymentsDone={paymentsDone} availabilityDone={availabilityDone} />
           )}
@@ -73,6 +75,32 @@ async function Dashboard() {
         </main>
       </div>
     </div>
+  );
+}
+
+/** "Free month: X days left" while the teacher's 30 days without a Vikidemy fee are running. */
+function FreeMonth({ teacher }: { teacher: Teacher }) {
+  const dates = { trialStartedAt: teacher.trial_started_at, trialEndsAt: teacher.trial_ends_at };
+  const now = new Date();
+  const state = trialState(dates, now);
+  if (state === "ended") return null;
+  const days = trialDaysLeft(dates, now);
+  const ends = teacher.trial_ends_at
+    ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: teacher.timezone }).format(new Date(teacher.trial_ends_at))
+    : null;
+  return (
+    <section aria-label="Free month" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sky-tint px-5 py-4">
+      <div>
+        <p className="m-0 text-[17px] font-semibold">
+          {state === "active" ? `Free month: ${days} ${days === 1 ? "day" : "days"} left` : "Your free month starts with your first payment"}
+        </p>
+        <p className="m-0 text-sm text-muted">
+          {state === "active"
+            ? `No Vikidemy fee until ${ends}: you keep everything except Paystack's charge. Learners can buy up to ${TRIAL_MAX_CREDITS} class credits at a time until then.`
+            : `For 30 days from your first learner payment there's no Vikidemy fee: you keep everything except Paystack's charge.`}
+        </p>
+      </div>
+    </section>
   );
 }
 

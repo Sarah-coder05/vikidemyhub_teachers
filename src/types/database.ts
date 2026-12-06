@@ -46,6 +46,11 @@ export type Teacher = {
   /** Set by an admin: the teacher's page stops taking bookings, payments and class requests. */
   suspended_at: string | null;
   suspended_by: string | null;
+  /** The free month (see src/lib/trial.ts): set by the first successful live payment. */
+  trial_started_at: string | null;
+  trial_ends_at: string | null;
+  /** The last free-month email sent. Server only. */
+  trial_email_sent: "7d" | "1d" | "ended" | null;
   // Get paid
   class_price_ngn: number | null;
   created_at: string;
@@ -83,6 +88,8 @@ export type TeacherUpdate = Partial<
     | "banner_url"
     | "brand_color"
     | "class_price_ngn"
+    // Server only (service role): teachers have no UPDATE grant on this column.
+    | "trial_email_sent"
   >
 >;
 
@@ -261,6 +268,8 @@ export type Payment = {
   house_rules_snapshot: import("@/lib/house-rules").HouseRulesSnapshot | null;
   card_last4: string | null;
   card_type: string | null;
+  /** Made during the teacher's free month: no Vikidemy fee. */
+  trial: boolean;
   created_at: string;
   updated_at: string;
 };

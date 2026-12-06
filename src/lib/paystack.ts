@@ -1,7 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cacheLife, cacheTag } from "next/cache";
-import { VIKIDEMY_PERCENT } from "./pricing";
 
 /**
  * Paystack (the same Paystack business as Vikidemy Hub).
@@ -135,7 +134,9 @@ export async function saveSubaccount(input: {
     business_name: input.businessName.slice(0, 100),
     settlement_bank: input.bankCode,
     account_number: input.accountNumber,
-    percentage_charge: VIKIDEMY_PERCENT,
+    // 0%: Vikidemy's share is always sent per payment as transaction_charge (5%, or 0 during the
+    // teacher's free month), so a charge of 0 can never fall back to a default split.
+    percentage_charge: 0,
     description: "Vikidemy Teachers payout",
     metadata: JSON.stringify({ app: "vikidemy-teachers", teacher_id: input.teacherId }),
   };
@@ -212,6 +213,7 @@ export async function initializeTransaction(input: {
   amountKobo: number;
   reference: string;
   subaccountCode: string;
+  /** Vikidemy's share in kobo; 0 during the teacher's free month. Always sent, even when 0. */
   vikidemyFeeKobo: number;
   callbackUrl: string;
   /** Shown on Paystack's dashboard and the payer's receipt, e.g. "8 class credits · Ngozi Okafor · Grace". */

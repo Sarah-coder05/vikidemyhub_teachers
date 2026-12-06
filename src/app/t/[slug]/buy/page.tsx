@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ShieldCheckIcon } from "@/components/dashboard/nav-icons";
 import { getTeacherOffer } from "@/lib/offers";
+import { bundleHeldNote } from "@/lib/trial";
 import { createClient } from "@/lib/supabase/server";
 import { hasHouseRules, houseRulesVersion } from "@/lib/house-rules";
 import { BundlePicker } from "./bundle-picker";
@@ -58,6 +59,8 @@ async function Buy({ params }: { params: PageProps<"/t/[slug]/buy">["params"] })
     );
   }
 
+  // During the teacher's free month, bundles over 8 class credits are shown but held back.
+  const now = new Date();
   const { data: students } = await supabase
     .from("students")
     .select("id, first_name, is_self")
@@ -79,6 +82,7 @@ async function Buy({ params }: { params: PageProps<"/t/[slug]/buy">["params"] })
         totalNgn: b.totalNgn,
         perClassNgn: b.perClassNgn,
         savingNgn: b.savingNgn,
+        held: bundleHeldNote(b.credits, offer, now),
       }))}
       students={students ?? []}
     />

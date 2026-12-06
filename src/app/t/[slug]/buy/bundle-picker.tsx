@@ -12,7 +12,8 @@ import type { BundleSize } from "@/types/database";
 import { startCheckout } from "./actions";
 import { ButtonSpinner } from "@/components/loading";
 
-type Bundle = { credits: BundleSize; totalNgn: number; perClassNgn: number; savingNgn: number };
+/** `held`: shown but can't be bought yet, e.g. "Available from 31 Dec". */
+type Bundle = { credits: BundleSize; totalNgn: number; perClassNgn: number; savingNgn: number; held: string | null };
 type StudentOption = { id: string; first_name: string; is_self: boolean };
 
 export function BundlePicker({
@@ -32,7 +33,10 @@ export function BundlePicker({
   const router = useRouter();
   // "Most chosen": the middle bundle when there are three, else the 8-class credit one if offered.
   const popular = bundles.length === 3 ? bundles[1].credits : bundles.find((b) => b.credits === 8)?.credits;
-  const [selected, setSelected] = useState<BundleSize>(popular ?? bundles[0].credits);
+  const buyable = bundles.filter((b) => !b.held);
+  const [selected, setSelected] = useState<BundleSize>(
+    buyable.some((b) => b.credits === popular) ? (popular as BundleSize) : (buyable.at(-1) ?? bundles[0]).credits,
+  );
   const [studentId, setStudentId] = useState(students[0]?.id ?? "");
   // What the classes are for. With a one-subject teacher, that subject is picked already.
   const [subjects, setSubjects] = useState<string[]>(teacher.subjects.length === 1 ? [...teacher.subjects] : []);
@@ -184,16 +188,22 @@ export function BundlePicker({
 
         <div role="radiogroup" aria-label="Bundle" className="flex flex-col gap-3">
           {bundles.map((b) => {
-            const on = b.credits === selected;
+            const on = b.credits === selected && !b.held;
             return (
               <button
                 key={b.credits}
                 type="button"
                 role="radio"
                 aria-checked={on}
+                aria-disabled={b.held ? true : undefined}
+                disabled={Boolean(b.held)}
                 onClick={() => setSelected(b.credits)}
-                className={`flex cursor-pointer items-center gap-4 rounded-2xl border bg-white px-5 py-4 text-left text-ink ${
-                  on ? "border-brand shadow-[0_0_0_1px_var(--color-brand),0_8px_24px_rgba(17,128,159,0.12)]" : "border-line hover:border-line-strong"
+                className={`flex items-center gap-4 rounded-2xl border bg-white px-5 py-4 text-left text-ink ${
+                  b.held
+                    ? "cursor-not-allowed border-dashed border-line opacity-70"
+                    : on
+                      ? "cursor-pointer border-brand shadow-[0_0_0_1px_var(--color-brand),0_8px_24px_rgba(17,128,159,0.12)]"
+                      : "cursor-pointer border-line hover:border-line-strong"
                 }`}
               >
                 <span
@@ -206,8 +216,9 @@ export function BundlePicker({
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex flex-wrap items-center gap-2 text-lg font-semibold">
-                    {b.credits} credits
-                    {b.credits === popular && (
+                    {b.credits} class credits
+                    {b.held && <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-muted">{b.held}</span>}
+                    {b.credits === popular && !b.held && (
                       <span className="rounded-full bg-sky px-2.5 py-0.5 text-xs font-semibold text-ink">Most chosen</span>
                     )}
                   </span>
