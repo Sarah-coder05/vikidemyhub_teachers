@@ -9,11 +9,14 @@ export async function sendEmail({
   subject,
   html,
   replyTo,
+  attachments,
 }: {
   to: string;
   subject: string;
   html: string;
   replyTo?: string;
+  /** Files to attach, e.g. a calendar file: { filename: "classes.ics", content: "BEGIN:VCALENDAR…", contentType: "text/calendar" }. */
+  attachments?: { filename: string; content: string; contentType: string }[];
 }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
@@ -25,7 +28,14 @@ export async function sendEmail({
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to, subject, html, reply_to: replyTo }),
+      body: JSON.stringify({
+        from,
+        to,
+        subject,
+        html,
+        reply_to: replyTo,
+        attachments: attachments?.map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString("base64"), content_type: a.contentType })),
+      }),
       cache: "no-store",
     });
     if (!res.ok) console.warn("Resend refused email", res.status, (await res.text().catch(() => "")).slice(0, 300));

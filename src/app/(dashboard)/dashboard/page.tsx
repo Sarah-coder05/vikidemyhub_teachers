@@ -5,7 +5,9 @@ import { ProfileMenu } from "@/components/dashboard/profile-menu";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
 import { getCurrentTeacher } from "@/lib/auth/dal";
 import { settleTeacherPayments } from "@/lib/payments";
+import { todayIn } from "@/lib/availability";
 import { paystackMode } from "@/lib/paystack";
+import { zonedToUtc } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
 import type { ClassFeedback, ClassRequest, Teacher } from "@/types/database";
 import { ReportReview } from "./report-review";
@@ -24,12 +26,13 @@ export default function DashboardPage() {
 async function Dashboard() {
   const teacher = await getCurrentTeacher("/dashboard");
   await settleTeacherPayments(teacher.id).catch(() => {});
-  // TODO: count from the students / sessions tables once they exist.
-  const studentCount = 0;
-  const sessionsToday = 0;
-  const logsToWrite = 0;
   const supabase = await createClient();
-  const [{ data: requests }, { data: payout }, { data: availability }, { data: feedback }] = await Promise.all([
+  // "Today" is the teacher's own calendar day, in their time zone.
+  const today = todayIn(teacher.timezone);
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const dayStart = zonedToUtc(today, 0, teacher.timezone).toISOString();
+  const dayEnd = zonedToUtc(tomorrow, 0, teacher.timezone).toISOString();
+  const [{ data: requests }, { data: payout }, { data: availability }, { data: feedback }, { count: classesToday }, { count: students }] = await Promise.all([
     supabase.from("class_requests").select("*").eq("teacher_id", teacher.id).order("created_at", { ascending: false }).limit(5),
     supabase.from("teacher_payout_accounts").select("paystack_mode").eq("teacher_id", teacher.id).maybeSingle(),
     supabase.from("teacher_availability").select("weekly").eq("teacher_id", teacher.id).maybeSingle(),
@@ -39,7 +42,17 @@ async function Dashboard() {
       .eq("teacher_id", teacher.id)
       .order("created_at", { ascending: false })
       .limit(5),
+    supabase
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("teacher_id", teacher.id)
+      .eq("status", "booked")
+      .gte("starts_at", dayStart)
+      .lt("starts_at", dayEnd),
+    // A student is anyone who has bought class credits with this teacher.
+    supabase.from("credit_balances").select("student_id", { count: "exact", head: true }).eq("teacher_id", teacher.id),
   ]);
+  const studentCount = students ?? 0;
   const paymentsDone = Boolean(payout && payout.paystack_mode === paystackMode() && teacher.class_price_ngn);
   const availabilityDone = Boolean(availability && Object.keys(availability.weekly ?? {}).length);
 
@@ -55,12 +68,7 @@ async function Dashboard() {
           )}
           {requests && requests.length > 0 && <ClassRequests requests={requests} timezone={teacher.timezone} />}
           {feedback && feedback.length > 0 && <Feedback items={feedback} slug={teacher.is_public ? teacher.public_slug : null} />}
-          <Stats
-            sessionsToday={sessionsToday}
-            studentCount={studentCount}
-            limit={null}
-            logsToWrite={logsToWrite}
-          />
+          <Stats classesToday={classesToday ?? 0} studentCount={studentCount} limit={null} />
           <UpcomingSessions />
         </main>
       </div>
@@ -293,26 +301,15 @@ function ClassRequests({ requests, timezone }: { requests: ClassRequest[]; timez
   );
 }
 
-function Stats({
-  sessionsToday,
-  studentCount,
-  limit,
-  logsToWrite,
-}: {
-  sessionsToday: number;
-  studentCount: number;
-  limit: number | null;
-  logsToWrite: number;
-}) {
+function Stats({ classesToday, studentCount, limit }: { classesToday: number; studentCount: number; limit: number | null }) {
   return (
     <section className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-      <StatCard label="Sessions today" value={sessionsToday} />
+      <StatCard label="Classes today" value={classesToday} />
       <StatCard
         label="Students"
         value={studentCount}
         suffix={limit ? <span className="text-base font-medium text-muted">of {limit}</span> : null}
       />
-      <StatCard label="Logs to write" value={logsToWrite} />
     </section>
   );
 }

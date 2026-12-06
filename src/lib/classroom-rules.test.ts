@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { checkFeedback, classClock, classIcs, roomState, untilLabel } from "./classroom-rules";
+import { checkFeedback, classClock, classesIcs, classIcs, roomState, untilLabel } from "./classroom-rules";
 
 const booking = { status: "booked", starts_at: "2026-11-24T16:00:00Z", ends_at: "2026-11-24T17:00:00Z" };
 const at = (iso: string) => new Date(iso);
@@ -33,4 +33,21 @@ describe("calendar file", () => {
     assert.match(ics, /DTEND:20261124T170000Z/);
     assert.match(ics, /SUMMARY:English\\, with Ngozi/);
   });
+});
+
+describe("calendar file for a booking email", () => {
+  const two = classesIcs([
+    { id: "a1", startsAt: "2026-12-08T15:00:00Z", endsAt: "2026-12-08T16:00:00Z", title: "Maths with Ada", url: "https://teachers.vikidemyhub.com/learn/class/a1" },
+    { id: "b2", startsAt: "2026-12-10T15:00:00Z", endsAt: "2026-12-10T16:00:00Z", title: "Maths with Ada", url: "https://teachers.vikidemyhub.com/learn/class/b2" },
+  ]);
+  it("holds one event per class in one calendar", () => {
+    assert.equal(two.match(/BEGIN:VCALENDAR/g)?.length, 1);
+    assert.equal(two.match(/BEGIN:VEVENT/g)?.length, 2);
+    assert.equal(two.match(/END:VEVENT/g)?.length, 2);
+  });
+  it("uses UTC times and stable ids", () => {
+    assert.match(two, /UID:a1@teachers\.vikidemyhub\.com\r\n/);
+    assert.match(two, /DTSTART:20261208T150000Z\r\nDTEND:20261208T160000Z/);
+  });
+  it("is unchanged for a single class", () => assert.equal(classIcs({ id: "a1", startsAt: "2026-12-08T15:00:00Z", endsAt: "2026-12-08T16:00:00Z", title: "T", url: "u" }).match(/BEGIN:VEVENT/g)?.length, 1));
 });

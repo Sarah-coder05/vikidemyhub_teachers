@@ -53,16 +53,27 @@ export function checkFeedback(input: { rating?: unknown; tags?: unknown }): { ra
 }
 
 /** A calendar file for one class (Add to calendar). */
-export function classIcs(c: { id: string; startsAt: string; endsAt: string; title: string; url: string }) {
+export function classIcs(c: IcsClass) {
+  return classesIcs([c]);
+}
+
+type IcsClass = { id: string; startsAt: string; endsAt: string; title: string; url: string };
+
+/** One .ics calendar file holding several classes (e.g. everything booked in one go). */
+export function classesIcs(list: IcsClass[]) {
   const stamp = (d: string | Date) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const esc = (s: string) => s.replace(/[\\;,]/g, (m) => `\\${m}`).replace(/\n/g, "\\n");
+  const now = stamp(new Date());
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Vikidemy Teachers//Classes//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    ...list.flatMap((c) => [
     "BEGIN:VEVENT",
     `UID:${c.id}@teachers.vikidemyhub.com`,
-    `DTSTAMP:${stamp(new Date())}`,
+    `DTSTAMP:${now}`,
     `DTSTART:${stamp(c.startsAt)}`,
     `DTEND:${stamp(c.endsAt)}`,
     `SUMMARY:${esc(c.title)}`,
@@ -74,6 +85,7 @@ export function classIcs(c: { id: string; startsAt: string; endsAt: string; titl
     `DESCRIPTION:${esc(c.title)}`,
     "END:VALARM",
     "END:VEVENT",
+    ]),
     "END:VCALENDAR",
     "",
   ].join("\r\n");

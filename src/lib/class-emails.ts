@@ -4,6 +4,7 @@ import { escapeHtml, sendEmail } from "./email";
 import { shouldWarnRunningLow } from "./learner-rules";
 import { naira } from "./pricing";
 import { loadTeacherOffer } from "./offers";
+import { classesIcs } from "./classroom-rules";
 import { classTime, clock } from "./slots";
 import { createAdminClient } from "./supabase/admin";
 import type { Booking } from "@/types/database";
@@ -170,11 +171,27 @@ export async function emailClassesBooked(p: ClassPeople, starts: string[], booki
   const payer = first(p.learner.full_name, "A parent");
   const studentFull = escapeHtml([p.student.first_name, p.student.last_name].filter(Boolean).join(" "));
   const ics = `${SITE}/learn/calendar?ids=${bookingIds.join(",")}`;
+  // The same classes as a calendar file attached to each email, so adding them needs no login.
+  const { data: booked } = bookingIds.length
+    ? await createAdminClient().from("bookings").select("id, starts_at, ends_at").in("id", bookingIds).order("starts_at")
+    : { data: [] };
+  const calendarFile = (title: string, path: (id: string) => string) =>
+    booked?.length
+      ? [
+          {
+            filename: booked.length === 1 ? "vikidemy-class.ics" : "vikidemy-classes.ics",
+            contentType: "text/calendar; charset=utf-8; method=PUBLISH",
+            content: classesIcs(booked.map((b) => ({ id: b.id, startsAt: b.starts_at, endsAt: b.ends_at, title, url: `${SITE}${path(b.id)}` }))),
+          },
+        ]
+      : undefined;
+  const teacherFirst = p.teacher.full_name?.split(" ")[0] ?? "your teacher";
 
   await Promise.all([
     sendEmail({
       to: p.learner.email,
       replyTo: p.teacher.email,
+      attachments: calendarFile(`${subject || "Class"} with ${teacherFirst}`, (id) => `/learn/class/${id}`),
       subject: `${classes(starts.length)} booked for ${p.student.is_self ? "you" : p.student.first_name}`,
       html: layout(
         `${hi(p.learner.full_name)}${h1(`${classes(starts.length)} booked for ${p.student.is_self ? "you" : name(p)}`)}${para(
@@ -187,6 +204,7 @@ export async function emailClassesBooked(p: ClassPeople, starts: string[], booki
     }),
     sendEmail({
       to: p.teacher.email,
+      attachments: calendarFile(`${subject || "Class"} with ${p.student.first_name}`, (id) => `/classroom/${id}`),
       subject: `${p.learner.full_name?.split(" ")[0] ?? p.student.first_name} booked ${classes(starts.length)} for ${p.student.first_name}`,
       html: layout(
         `${hi(p.teacher.full_name)}${h1(p.student.is_self ? `${name(p)} booked ${classes(starts.length)}` : `${payer} booked ${classes(starts.length)} for ${name(p)}`)}${para(
