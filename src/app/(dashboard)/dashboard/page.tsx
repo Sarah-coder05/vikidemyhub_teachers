@@ -5,7 +5,7 @@ import { ProfileMenu } from "@/components/dashboard/profile-menu";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
 import { getCurrentTeacher } from "@/lib/auth/dal";
 import { settleTeacherPayments } from "@/lib/payments";
-import { todayIn } from "@/lib/availability";
+import { hasWeeklyHours, todayIn } from "@/lib/availability";
 import { TRIAL_MAX_CREDITS, trialDaysLeft, trialState } from "@/lib/trial";
 import { paystackMode } from "@/lib/paystack";
 import { zonedToUtc } from "@/lib/slots";
@@ -55,7 +55,7 @@ async function Dashboard() {
   ]);
   const studentCount = students ?? 0;
   const paymentsDone = Boolean(payout && payout.paystack_mode === paystackMode() && teacher.class_price_ngn);
-  const availabilityDone = Boolean(availability && Object.keys(availability.weekly ?? {}).length);
+  const availabilityDone = hasWeeklyHours(availability?.weekly);
 
   return (
     <div className="flex min-h-screen">
@@ -157,7 +157,9 @@ function GettingStarted({ profileDone, paymentsDone, availabilityDone }: { profi
     },
     {
       title: "Set your availability",
-      body: availabilityDone ? "Learners can book your free hours." : "Choose the hours learners can book.",
+      body: availabilityDone
+        ? "Learners can book your free hours."
+        : "Choose the hours learners can book. Your page takes payments once you have, so nobody pays for classes they can't book.",
       action: "Set hours",
       href: "/schedule/availability",
       done: availabilityDone,

@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { hasWeeklyHours } from "./availability";
 import { sortGrades } from "./grades";
 import type { HouseRules } from "./house-rules";
 import { paystackMode } from "./paystack";
@@ -10,8 +11,9 @@ import { createAdminClient } from "./supabase/admin";
 /**
  * What a public teacher sells: their price and the bundles they've switched on.
  * Only "bookable" teachers have an offer: public profile, a price, at least one bundle on,
- * and a confirmed bank account for the current Paystack mode.
- * Cached per teacher page and cleared whenever the teacher saves their profile or prices.
+ * a confirmed bank account for the current Paystack mode, and weekly hours learners can book
+ * (so nobody pays for classes they can't book).
+ * Cached per teacher page and cleared whenever the teacher saves their profile, prices or hours.
  */
 export type TeacherOffer = {
   teacherId: string;
@@ -54,12 +56,14 @@ export async function loadTeacherOffer(slug: string): Promise<TeacherOffer | nul
   // A suspended teacher's page stops taking payments (see the admin area).
   if (!t || t.suspended_at || !isValidPrice(t.class_price_ngn)) return null;
 
-  const [{ data: payout }, { data: rows }, houseRules] = await Promise.all([
+  const [{ data: payout }, { data: rows }, { data: availability }, houseRules] = await Promise.all([
     admin.from("teacher_payout_accounts").select("paystack_mode").eq("teacher_id", t.id).maybeSingle(),
     admin.from("teacher_bundles").select("credits, discount_percent, enabled").eq("teacher_id", t.id),
+    admin.from("teacher_availability").select("weekly").eq("teacher_id", t.id).maybeSingle(),
     loadHouseRules(admin, t.id),
   ]);
   if (!payout || payout.paystack_mode !== mode) return null;
+  if (!hasWeeklyHours(availability?.weekly)) return null;
 
   const defaults = { 4: 0, 8: 5, 12: 10 } as const;
   const bundles = BUNDLE_SIZES.map((credits) => {

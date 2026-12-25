@@ -21,6 +21,19 @@ export type Range = [number, number];
 export type Weekly = Partial<Record<string, Range[]>>;
 export type DayOff = { from: string; to: string };
 
+/**
+ * True when at least one weekday has a real range of hours. Without that nobody can book,
+ * so a teacher's page doesn't take payments (see src/lib/offers.ts).
+ */
+export function hasWeeklyHours(weekly: unknown): boolean {
+  if (!weekly || typeof weekly !== "object") return false;
+  return Object.values(weekly as Record<string, unknown>).some(
+    (ranges) =>
+      Array.isArray(ranges) &&
+      ranges.some((r) => Array.isArray(r) && typeof r[0] === "number" && typeof r[1] === "number" && r[1] > r[0]),
+  );
+}
+
 export const NOTICE_HOURS = [2, 6, 12, 24] as const;
 export const AHEAD_WEEKS = [2, 4, 8] as const;
 export const BREAK_MINUTES = [0, 15, 30] as const;

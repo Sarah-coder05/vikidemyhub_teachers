@@ -1,6 +1,8 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { profileTag } from "@/lib/profile";
 import { getUserId } from "@/lib/auth/dal";
 import { cleanAvailability, isValidTimezone, todayIn, type AvailabilityValue } from "@/lib/availability";
 
@@ -18,7 +20,7 @@ export async function saveAvailability(input: AvailabilityValue & { timezone: st
   const today = todayIn(input.timezone);
   const daysOff = v.daysOff.filter((d) => d.to >= today);
 
-  const { data: teacher } = await supabase.from("teachers").select("timezone").eq("id", userId).maybeSingle();
+  const { data: teacher } = await supabase.from("teachers").select("timezone, public_slug").eq("id", userId).maybeSingle();
   if (!teacher) redirect("/login");
   if (teacher.timezone !== input.timezone) {
     const { error } = await supabase.from("teachers").update({ timezone: input.timezone }).eq("id", userId);
@@ -40,5 +42,7 @@ export async function saveAvailability(input: AvailabilityValue & { timezone: st
     console.warn("Saving availability failed", error.message);
     return { ok: false, error: "We couldn't save. Please try again." };
   }
+  // The public page only takes payments while there are hours to book, so refresh it now.
+  if (teacher.public_slug) updateTag(profileTag(teacher.public_slug));
   return { ok: true };
 }
