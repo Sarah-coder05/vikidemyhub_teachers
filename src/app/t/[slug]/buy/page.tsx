@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ShieldCheckIcon } from "@/components/dashboard/nav-icons";
@@ -37,6 +38,8 @@ export default function BuyPage({ params }: PageProps<"/t/[slug]/buy">) {
 }
 
 async function Buy({ params }: { params: PageProps<"/t/[slug]/buy">["params"] }) {
+  // Per-person page: render at request time so the clock and session reads never run while prerendering.
+  await connection();
   const { slug } = await params;
   const offer = await getTeacherOffer(slug);
   if (!offer) notFound();

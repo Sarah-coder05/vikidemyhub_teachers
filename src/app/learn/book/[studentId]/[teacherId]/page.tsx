@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getLearnerContext } from "@/lib/learner-context";
 import { loadTeacherSchedule, openSlots } from "@/lib/bookings";
@@ -19,6 +20,8 @@ export default function BookPage(props: PageProps<"/learn/book/[studentId]/[teac
 }
 
 async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]/[teacherId]">) {
+  // Per-person page: render at request time so the clock and session reads never run while prerendering.
+  await connection();
   const ctx = await getLearnerContext();
   const { studentId, teacherId } = await params;
   const sp = await searchParams;

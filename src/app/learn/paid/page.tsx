@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getLearnerContext } from "@/lib/learner-context";
 import { settlePayment } from "@/lib/payments";
@@ -22,6 +23,8 @@ export default function PaidPage({ searchParams }: PageProps<"/learn/paid">) {
 }
 
 async function Paid({ searchParams }: { searchParams: PageProps<"/learn/paid">["searchParams"] }) {
+  // Per-person page: render at request time so the clock and session reads never run while prerendering.
+  await connection();
   const ctx = await getLearnerContext();
   const sp = await searchParams;
   const reference = String(sp.reference ?? sp.trxref ?? "").slice(0, 100);

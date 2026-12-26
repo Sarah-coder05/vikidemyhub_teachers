@@ -14,7 +14,7 @@ import { compressGrades, sortGrades } from "@/lib/grades";
 import { hasHouseRules, type HouseRules } from "@/lib/house-rules";
 import { formatDuration } from "@/lib/profile";
 import { IntroVideo, RequestForm, ShareButton } from "./client";
-import { getOwnDraftProfile, getPublicProfile, timezoneAbbreviation, type PublicProfile } from "./data";
+import { getOwnDraftProfile, getPublicProfile, type PublicProfile } from "./data";
 import { Skeleton, SkeletonRegion, SkeletonText } from "@/components/loading";
 
 export async function generateMetadata({ params }: PageProps<"/t/[slug]">): Promise<Metadata> {
@@ -90,7 +90,7 @@ function ProfileBody({
   const name = t.full_name ?? "Your tutor";
   const first = name.split(" ")[0];
   const location = [t.city, t.country].filter(Boolean).join(", ");
-  const tz = timezoneAbbreviation(t.timezone);
+  const tz = profile.timezoneAbbr;
   const hasAbout = Boolean(t.about?.trim());
   const grades = sortGrades(t.grades);
   const hasTeaching = t.subjects.length + grades.length + t.curricula.length > 0;

@@ -15,6 +15,8 @@ export type PublicProfile = {
   teacher: PublicTeacher;
   certifications: PublicCertification[];
   houseRules: HouseRules;
+  /** "WAT", "GMT"… for the teacher's time zone, worked out with the profile (never while prerendering). */
+  timezoneAbbr: string;
   rating: { average: string; count: number } | null;
   reviews: PublicReview[];
 };
@@ -67,7 +69,7 @@ export async function getPublicProfile(slug: string): Promise<PublicProfile | nu
     .order("year", { ascending: false, nullsFirst: false });
   const [houseRules, reviews] = await Promise.all([loadHouseRules(supabase, teacher.id), loadReviews(teacher.id)]);
 
-  return { teacher, certifications: certifications ?? [], houseRules, ...reviews };
+  return { teacher, certifications: certifications ?? [], houseRules, timezoneAbbr: timezoneAbbreviation(teacher.timezone), ...reviews };
 }
 
 /** Lets a teacher preview their own page before it's public. Reads the session, so never cached. */
@@ -92,7 +94,7 @@ export async function getOwnDraftProfile(slug: string): Promise<PublicProfile | 
     .order("year", { ascending: false, nullsFirst: false });
   const [houseRules, reviews] = await Promise.all([loadHouseRules(supabase, userId), loadReviews(userId)]);
 
-  return { teacher, certifications: certifications ?? [], houseRules, ...reviews };
+  return { teacher, certifications: certifications ?? [], houseRules, timezoneAbbr: timezoneAbbreviation(teacher.timezone), ...reviews };
 }
 
 /** "WAT", "GMT", "EST"… falling back to the UTC offset. */
