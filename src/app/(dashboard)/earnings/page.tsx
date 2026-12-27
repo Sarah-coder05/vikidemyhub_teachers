@@ -67,7 +67,7 @@ async function Earnings() {
   const stat = "box-border flex min-w-0 flex-[1_1_240px] flex-col gap-1.5 rounded-3xl p-6";
   return (
     <div className="flex min-h-screen">
-      <Sidebar current="/earnings" plan={teacher.plan} studentCount={0} />
+      <Sidebar current="/earnings" />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileTopBar current="/earnings" />
         <main className="box-border flex flex-col gap-[22px] px-[clamp(20px,3vw,44px)] pt-7 pb-10">

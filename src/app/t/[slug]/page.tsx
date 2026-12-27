@@ -521,7 +521,7 @@ function AwardIcon() {
 async function BundleListNow({ offer }: { offer: TeacherOffer }) {
   await connection();
   const now = new Date();
-  return <BundleList offer={offer} held={Object.fromEntries(offer.bundles.map((b) => [b.credits, bundleHeldNote(b.credits, offer, now)]))} />;
+  return <BundleList offer={offer} held={Object.fromEntries(offer.bundles.map((b) => [b.credits, bundleHeldNote(b.credits, offer, now, offer.firstName)]))} />;
 }
 
 function BundleList({ offer, held }: { offer: TeacherOffer; held: Record<number, string | null> }) {

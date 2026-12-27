@@ -1,8 +1,6 @@
 // Hand-written to match supabase/migrations. Regenerate with the Supabase CLI
 // (`supabase gen types typescript`) once the schema grows.
 
-export type Plan = "free" | "basic" | "pro";
-
 export type Teacher = {
   id: string;
   email: string;
@@ -16,7 +14,7 @@ export type Teacher = {
   grades: string[];
   curricula: string[];
   timezone: string;
-  plan: Plan;
+  // The `plan` column still exists in the database but is unused: teachers have no plans and no student limits.
   onboarding_completed: boolean;
   terms_accepted_at: string | null;
   terms_version: string | null;

@@ -12,7 +12,7 @@ import type { BundleSize } from "@/types/database";
 import { startCheckout } from "./actions";
 import { ButtonSpinner } from "@/components/loading";
 
-/** `held`: shown but can't be bought yet, e.g. "Available from 31 Dec". */
+/** `held`: shown but can't be bought yet, e.g. "Available after Ada's first month". */
 type Bundle = { credits: BundleSize; totalNgn: number; perClassNgn: number; savingNgn: number; held: string | null };
 type StudentOption = { id: string; first_name: string; is_self: boolean };
 

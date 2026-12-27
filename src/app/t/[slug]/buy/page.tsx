@@ -85,7 +85,7 @@ async function Buy({ params }: { params: PageProps<"/t/[slug]/buy">["params"] })
         totalNgn: b.totalNgn,
         perClassNgn: b.perClassNgn,
         savingNgn: b.savingNgn,
-        held: bundleHeldNote(b.credits, offer, now),
+        held: bundleHeldNote(b.credits, offer, now, offer.firstName),
       }))}
       students={students ?? []}
     />

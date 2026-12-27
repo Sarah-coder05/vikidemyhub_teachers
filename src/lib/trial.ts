@@ -73,13 +73,11 @@ export function trialEmailDue(t: TrialDates, lastSent: TrialEmail | null, now: D
 }
 
 /**
- * What a learner sees on a bundle held back during the teacher's free month: "Available from 31 Dec",
- * or "Available soon" before the month has started. Null when the bundle can be bought now.
+ * What a learner sees on a bundle held back during the teacher's free month:
+ * "Available after Ada's first month". Null when the bundle can be bought now.
  * Learners never see anything about fees.
  */
-export function bundleHeldNote(credits: number, t: TrialDates, now: Date, zone = "Africa/Lagos"): string | null {
+export function bundleHeldNote(credits: number, t: TrialDates, now: Date, firstName: string): string | null {
   if (bundleAvailable(credits, t, now)) return null;
-  if (!t.trialEndsAt) return "Available soon";
-  const day = new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric", month: "short" }).format(new Date(t.trialEndsAt));
-  return `Available from ${day}`;
+  return `Available after ${firstName}'s first month`;
 }

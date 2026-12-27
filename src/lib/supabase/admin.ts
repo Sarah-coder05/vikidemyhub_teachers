@@ -5,7 +5,7 @@ import { getSupabaseEnv } from "./env";
 
 /**
  * Service-role client. Bypasses Row Level Security, so use it only in trusted
- * server code (e.g. Paystack webhooks changing a teacher's plan).
+ * server code (e.g. confirming payments, the admin area).
  */
 export function createAdminClient() {
   const { url } = getSupabaseEnv();

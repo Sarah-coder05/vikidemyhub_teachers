@@ -59,7 +59,7 @@ async function Dashboard() {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar current="/dashboard" plan={teacher.plan} studentCount={studentCount} />
+      <Sidebar current="/dashboard" />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileTopBar />
         <main className="flex flex-col gap-6 px-[clamp(20px,3vw,44px)] py-7">
@@ -70,7 +70,7 @@ async function Dashboard() {
           )}
           {requests && requests.length > 0 && <ClassRequests requests={requests} timezone={teacher.timezone} />}
           {feedback && feedback.length > 0 && <Feedback items={feedback} slug={teacher.is_public ? teacher.public_slug : null} />}
-          <Stats classesToday={classesToday ?? 0} studentCount={studentCount} limit={null} />
+          <Stats classesToday={classesToday ?? 0} studentCount={studentCount} />
           <UpcomingSessions />
         </main>
       </div>
@@ -331,25 +331,21 @@ function ClassRequests({ requests, timezone }: { requests: ClassRequest[]; timez
   );
 }
 
-function Stats({ classesToday, studentCount, limit }: { classesToday: number; studentCount: number; limit: number | null }) {
+function Stats({ classesToday, studentCount }: { classesToday: number; studentCount: number }) {
   return (
     <section className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
       <StatCard label="Classes today" value={classesToday} />
-      <StatCard
-        label="Students"
-        value={studentCount}
-        suffix={limit ? <span className="text-base font-medium text-muted">of {limit}</span> : null}
-      />
+      <StatCard label="Students" value={studentCount} />
     </section>
   );
 }
 
-function StatCard({ label, value, suffix }: { label: string; value: number; suffix?: React.ReactNode }) {
+function StatCard({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-[20px] bg-white p-5">
       <p className="m-0 text-sm text-muted">{label}</p>
       <p className="mt-1.5 mb-0 text-[30px] font-semibold">
-        {value} {suffix}
+        {value}
       </p>
     </div>
   );

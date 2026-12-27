@@ -87,10 +87,12 @@ describe("free month: reminder emails", () => {
 });
 
 describe("free month: what learners see on a held-back bundle", () => {
-  it("shows the date larger bundles open", () => assert.equal(bundleHeldNote(12, running, at(-DAY)), "Available from 31 Dec"));
-  it("says 'soon' before the month starts", () => assert.equal(bundleHeldNote(12, notStarted, new Date()), "Available soon"));
+  it("says the bundle opens after the teacher's first month", () =>
+    assert.equal(bundleHeldNote(12, running, at(-DAY), "Ada"), "Available after Ada's first month"));
+  it("says the same before the month has started", () =>
+    assert.equal(bundleHeldNote(12, notStarted, new Date(), "Ada"), "Available after Ada's first month"));
   it("shows nothing for bundles that can be bought", () => {
-    assert.equal(bundleHeldNote(8, running, at(-DAY)), null);
-    assert.equal(bundleHeldNote(12, running, at(0)), null);
+    assert.equal(bundleHeldNote(8, running, at(-DAY), "Ada"), null);
+    assert.equal(bundleHeldNote(12, running, at(0), "Ada"), null);
   });
 });

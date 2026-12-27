@@ -33,7 +33,7 @@ async function ProfileSettings() {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar current="/settings/profile" plan={teacher.plan} studentCount={0} />
+      <Sidebar current="/settings/profile" />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileTopBar current="/settings/profile" />
         <ProfileEditor

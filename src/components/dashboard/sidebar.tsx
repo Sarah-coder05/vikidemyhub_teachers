@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ComponentType, SVGProps } from "react";
 import { logOut } from "@/app/(auth)/actions";
 import { BrandLogo } from "@/components/brand-logo";
-import type { Plan } from "@/types/database";
 import {
   ClassroomIcon,
   EarningsIcon,
@@ -27,8 +26,7 @@ const NAV: NavItem[] = [
   { label: "Earnings", href: "/earnings", section: "/earnings", Icon: EarningsIcon },
 ];
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- plan/studentCount kept so existing callers don't change
-export function Sidebar({ current, plan, studentCount }: { current: string; plan?: Plan; studentCount?: number }) {
+export function Sidebar({ current }: { current: string }) {
 
   return (
     <nav

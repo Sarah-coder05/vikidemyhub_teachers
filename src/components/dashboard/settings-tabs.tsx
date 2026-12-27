@@ -5,7 +5,6 @@ const TABS = [
   { label: "Payments", href: "/settings/payments" },
   { label: "Account" },
   { label: "Time zone" },
-  { label: "Plan and billing" },
 ];
 
 /** The tab row under each Settings page title. Tabs without an href aren't built yet. */

@@ -57,8 +57,12 @@ const faqs: { q: string; a: ReactNode }[] = [
     ),
   },
   {
+    q: "What does Vikidemy charge?",
+    a: "Your first month is free. Vikidemy takes nothing; you only pay Paystack's charge. Your month starts when your first learner pays. After that, Vikidemy keeps 5% of each payment. There are no plans, no monthly fees and no limit on students. During your first month, learners can buy bundles of up to 8 class credits; bigger bundles open after it.",
+  },
+  {
     q: "How and when do I receive my earnings?",
-    a: "When a learner buys class credits, Paystack splits the payment for you. Your share, after Vikidemy's 5% and Paystack's card fee, goes straight to the bank account you added, usually the next working day. Your Earnings page shows a breakdown of every payment.",
+    a: "When a learner buys class credits, Paystack splits the payment for you. Your share, after Paystack's card fee and Vikidemy's 5% (nothing in your first month), goes straight to the bank account you added, usually the next working day. Your Earnings page shows a breakdown of every payment.",
   },
 ];
 
