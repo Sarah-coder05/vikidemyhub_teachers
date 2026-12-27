@@ -133,6 +133,10 @@ export type PastOutcome = { chip: string; tone: PastTone; line: string };
 /**
  * `student` is the student's first name, `payer` the first name of whoever manages the account
  * (the parent, or the adult learner themselves).
+ * - The teacher joined: the class is done, whether or not the learner came (class credit used, teacher paid).
+ * - The learner joined but the teacher didn't: the class credit goes back to the learner
+ *   (return_credits_for_teacher_absences, a few minutes after the room closes).
+ * - Neither joined: missed, class credit used.
  */
 export function pastClassOutcome(c: PastClassInput, student: string, payer: string): PastOutcome {
   const movedNote = c.moved ? ` ${payer} moved this class.` : "";
@@ -144,21 +148,27 @@ export function pastClassOutcome(c: PastClassInput, student: string, payer: stri
       line: c.creditReturned ? `Class credit returned to ${student}.` : "Cancelled late, so the class credit was used.",
     };
   }
-  if (!c.learnerJoined && !c.teacherJoined) return { chip: "Missed", tone: "missed", line: `Neither of you joined. Class credit used.${movedNote}` };
-  if (!c.learnerJoined) return { chip: "Missed", tone: "missed", line: `${student} didn't join. Class credit used, and you were paid.${movedNote}` };
-  if (!c.teacherJoined)
+  if (c.teacherJoined)
+    return {
+      chip: "Done",
+      tone: "done",
+      line: c.learnerJoined ? `Class credit used.${movedNote}` : `${student} didn't join. Class credit used, and you were paid.${movedNote}`,
+    };
+  if (c.learnerJoined)
     return {
       chip: "You didn't join",
       tone: "missed",
-      line: `${student} joined but you didn't. The class rules say ${student} gets this class credit back.${movedNote}`,
+      line: c.creditReturned
+        ? `${student} joined but you didn't, so the class credit went back to ${student}.${movedNote}`
+        : `${student} joined but you didn't. The class credit goes back to ${student} shortly.${movedNote}`,
     };
-  return { chip: "Done", tone: "done", line: `Class credit used.${movedNote}` };
+  return { chip: "Missed", tone: "missed", line: `Neither of you joined. Class credit used.${movedNote}` };
 }
 
-/** Counts for "Classes done · n missed": only classes that weren't cancelled and have ended. */
+/** "Classes done · n missed": classes the teacher joined are done; any other class that went ahead is missed. */
 export function classCounts(past: PastClassInput[]) {
   const held = past.filter((c) => c.status === "booked");
-  const done = held.filter((c) => c.learnerJoined).length;
+  const done = held.filter((c) => c.teacherJoined).length;
   return { done, missed: held.length - done };
 }
 

@@ -88,6 +88,9 @@ export function ledgerLines(entries: LedgerEntry[], day: (iso: string) => string
         case "teacher_cancelled":
           text = `${e.teacherFirst} cancelled ${e.classTimes[0] ? day(e.classTimes[0]) : "a class"}, class credit returned`;
           break;
+        case "teacher_absent":
+          text = `${e.teacherFirst} didn't join ${e.classTimes[0] ? day(e.classTimes[0]) : "a class"}, class credit returned`;
+          break;
         case "moved_to_sibling":
           text = `Moved ${credits} to ${e.otherName ?? "another child"}`;
           break;

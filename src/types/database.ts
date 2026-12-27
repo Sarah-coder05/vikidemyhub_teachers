@@ -298,6 +298,8 @@ export type LedgerReason =
   | "booked"
   | "cancelled_returned"
   | "teacher_cancelled"
+  /** The learner joined but the teacher never did, so the class credit came back. */
+  | "teacher_absent"
   | "moved_to_sibling"
   | "moved_from_sibling"
   | "admin_added"
@@ -533,6 +535,11 @@ export type Database = {
       reschedule_booking: {
         Args: { p_booking_id: string; p_starts_at: string };
         Returns: Booking;
+      };
+      /** Server only (service role). */
+      return_credits_for_teacher_absences: {
+        Args: Record<string, never>;
+        Returns: Booking[];
       };
       move_credits: {
         Args: { p_learner_id: string; p_from_student: string; p_to_student: string; p_teacher_id: string; p_count: number };

@@ -22,6 +22,7 @@ const REASON: Record<LedgerReason, string> = {
   booked: "Booked",
   cancelled_returned: "Cancelled, returned",
   teacher_cancelled: "Teacher cancelled, returned",
+  teacher_absent: "Teacher didn't join, returned",
   moved_to_sibling: "Moved to another child",
   moved_from_sibling: "Moved from another child",
   admin_added: "Added by admin",

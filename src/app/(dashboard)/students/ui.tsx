@@ -40,7 +40,7 @@ export function StudentAvatar({ id, name, size = 40 }: { id: string; name: strin
 
 export function StatCard({ label, value, tone, suffix }: { label: string; value: number | string; tone?: "warn"; suffix?: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-[1_1_200px] flex-col gap-1 rounded-[20px] bg-white p-5">
+    <div className="flex min-w-0 flex-[1_1_150px] flex-col gap-1 rounded-[20px] bg-white p-5 max-sm:p-4">
       <p className="m-0 text-sm text-muted">{label}</p>
       <p className={`m-0 text-[28px] leading-tight font-semibold tabular-nums ${tone === "warn" ? "text-[#B54708]" : ""}`}>
         {value}

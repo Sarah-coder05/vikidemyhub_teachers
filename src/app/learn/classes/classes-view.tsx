@@ -15,6 +15,8 @@ export type ClassItem = {
   endsAt: string;
   status: "booked" | "cancelled";
   cancelledBy: "learner" | "teacher" | null;
+  /** On a class that wasn't cancelled: the teacher never joined, so the class credit came back. */
+  creditReturned: boolean;
   teacherId: string;
   teacherName: string;
   teacherPhoto: string | null;
@@ -98,14 +100,16 @@ export function ClassesView({
                   ? i.cancelledBy === "teacher"
                     ? { text: `Cancelled by ${i.teacherName.split(" ")[0]}`, cls: "bg-surface text-muted" }
                     : { text: "Cancelled", cls: "bg-surface text-muted" }
-                  : { text: "Done", cls: "bg-[#ECFDF3] text-[#067647]" }
+                  : i.creditReturned
+                    ? { text: `${i.teacherName.split(" ")[0]} didn't join`, cls: "bg-surface text-muted" }
+                    : { text: "Done", cls: "bg-[#ECFDF3] text-[#067647]" }
                 : rule === "move_only"
                   ? { text: RULE_LABEL.move_only, cls: "bg-warn-tint text-[#93370D]" }
                   : rule === "locked"
                     ? { text: RULE_LABEL.locked, cls: "bg-sky-tint text-brand-dark" }
                     : { text: RULE_LABEL.cancel_or_move, cls: "bg-surface text-ink" };
               const sub = isPast
-                ? i.status === "cancelled"
+                ? i.status === "cancelled" || i.creditReturned
                   ? "Class credit returned"
                   : "Summary not sent yet"
                 : relativeTime(i.startsAt, now, utcToZoned(new Date(i.startsAt), zone).date === today);
@@ -277,7 +281,9 @@ function ClassPanel({
             ? c.cancelledBy === "teacher"
               ? `${teacherFirst} cancelled this class. ${who} got the class credit back.`
               : `This class was cancelled. ${who} got the class credit back.`
-            : `This class has ended. ${teacherFirst}'s summary hasn't been sent yet.`}
+            : c.creditReturned
+              ? `${teacherFirst} didn't join this class, so ${who === "You" ? "you" : who} got the class credit back.`
+              : `This class has ended. ${teacherFirst}'s summary hasn't been sent yet.`}
         </p>
       ) : (
         <>

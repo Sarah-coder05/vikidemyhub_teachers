@@ -94,10 +94,25 @@ describe("days until a class", () => {
 
 describe("past classes", () => {
   const base: PastClassInput = { status: "booked", cancelledBy: null, creditReturned: false, learnerJoined: true, teacherJoined: true, moved: false };
-  it("done", () => assert.deepEqual(pastClassOutcome(base, "Grace", "Mei"), { chip: "Done", tone: "done", line: "Class credit used." }));
-  it("missed by the learner", () =>
-    assert.equal(pastClassOutcome({ ...base, learnerJoined: false }, "Grace", "Mei").line, "Grace didn't join. Class credit used, and you were paid."));
-  it("missed by the teacher", () => assert.equal(pastClassOutcome({ ...base, teacherJoined: false }, "Grace", "Mei").chip, "You didn't join"));
+  it("is done when both joined", () => assert.deepEqual(pastClassOutcome(base, "Grace", "Mei"), { chip: "Done", tone: "done", line: "Class credit used." }));
+  it("is done when the teacher joined and the learner didn't", () =>
+    assert.deepEqual(pastClassOutcome({ ...base, learnerJoined: false }, "Grace", "Mei"), {
+      chip: "Done",
+      tone: "done",
+      line: "Grace didn't join. Class credit used, and you were paid.",
+    }));
+  it("gives the class credit back when the learner joined and the teacher didn't", () => {
+    const c = { ...base, teacherJoined: false };
+    assert.equal(pastClassOutcome(c, "Grace", "Mei").chip, "You didn't join");
+    assert.equal(pastClassOutcome(c, "Grace", "Mei").line, "Grace joined but you didn't. The class credit goes back to Grace shortly.");
+    assert.equal(pastClassOutcome({ ...c, creditReturned: true }, "Grace", "Mei").line, "Grace joined but you didn't, so the class credit went back to Grace.");
+  });
+  it("is missed when neither joined", () =>
+    assert.deepEqual(pastClassOutcome({ ...base, learnerJoined: false, teacherJoined: false }, "Grace", "Mei"), {
+      chip: "Missed",
+      tone: "missed",
+      line: "Neither of you joined. Class credit used.",
+    }));
   it("cancelled by the teacher", () =>
     assert.deepEqual(pastClassOutcome({ ...base, status: "cancelled", cancelledBy: "teacher", creditReturned: true }, "Grace", "Mei"), {
       chip: "You cancelled",
@@ -111,10 +126,16 @@ describe("past classes", () => {
     assert.equal(pastClassOutcome(c, "Grace", "Mei").line, "Cancelled late, so the class credit was used.");
   });
   it("says when a class was moved", () => assert.equal(pastClassOutcome({ ...base, moved: true }, "Grace", "Mei").line, "Class credit used. Mei moved this class."));
-  it("counts done and missed, leaving out cancelled classes", () =>
+  it("counts classes the teacher joined as done, leaving out cancelled ones", () =>
     assert.deepEqual(
-      classCounts([base, base, { ...base, learnerJoined: false }, { ...base, status: "cancelled", cancelledBy: "teacher" }]),
-      { done: 2, missed: 1 },
+      classCounts([
+        base,
+        { ...base, learnerJoined: false },
+        { ...base, teacherJoined: false },
+        { ...base, learnerJoined: false, teacherJoined: false },
+        { ...base, status: "cancelled", cancelledBy: "teacher" },
+      ]),
+      { done: 2, missed: 2 },
     ));
 });
 

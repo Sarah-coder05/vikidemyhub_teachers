@@ -55,6 +55,7 @@ async function Classes() {
       endsAt: b.ends_at,
       status: b.status,
       cancelledBy: b.cancelled_by,
+      creditReturned: b.credit_returned,
       teacherId: b.teacher_id,
       teacherName: t?.full_name ?? "Your teacher",
       teacherPhoto: t?.photo_url ?? null,

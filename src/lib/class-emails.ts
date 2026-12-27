@@ -265,6 +265,38 @@ export async function emailClassCancelled(p: ClassPeople, startsAt: string, by: 
   }
 }
 
+/**
+ * The learner joined but the teacher never did: the class credit has come back (see the
+ * return_credits_for_teacher_absences database function). One email to each side.
+ */
+export async function emailTeacherAbsent(p: ClassPeople, startsAt: string) {
+  const lz = learnerZone(p);
+  const counts = await creditCounts(p.student.id, p.teacher.id);
+  await sendEmail({
+    to: p.learner.email,
+    replyTo: p.teacher.email,
+    subject: `${p.teacher.full_name?.split(" ")[0] ?? "Your teacher"} didn't join ${weekday(startsAt, lz)}'s class: class credit returned`,
+    html: layout(
+      `${hi(p.learner.full_name)}${h1(`You've got the class credit back`)}${para(
+        `${teacherFirst(p)} didn't join the class on ${escapeHtml(dayShort(startsAt, lz))} at ${escapeHtml(clock(startsAt, lz))}, so ${p.student.is_self ? "you get" : `${name(p)} gets`} the class credit back to book another time. We're sorry about the wasted time.`,
+      )}${button(`${SITE}/learn/book/${p.student.id}/${p.teacher.id}`, "Book another time")}${box([
+        [`${Whose(p)} class credits`, `${counts.creditsLeft} left · ${counts.booked} ${counts.booked === 1 ? "class" : "classes"} booked`],
+      ])}`,
+      learnerFooter(p),
+    ),
+  });
+  await sendEmail({
+    to: p.teacher.email,
+    subject: `You missed ${p.student.first_name}'s class: the class credit went back`,
+    html: layout(
+      `${hi(p.teacher.full_name)}${h1(`You missed ${name(p)}'s class`)}${para(
+        `${name(p)} joined the class on <strong>${escapeHtml(classTime(startsAt, p.teacher.timezone, { weekday: "long" }))}</strong>, but you didn't. Under the class rules, ${name(p)} got the class credit back to book another time.`,
+      )}${para(`If something went wrong, a quick message to the family helps. If you can't make a class, cancel it ahead of time from your schedule.`)}${button(`${SITE}/schedule`, "Open my schedule")}`,
+      teacherFooter,
+    ),
+  });
+}
+
 export async function emailClassMoved(p: ClassPeople, from: string, to: string, by: "learner" | "teacher", reason?: string | null) {
   const why = reason?.trim() ? escapeHtml(reason.trim()) : "";
   if (by === "teacher") {
@@ -447,6 +479,16 @@ export async function sendDueReminders(now = new Date()) {
     if (p) await emailDayBefore(p, b.starts_at).then(() => sent++).catch((e) => console.warn("Day reminder failed", b.id, e instanceof Error ? e.message : e));
   }
 
+  // The learner joined but the teacher didn't: the class credit goes back (once per class, in the database).
+  const { data: absent, error: absentError } = await admin.rpc("return_credits_for_teacher_absences");
+  if (absentError) console.warn("Returning credits for missed classes failed", absentError.message);
+  let returned = 0;
+  for (const b of (absent ?? []) as Booking[]) {
+    returned++;
+    const p = await classPeople(b);
+    if (p) await emailTeacherAbsent(p, b.starts_at).catch((e) => console.warn("Teacher-absent email failed", b.id, e instanceof Error ? e.message : e));
+  }
+
   // Running low: 2 or fewer unbooked credits, once per purchase.
   const { data: balances } = await admin.from("credit_balances").select("*").gt("credits_purchased", 0);
   let low = 0;
@@ -474,7 +516,7 @@ export async function sendDueReminders(now = new Date()) {
   }
 
   const freeMonth = await sendTrialEmails(now);
-  return { hour: hour?.length ?? 0, day: day?.length ?? 0, sent, runningLow: low, freeMonth };
+  return { hour: hour?.length ?? 0, day: day?.length ?? 0, sent, creditsReturned: returned, runningLow: low, freeMonth };
 }
 
 // ---------------------------------------------------------------------------
