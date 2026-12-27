@@ -333,6 +333,17 @@ export type ReconciliationRun = {
   error: string | null;
 };
 
+/** A teacher's private notes on one of their students (never shown to learners, parents or connected apps). */
+export type TeacherStudentNote = {
+  teacher_id: string;
+  student_id: string;
+  body: string;
+  updated_at: string;
+};
+
+/** From teacher_student_payers(): the accounts that have paid the signed-in teacher. */
+export type StudentPayer = { id: string; full_name: string | null; email: string; phone: string | null; timezone: string | null };
+
 export type Booking = {
   id: string;
   teacher_id: string;
@@ -481,6 +492,12 @@ export type Database = {
         Update: Partial<Pick<ReconciliationRun, "finished_at" | "checked" | "added" | "skipped" | "errors" | "details" | "error">>;
         Relationships: [];
       };
+      teacher_student_notes: {
+        Row: TeacherStudentNote;
+        Insert: Pick<TeacherStudentNote, "teacher_id" | "student_id" | "body">;
+        Update: Pick<TeacherStudentNote, "body">;
+        Relationships: [];
+      };
       class_requests: {
         Row: ClassRequest;
         Insert: Pick<ClassRequest, "teacher_id" | "name" | "email"> &
@@ -491,6 +508,10 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      teacher_student_payers: {
+        Args: Record<string, never>;
+        Returns: StudentPayer[];
+      };
       confirm_payment: {
         Args: {
           p_reference: string;

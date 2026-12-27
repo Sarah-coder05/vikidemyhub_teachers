@@ -53,7 +53,7 @@ async function PaymentsSettings() {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar current="/settings/payments" />
+      <Sidebar current="/settings/payments" teacher={teacher} />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileTopBar current="/settings/payments" />
         <PaymentsForm

@@ -59,7 +59,7 @@ async function Dashboard() {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar current="/dashboard" />
+      <Sidebar current="/dashboard" teacher={teacher} />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileTopBar />
         <main className="flex flex-col gap-6 px-[clamp(20px,3vw,44px)] py-7">

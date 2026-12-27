@@ -26,7 +26,7 @@ async function Availability() {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar current="/schedule/availability" />
+      <Sidebar current="/schedule/availability" teacher={teacher} />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileTopBar current="/schedule" />
         <AvailabilityForm initial={availabilityFromRow(row, today)} initialTimezone={teacher.timezone} initialZoneLabel={zoneChipLabel(teacher.timezone)} today={today} />

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ComponentType, SVGProps } from "react";
 import { logOut } from "@/app/(auth)/actions";
 import { BrandLogo } from "@/components/brand-logo";
+import { TRIAL_DAYS, trialDaysLeft, trialState } from "@/lib/trial";
 import {
   ClassroomIcon,
   EarningsIcon,
@@ -15,18 +16,20 @@ import {
 
 type NavItem = { label: string; href?: string; section?: string; Icon: ComponentType<SVGProps<SVGSVGElement> & { size?: number }> };
 
-// Items without an href are sections that haven't been built yet.
+// Items without an href are sections that haven't been built yet ("Soon").
 const NAV: NavItem[] = [
   { label: "Home", href: "/dashboard", Icon: HomeIcon },
-  { label: "Students", Icon: StudentsIcon },
+  { label: "Students", href: "/students", section: "/students", Icon: StudentsIcon },
   { label: "Schedule", href: "/schedule", section: "/schedule", Icon: ScheduleIcon },
   { label: "Sessions", Icon: SessionsIcon },
   { label: "Classroom", Icon: ClassroomIcon },
-  { label: "Settings", href: "/settings/profile", section: "/settings", Icon: SettingsIcon },
   { label: "Earnings", href: "/earnings", section: "/earnings", Icon: EarningsIcon },
+  { label: "Settings", href: "/settings/profile", section: "/settings", Icon: SettingsIcon },
 ];
 
-export function Sidebar({ current }: { current: string }) {
+type TrialTeacher = { trial_started_at: string | null; trial_ends_at: string | null; timezone: string };
+
+export function Sidebar({ current, teacher }: { current: string; teacher?: TrialTeacher }) {
 
   return (
     <nav
@@ -54,12 +57,14 @@ export function Sidebar({ current }: { current: string }) {
             <span key={label} aria-disabled="true" title="Coming soon" className={`${cls} cursor-default opacity-80`}>
               <Icon />
               {label}
+              <span className="ml-auto rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-muted">Soon</span>
             </span>
           );
         })}
       </div>
 
       <div className="mt-auto flex flex-col gap-3">
+        {teacher && <FreeMonthCard teacher={teacher} />}
         <form action={logOut}>
           <button
             type="submit"
@@ -74,13 +79,51 @@ export function Sidebar({ current }: { current: string }) {
   );
 }
 
+/**
+ * The teacher's free month (src/lib/trial.ts): before the first payment, while it runs, and gone after.
+ * Rendered per request (it reads the clock), inside each page's Suspense boundary.
+ */
+function FreeMonthCard({ teacher }: { teacher: TrialTeacher }) {
+  const now = new Date();
+  const dates = { trialStartedAt: teacher.trial_started_at, trialEndsAt: teacher.trial_ends_at };
+  const state = trialState(dates, now);
+  if (state === "ended") return null;
+  const label = <p className="m-0 text-xs font-semibold tracking-[0.06em] text-sky-light uppercase">Free month</p>;
+  const box = "flex flex-col gap-2 rounded-2xl bg-navy p-4 text-white";
+  if (state === "not_started") {
+    return (
+      <div className={box}>
+        {label}
+        <p className="m-0 text-[15px] font-semibold">Starts with your first payment</p>
+        <p className="m-0 text-[13px] leading-[1.45] text-on-dark">For 30 days you keep every payment except Paystack&apos;s charge.</p>
+      </div>
+    );
+  }
+  const left = trialDaysLeft(dates, now) ?? 0;
+  const ends = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: teacher.timezone }).format(new Date(teacher.trial_ends_at as string));
+  const used = Math.min(1, Math.max(0, (TRIAL_DAYS - left) / TRIAL_DAYS));
+  return (
+    <div className={box}>
+      {label}
+      <p className="m-0 text-[15px] font-semibold">
+        {left} {left === 1 ? "day" : "days"} left
+      </p>
+      <div className="h-1.5 rounded-full bg-white/15" role="progressbar" aria-label="Free month used" aria-valuemin={0} aria-valuemax={TRIAL_DAYS} aria-valuenow={TRIAL_DAYS - left}>
+        <div className="h-full rounded-full bg-sky" style={{ width: `${used * 100}%` }} />
+      </div>
+      <p className="m-0 text-[13px] leading-[1.45] text-on-dark">You keep every payment except Paystack&apos;s charge until {ends}.</p>
+    </div>
+  );
+}
+
 /** Compact header for screens narrower than the sidebar breakpoint. */
 export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
   const links = [
     { label: "Home", href: "/dashboard", Icon: HomeIcon },
+    { label: "Students", href: "/students", Icon: StudentsIcon },
     { label: "Schedule", href: "/schedule", Icon: ScheduleIcon },
-    { label: "Profile", href: "/settings/profile", Icon: SettingsIcon },
     { label: "Earnings", href: "/earnings", Icon: EarningsIcon },
+    { label: "Profile", href: "/settings/profile", Icon: SettingsIcon },
   ];
   return (
     <div className="hidden flex-col gap-2 border-b border-line bg-white px-5 py-3 max-[960px]:flex max-sm:px-4">
@@ -101,7 +144,7 @@ export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
       </div>
       <nav aria-label="Main" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
         {links.map(({ label, href, Icon }) => {
-          const active = current === href;
+          const active = current === href || (href === "/students" && current.startsWith("/students"));
           return (
             <Link
               key={href}

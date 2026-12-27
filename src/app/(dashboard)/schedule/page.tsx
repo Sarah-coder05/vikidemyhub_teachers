@@ -104,7 +104,7 @@ async function Schedule({ searchParams }: PageProps<"/schedule">) {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar current="/schedule" />
+      <Sidebar current="/schedule" teacher={teacher} />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileTopBar current="/schedule" />
         <CalendarView

@@ -40,12 +40,13 @@ type Generated = {
   teacher_availability: "book_ahead_weeks" | "break_minutes" | "created_at" | "days_off" | "min_notice_hours" | "teacher_id" | "updated_at" | "weekly";
   teacher_bundles: "credits" | "discount_percent" | "enabled" | "teacher_id" | "updated_at";
   teacher_house_rules: "created_at" | "id" | "kind" | "position" | "teacher_id" | "text";
+  teacher_student_notes: "body" | "student_id" | "teacher_id" | "updated_at";
   test_call_stats: "created_at" | "id" | "kbps_in" | "kbps_out" | "loss_pct" | "mb_total" | "network" | "quality" | "room" | "rtt_ms" | "user_id";
 };
 
 type GeneratedFunctions =
   | "accept_terms" | "admin_adjust_credits" | "admin_set_teacher_suspended" | "book_classes" | "cancel_booking" | "check_reminders_secret" | "confirm_payment"
-  | "is_admin" | "is_valid_legal_version" | "move_credits" | "replace_house_rules" | "reschedule_booking" | "valid_grades";
+  | "is_admin" | "is_valid_legal_version" | "move_credits" | "replace_house_rules" | "reschedule_booking" | "teacher_student_payers" | "valid_grades";
 
 export type SchemaChecks = [
   Expect<Same<Cols<"bookings">, Generated["bookings"]>>,
@@ -62,6 +63,7 @@ export type SchemaChecks = [
   Expect<Same<Cols<"teacher_availability">, Generated["teacher_availability"]>>,
   Expect<Same<Cols<"teacher_bundles">, Generated["teacher_bundles"]>>,
   Expect<Same<Cols<"teacher_house_rules">, Generated["teacher_house_rules"]>>,
+  Expect<Same<Cols<"teacher_student_notes">, Generated["teacher_student_notes"]>>,
   Expect<Same<Cols<"test_call_stats">, Generated["test_call_stats"]>>,
   // Every database function we call is typed (is_valid_legal_version and valid_grades are only used inside SQL).
   Expect<Same<Exclude<GeneratedFunctions, "is_valid_legal_version" | "valid_grades">, Exclude<keyof Database["public"]["Functions"], never>>>,
