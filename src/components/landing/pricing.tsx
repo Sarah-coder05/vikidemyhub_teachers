@@ -27,9 +27,8 @@ export function Pricing() {
           Free to join. We only earn when you do.
         </h2>
         <p className="m-0 max-w-[560px] text-[17px] leading-[1.6] text-muted">
-          No monthly fees and no plans. Your first month is free: Vikidemy takes nothing, and you only pay Paystack&apos;s charge. Your month starts
-          when your first learner pays. After that, Vikidemy keeps 5% of each payment. The rest goes straight to your bank account the next working
-          day.
+          No monthly fees and no plans. When a learner buys class credits for your classes, Vikidemy keeps 5% and Paystack takes its card fee. The rest
+          goes straight to your bank account the next working day.
         </p>
         <ul className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-3 p-0 text-[15px] max-sm:grid-cols-1">
           {INCLUDED.map((t) => (
@@ -54,7 +53,7 @@ export function Pricing() {
           In your bank next working day
         </span>
         <div className="flex flex-col gap-5 rounded-[28px_28px_28px_6px] bg-navy p-8 text-white max-sm:p-6">
-          <p className="m-0 text-[13px] font-semibold tracking-[0.06em] text-sky-light uppercase">Example payment after your first month</p>
+          <p className="m-0 text-[13px] font-semibold tracking-[0.06em] text-sky-light uppercase">Example payment</p>
           <p className="m-0 text-[17px] leading-[1.5]">A parent buys 8 class credits (8 classes) at ₦8,000 a class, with your 5% bundle discount.</p>
           <dl className="m-0 flex flex-col gap-3 text-[15px]">
             {rows.map(([label, value, strong]) => (

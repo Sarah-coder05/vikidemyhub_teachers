@@ -11,8 +11,6 @@ import {
 } from "@/components/icons";
 import { LiveClock } from "./live-clock";
 
-const rotatingWords = ["your classes.", "your students.", "your payments.", "your tutoring.", "your classes."];
-
 export function Hero() {
   return (
     <section
@@ -21,25 +19,13 @@ export function Hero() {
     >
       <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-6">
         <h1 className="vt-in vt-d1 m-0 text-[clamp(40px,5.2vw,64px)] leading-[1.15] font-normal tracking-[-0.03em]">
-          <span className="sr-only">One place to run your tutoring.</span>
-          <span aria-hidden="true" className="block">
-            One place to run
-          </span>
-          <span aria-hidden="true" className="block h-[1.15em] overflow-hidden">
-            <span className="vt-words flex flex-col font-medium text-sky">
-              {rotatingWords.map((w, i) => (
-                <span key={i} className="block h-[1.15em] whitespace-nowrap">
-                  {w}
-                </span>
-              ))}
-            </span>
-          </span>
-          <span aria-hidden="true" className="vt-sweep mt-1.5 block h-1.5 w-[180px] rounded-full bg-sky" />
+          Everything an independent tutor needs, <span className="font-medium text-sky">in one place.</span>
+          <span aria-hidden="true" className="vt-sweep mt-3 block h-1.5 w-[180px] rounded-full bg-sky" />
         </h1>
 
         <p className="vt-in vt-d2 m-0 max-w-[520px] text-[19px] leading-[1.6] text-muted">
-          Share your link, sell class credits and teach live in the browser. Learners book your free slots, and you get
-          paid straight to your bank. No Zoom links, no chasing payments.
+          Take payments, manage your schedule, set assignments and assessments, and chat with your students and their parents. Get
+          feedback after every class, all from one dashboard.
         </p>
 
         <div className="vt-in vt-d3 flex flex-wrap gap-3 pt-2">
@@ -59,26 +45,6 @@ export function Hero() {
             </span>
             See a class in action
           </a>
-        </div>
-
-        <div className="vt-in vt-d4 flex items-center gap-3.5 pt-1">
-          <div className="flex">
-            {["/landing/avatar-tutor.jpg", "/landing/avatar-2.jpg", "/landing/avatar-3.jpg"].map((src, i) => (
-              <Image
-                key={src}
-                src={src}
-                alt=""
-                width={40}
-                height={40}
-                className={`size-10 rounded-full border-[3px] border-white object-cover ${i > 0 ? "-ml-3" : ""}`}
-              />
-            ))}
-          </div>
-          <p className="m-0 text-sm leading-[1.45] text-muted">
-            Free to join, no monthly fees.
-            <br />
-            We only earn when you do.
-          </p>
         </div>
       </div>
 
