@@ -24,8 +24,8 @@ export function Hero() {
         </h1>
 
         <p className="vt-in vt-d2 m-0 max-w-[520px] text-[19px] leading-[1.6] text-muted">
-          Take payments, manage your schedule, set assignments and assessments, and chat with your students and their parents. Get
-          feedback after every class, all from one dashboard.
+          Take payments, manage your schedule, and chat with your students and their parents. Get feedback after every class, all
+          from one dashboard.
         </p>
 
         <div className="vt-in vt-d3 flex flex-wrap gap-3 pt-2">
