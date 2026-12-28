@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUserId } from "@/lib/auth/dal";
+import { publicOrigin } from "@/lib/public-origin";
 
 /** "Download my data": the account, its learners, classes, class credit history and payments, as JSON. */
 export async function GET(request: NextRequest) {
   const { supabase, userId } = await getUserId();
-  if (!userId) return NextResponse.redirect(new URL("/login", request.url));
+  if (!userId) return NextResponse.redirect(new URL("/login", publicOrigin(request)));
   // RLS limits every query to this account's own rows.
   const [account, learners, bookings, ledger, balances, payments] = await Promise.all([
     supabase.from("learners").select("*").eq("id", userId).maybeSingle(),

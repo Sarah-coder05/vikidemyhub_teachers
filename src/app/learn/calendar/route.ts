@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUserId } from "@/lib/auth/dal";
+import { publicOrigin } from "@/lib/public-origin";
 
 /** "Add to my calendar" from the booking email: an .ics file with the learner's own booked classes. */
 export async function GET(request: NextRequest) {
   const { supabase, userId } = await getUserId();
-  if (!userId) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search)}`, request.url));
+  if (!userId) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search)}`, publicOrigin(request)));
   const ids = (request.nextUrl.searchParams.get("ids") ?? "")
     .split(",")
     .filter((id) => /^[0-9a-f-]{36}$/i.test(id))

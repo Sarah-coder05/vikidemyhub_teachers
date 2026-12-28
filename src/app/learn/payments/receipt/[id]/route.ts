@@ -5,11 +5,12 @@ import { nairaFromKobo } from "@/lib/pricing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { methodLabel } from "@/lib/payment-method";
 import { siteConfig } from "@/lib/site-config";
+import { publicOrigin } from "@/lib/public-origin";
 
 /** A PDF receipt for one of the signed-in learner's own payments. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { supabase, userId } = await getUserId();
-  if (!userId) return NextResponse.redirect(new URL("/login", request.url));
+  if (!userId) return NextResponse.redirect(new URL("/login", publicOrigin(request)));
   const { id } = await params;
   // RLS: a learner only sees their own payments.
   const { data: p } = await supabase.from("payments").select("*").eq("id", id).eq("learner_id", userId).eq("status", "success").maybeSingle();
