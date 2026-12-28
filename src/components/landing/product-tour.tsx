@@ -76,7 +76,7 @@ export function ProductTour() {
             <span className="vt-pulse flex size-[52px] items-center justify-center rounded-full bg-sky text-ink max-sm:size-10">
               <PlayIcon size={20} />
             </span>
-            Watch the tour, with sound
+            Watch the tour
           </button>
         </div>
       )}
