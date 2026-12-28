@@ -33,7 +33,8 @@ export async function sendEmail({
   // Replies go to the teacher when the email sets one, otherwise to Vikidemy Teachers support.
   const reply = replyTo ?? siteConfig.contactEmail;
   const gmail = gmailTransport();
-  if (gmail) return sendWithGmail(gmail, { to, subject, html, reply, attachments });
+  // If Gmail refuses (wrong app password, daily limit), send through Resend instead so no email is lost.
+  if (gmail && (await sendWithGmail(gmail, { to, subject, html, reply, attachments }))) return true;
   return sendWithResend({ to, subject, html, reply, attachments });
 }
 
