@@ -1099,7 +1099,9 @@ function LearnerFinished({
             </p>
           </div>
         </div>
-        {sent ? (
+        {room.isChild ? (
+          <p className="m-0 text-[15px] leading-[1.6] text-muted">Well done today. {room.teacher.firstName} will send a summary of the class soon.</p>
+        ) : sent ? (
           <p role="status" className="m-0 rounded-xl bg-[#ECFDF3] px-4 py-3 text-[15px] font-semibold text-[#067647]">
             Thanks! Your rating is now on {room.teacher.firstName}&apos;s profile, and {room.teacher.firstName} will see your feedback.
           </p>
@@ -1192,7 +1194,8 @@ function LearnerFinished({
           <h2 className="m-0 text-lg font-semibold">{room.student.isSelf ? "Your" : `${room.student.firstName}'s`} class credits</h2>
           <span className={`text-sm font-semibold ${low ? "text-[#B54708]" : "text-muted"}`}>{room.creditsLeft} left</span>
         </div>
-        {low && (
+        {low && room.isChild && <p className="m-0 text-sm text-muted">Running low. Let your parent know.</p>}
+        {low && !room.isChild && (
           <p className="m-0 text-sm text-muted">
             Running low. Buy more now so {name === "You" ? "you don't" : `${name} doesn't`} miss a week with {room.teacher.firstName}.
           </p>
@@ -1208,6 +1211,8 @@ function LearnerFinished({
             <p className="m-0 text-base font-semibold">
               {new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: zone }).format(new Date(nextClass))} · {timeFmt(nextClass, zone)}
             </p>
+          ) : room.isChild ? (
+            <p className="m-0 text-sm text-muted">None booked yet. Ask your parent to book one.</p>
           ) : (
             <Link href={links.book} className="font-semibold text-brand-dark underline">
               Book the next class

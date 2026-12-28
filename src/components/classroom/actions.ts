@@ -20,6 +20,8 @@ export async function sendClassFeedback(
   if (!userId) return { error: "Please log in again." };
   const room = await getClassroom(bookingId, userId);
   if (!room || room.role !== "learner") return { error: "This class isn't yours." };
+  // Ratings come from the parent (or an adult learner), not a child signed in as themselves.
+  if (room.isChild) return { error: "Only your parent can rate classes." };
   if (room.state === "early" || room.state === "cancelled") return { error: "You can rate this class once it has happened." };
   const checked = checkFeedback(input ?? {});
   if ("error" in checked) return checked;

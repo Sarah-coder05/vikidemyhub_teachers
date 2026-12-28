@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UnreadBadge } from "@/components/chat/unread-badge";
 import type { ComponentType, SVGProps } from "react";
 import { logOut } from "@/app/(auth)/actions";
 import { BrandLogo } from "@/components/brand-logo";
@@ -11,6 +12,7 @@ import {
   ScheduleIcon,
   SessionsIcon,
   SettingsIcon,
+  MessageIcon,
   StudentsIcon,
 } from "./nav-icons";
 
@@ -20,6 +22,7 @@ type NavItem = { label: string; href?: string; section?: string; Icon: Component
 const NAV: NavItem[] = [
   { label: "Home", href: "/dashboard", Icon: HomeIcon },
   { label: "Students", href: "/students", section: "/students", Icon: StudentsIcon },
+  { label: "Messages", href: "/messages", section: "/messages", Icon: MessageIcon },
   { label: "Schedule", href: "/schedule", section: "/schedule", Icon: ScheduleIcon },
   { label: "Sessions", Icon: SessionsIcon },
   { label: "Classroom", Icon: ClassroomIcon },
@@ -52,6 +55,7 @@ export function Sidebar({ current, teacher }: { current: string; teacher?: Trial
             <Link key={label} href={href} aria-current={active ? "page" : undefined} className={`${cls} hover:bg-surface`}>
               <Icon />
               {label}
+              {href === "/messages" && <UnreadBadge className="ml-auto" />}
             </Link>
           ) : (
             <span key={label} aria-disabled="true" title="Coming soon" className={`${cls} cursor-default opacity-80`}>
@@ -121,6 +125,7 @@ export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
   const links = [
     { label: "Home", href: "/dashboard", Icon: HomeIcon },
     { label: "Students", href: "/students", Icon: StudentsIcon },
+    { label: "Messages", href: "/messages", Icon: MessageIcon },
     { label: "Schedule", href: "/schedule", Icon: ScheduleIcon },
     { label: "Earnings", href: "/earnings", Icon: EarningsIcon },
     { label: "Profile", href: "/settings/profile", Icon: SettingsIcon },
@@ -144,7 +149,7 @@ export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
       </div>
       <nav aria-label="Main" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
         {links.map(({ label, href, Icon }) => {
-          const active = current === href || (href === "/students" && current.startsWith("/students"));
+          const active = current === href || ((href === "/students" || href === "/messages") && current.startsWith(href));
           return (
             <Link
               key={href}
@@ -156,6 +161,7 @@ export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
             >
               <Icon size={18} />
               {label}
+              {href === "/messages" && <UnreadBadge />}
             </Link>
           );
         })}

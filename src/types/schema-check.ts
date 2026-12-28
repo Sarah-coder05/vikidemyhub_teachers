@@ -28,7 +28,7 @@ type Generated = {
     | "teacher_id";
   reconciliation_runs: "added" | "checked" | "details" | "error" | "errors" | "finished_at" | "id" | "skipped" | "started_at" | "trigger";
   learners:
-    | "created_at" | "cross_border_consent_at" | "email" | "email_day_before" | "email_hour_before" | "email_running_low" | "email_summaries"
+    | "created_at" | "cross_border_consent_at" | "email" | "email_child_messages" | "email_day_before" | "email_hour_before" | "email_messages" | "email_running_low" | "email_summaries"
     | "full_name" | "id" | "marketing_opt_in" | "marketing_opt_in_at" | "phone" | "privacy_version" | "save_data_default" | "terms_accepted_at"
     | "terms_version" | "timezone" | "updated_at";
   payments:
@@ -36,7 +36,14 @@ type Generated = {
     | "learner_id" | "paid_at" | "payer_email" | "payer_name" | "paystack_fee_kobo" | "paystack_mode" | "paystack_subaccount_code"
     | "paystack_transaction_id" | "reference" | "refund_terms_accepted_at" | "house_rules_snapshot" | "status" | "student_id" | "student_name" | "subjects"
     | "teacher_id" | "teacher_share_kobo" | "trial" | "updated_at" | "vikidemy_fee_kobo";
-  students: "age" | "created_at" | "first_name" | "guardian_consent_at" | "id" | "is_self" | "last_name" | "learner_id" | "level" | "subject";
+  conversations: "closed_at" | "created_at" | "id" | "last_message_at" | "student_id" | "student_name" | "teacher_id" | "teacher_name";
+  messages:
+    | "attachment_name" | "attachment_path" | "attachment_size" | "attachment_type" | "body" | "conversation_id" | "created_at" | "event"
+    | "event_starts_at" | "id" | "sender_role" | "sender_user_id";
+  message_reads: "conversation_id" | "last_read_at" | "user_id";
+  message_emails: "conversation_id" | "last_sent_at" | "user_id";
+  chat_reports: "closed_at" | "conversation_id" | "created_at" | "id" | "note" | "reason" | "reporter_role" | "reporter_user_id" | "status";
+  students: "age" | "created_at" | "first_name" | "guardian_consent_at" | "id" | "is_self" | "last_name" | "learner_id" | "level" | "subject" | "user_id" | "username" | "email_messages";
   teacher_availability: "book_ahead_weeks" | "break_minutes" | "created_at" | "days_off" | "min_notice_hours" | "teacher_id" | "updated_at" | "weekly";
   teacher_bundles: "credits" | "discount_percent" | "enabled" | "teacher_id" | "updated_at";
   teacher_house_rules: "created_at" | "id" | "kind" | "position" | "teacher_id" | "text";
@@ -45,8 +52,8 @@ type Generated = {
 };
 
 type GeneratedFunctions =
-  | "accept_terms" | "admin_adjust_credits" | "admin_set_teacher_suspended" | "book_classes" | "cancel_booking" | "check_reminders_secret" | "confirm_payment"
-  | "is_admin" | "is_valid_legal_version" | "move_credits" | "replace_house_rules" | "reschedule_booking" | "return_credits_for_teacher_absences" | "teacher_student_payers" | "valid_grades";
+  | "accept_terms" | "admin_adjust_credits" | "chat_overview" | "chat_role" | "ensure_conversation" | "admin_set_teacher_suspended" | "book_classes" | "cancel_booking" | "check_reminders_secret" | "confirm_payment"
+  | "is_admin" | "is_valid_legal_version" | "move_credits" | "purge_closed_chats" | "replace_house_rules" | "reschedule_booking" | "return_credits_for_teacher_absences" | "teacher_student_payers" | "valid_grades";
 
 export type SchemaChecks = [
   Expect<Same<Cols<"bookings">, Generated["bookings"]>>,
@@ -60,6 +67,11 @@ export type SchemaChecks = [
   Expect<Same<Cols<"learners">, Generated["learners"]>>,
   Expect<Same<Cols<"payments">, Generated["payments"]>>,
   Expect<Same<Cols<"students">, Generated["students"]>>,
+  Expect<Same<Cols<"conversations">, Generated["conversations"]>>,
+  Expect<Same<Cols<"messages">, Generated["messages"]>>,
+  Expect<Same<Cols<"message_reads">, Generated["message_reads"]>>,
+  Expect<Same<Cols<"message_emails">, Generated["message_emails"]>>,
+  Expect<Same<Cols<"chat_reports">, Generated["chat_reports"]>>,
   Expect<Same<Cols<"teacher_availability">, Generated["teacher_availability"]>>,
   Expect<Same<Cols<"teacher_bundles">, Generated["teacher_bundles"]>>,
   Expect<Same<Cols<"teacher_house_rules">, Generated["teacher_house_rules"]>>,

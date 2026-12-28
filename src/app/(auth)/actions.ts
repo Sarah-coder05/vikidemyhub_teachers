@@ -1,5 +1,8 @@
 "use server";
 
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isUsername, normaliseUsername } from "@/lib/child-sign-in";
+
 import { redirect } from "next/navigation";
 import { getNextStepPath } from "@/lib/auth/dal";
 import { getSiteUrl, safeNextPath } from "@/lib/auth/site-url";
@@ -77,13 +80,23 @@ export async function logIn(_prev: FormState, formData: FormData): Promise<FormS
   const password = formData.get("password");
   const fields = { email };
   if (!email || typeof password !== "string" || !password) {
-    return { error: "Please enter your email and password.", fields };
+    return { error: "Please enter your email (or username) and password.", fields };
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  // A child signs in with the username their parent set up (no "@"). Look up the private address behind it;
+  // an unknown username gets the same answer as a wrong password, so nobody can test which usernames exist.
+  let loginEmail = email;
+  if (isUsername(email)) {
+    const { data: child } = await createAdminClient().from("students").select("user_id").eq("username", normaliseUsername(email)).maybeSingle();
+    const user = child?.user_id ? (await createAdminClient().auth.admin.getUserById(child.user_id)).data.user : null;
+    if (!user?.email) return { error: "Incorrect username or password.", fields };
+    loginEmail = user.email;
+  }
+  const { error } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
 
   if (error) {
+    if (loginEmail !== email) return { error: "Incorrect username or password.", fields };
     if (error.code === "email_not_confirmed") {
       return {
         error: "Please confirm your email first. Check your inbox for the link.",

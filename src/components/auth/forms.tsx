@@ -206,13 +206,17 @@ export function LoginForm() {
         </Suspense>
         <div>
           <label htmlFor="li-email" className={labelClass}>
-            Email
+            Email or username
           </label>
           <input
             id="li-email"
             name="email"
-            type="email"
-            autoComplete="email"
+            type="text"
+            inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            autoComplete="username"
             placeholder="you@example.com"
             defaultValue={state?.fields?.email}
             required

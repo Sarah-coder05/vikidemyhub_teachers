@@ -8,6 +8,8 @@ export const isBookingId = (v: unknown): v is string => typeof v === "string" &&
 export type Classroom = {
   bookingId: string;
   role: "teacher" | "learner";
+  /** A child signed in as themselves (not their parent): no rating and no buying class credits. */
+  isChild: boolean;
   state: RoomState;
   startsAt: string;
   endsAt: string;
@@ -20,6 +22,14 @@ export type Classroom = {
   /** The name this person shows to the other in the room. */
   myName: string;
 };
+
+/** Teacher, learner (the paying parent or adult learner, or a child with their own sign-in) or nobody. */
+async function roleOf(b: { teacher_id: string; learner_id: string; student_id: string }, userId: string): Promise<"teacher" | "learner" | null> {
+  if (b.teacher_id === userId) return "teacher";
+  if (b.learner_id === userId) return "learner";
+  const { data } = await createAdminClient().from("students").select("user_id").eq("id", b.student_id).maybeSingle();
+  return data?.user_id === userId ? "learner" : null;
+}
 
 /**
  * A class room as `userId` sees it, or null if they're not the teacher or learner on that booking.
@@ -34,7 +44,7 @@ export async function getClassroom(bookingId: string, userId: string, now = new 
     .eq("id", bookingId)
     .maybeSingle();
   if (!b) return null;
-  const role = b.teacher_id === userId ? "teacher" : b.learner_id === userId ? "learner" : null;
+  const role = await roleOf(b, userId);
   if (!role) return null;
 
   const [{ data: t }, { data: s }, { data: l }, { data: balance }, { data: payment }] = await Promise.all([
@@ -60,6 +70,7 @@ export async function getClassroom(bookingId: string, userId: string, now = new 
   return {
     bookingId: b.id,
     role,
+    isChild: role === "learner" && b.learner_id !== userId,
     state: roomState(b, now),
     startsAt: b.starts_at,
     endsAt: b.ends_at,
@@ -95,10 +106,10 @@ export async function roomAccess(bookingId: string, userId: string, now = new Da
   if (!hit || now.getTime() - hit.at > 60_000) {
     const { data: b } = await createAdminClient()
       .from("bookings")
-      .select("teacher_id, learner_id, status, starts_at, ends_at")
+      .select("teacher_id, learner_id, student_id, status, starts_at, ends_at")
       .eq("id", bookingId)
       .maybeSingle();
-    const role = !b ? null : b.teacher_id === userId ? "teacher" : b.learner_id === userId ? "learner" : null;
+    const role = b ? await roleOf(b, userId) : null;
     hit = { at: now.getTime(), value: b && role ? { role, startsAt: b.starts_at, endsAt: b.ends_at, status: b.status } : null };
     accessCache.set(key, hit);
     if (accessCache.size > 500) accessCache.delete(accessCache.keys().next().value!);

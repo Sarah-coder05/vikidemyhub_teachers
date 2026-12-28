@@ -3,6 +3,7 @@ import { zoneChipLabel } from "@/lib/availability";
 import { getLearnerContext } from "@/lib/learner-context";
 import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "../shell";
+import { ChildAccountSettings } from "./child-sign-in-forms";
 import { AccountSettings } from "./settings-forms";
 import LearnerSettingsLoading from "./loading";
 
@@ -20,6 +21,17 @@ const COMMON_ZONES = ["Africa/Lagos", "Europe/London", "America/New_York", "Amer
 
 async function Settings() {
   const ctx = await getLearnerContext();
+  if (ctx.viewer === "child" && ctx.selected) {
+    const me = ctx.selected;
+    return (
+      <LearnerShell ctx={ctx} current="account">
+        <main className="mx-auto box-border flex max-w-[1240px] flex-col gap-5 px-6 py-8 max-sm:px-4 max-sm:py-5">
+          <h1 className="m-0 text-[clamp(26px,3.4vw,32px)] font-medium tracking-[-0.02em]">Your account</h1>
+          <ChildAccountSettings firstName={me.first_name} username={me.username ?? ""} parentFirst={ctx.learner.full_name?.split(" ")[0] || "Your parent"} />
+        </main>
+      </LearnerShell>
+    );
+  }
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   const providers = (auth.user?.identities ?? []).map((i) => i.provider);
@@ -56,6 +68,8 @@ async function Settings() {
               email_running_low: ctx.learner.email_running_low,
               save_data_default: ctx.learner.save_data_default,
               marketing: ctx.learner.marketing_opt_in,
+              email_messages: ctx.learner.email_messages,
+              email_child_messages: ctx.learner.email_child_messages,
             },
           }}
           students={ctx.students.map((s) => ({
@@ -69,6 +83,7 @@ async function Settings() {
             teacherFirst: s.teacher?.firstName ?? null,
             creditsLeft: s.creditsLeft,
             booked: s.booked,
+            username: s.username,
           }))}
           teacherFirst={ctx.selected?.teacher?.firstName ?? null}
           zones={zones}

@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { getCurrentLearner } from "./auth/dal";
+import { getLearnerViewer } from "./auth/dal";
 import { createAdminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
 import type { CreditBalance, Learner, Student } from "@/types/database";
@@ -34,6 +34,9 @@ export type StudentSummary = Student & {
 };
 
 export type LearnerContext = {
+  /** "child": a child signed in as themselves. They see only their own classes and chat, never payments. */
+  viewer: "parent" | "child";
+  /** The account holder (for a child, their parent). */
   learner: Learner;
   students: StudentSummary[];
   selected: StudentSummary | null;
@@ -44,11 +47,14 @@ export type LearnerContext = {
 
 /** Everything the learner pages share. Reads cookies, so call it inside <Suspense>. */
 export async function getLearnerContext(): Promise<LearnerContext> {
-  const learner = await getCurrentLearner();
+  const who = await getLearnerViewer();
+  const { learner } = who;
   const supabase = await createClient();
   const now = new Date();
   const [{ data: students }, { data: balances }, { data: upcoming }, cookieStore] = await Promise.all([
-    supabase.from("students").select("*").eq("learner_id", learner.id).order("created_at"),
+    who.kind === "child"
+      ? Promise.resolve({ data: [who.student] })
+      : supabase.from("students").select("*").eq("learner_id", learner.id).order("created_at"),
     supabase.from("credit_balances").select("*").order("updated_at", { ascending: false }),
     supabase
       .from("bookings")
@@ -100,7 +106,7 @@ export async function getLearnerContext(): Promise<LearnerContext> {
   const chosen = cookieStore.get(STUDENT_COOKIE)?.value;
   const selected = summaries.find((s) => s.id === chosen) ?? summaries.find((s) => s.balance) ?? summaries[0] ?? null;
   const zone = learner.timezone || selected?.teacher?.timezone || DEFAULT_ZONE;
-  return { learner, students: summaries, selected, zone, now };
+  return { viewer: who.kind, learner, students: summaries, selected, zone, now };
 }
 
 /** "Lagos time (WAT)" */

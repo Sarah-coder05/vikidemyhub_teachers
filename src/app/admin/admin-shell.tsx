@@ -8,6 +8,7 @@ const TABS = [
   { href: "/admin/teachers", label: "Teachers" },
   { href: "/admin/learners", label: "Learners" },
   { href: "/admin/reconciliation", label: "Reconciliation" },
+  { href: "/admin/reports", label: "Chat reports" },
 ] as const;
 
 /** Admin pages: a plain top bar and tabs. Content is passed in (and checks the admin role itself). */

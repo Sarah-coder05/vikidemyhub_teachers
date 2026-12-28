@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ensureConversation } from "@/lib/chat";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
@@ -34,6 +35,7 @@ async function Student({ params }: { params: PageProps<"/students/[studentId]">[
   const s = await loadStudent(teacher.id, studentId, now);
   if (!s) notFound();
   const zone = teacher.timezone;
+  const chatId = await ensureConversation(teacher.id, studentId);
 
   return (
     <div className="flex min-h-screen">
@@ -45,7 +47,7 @@ async function Student({ params }: { params: PageProps<"/students/[studentId]">[
             <span aria-hidden="true">‹</span> Students
           </Link>
 
-          <TopCard s={s} zone={zone} />
+          <TopCard s={s} zone={zone} chatId={chatId} />
 
           <div className="flex flex-wrap gap-4">
             <StatCard label="Class credits to book" value={s.credits.toBook} />
@@ -77,7 +79,7 @@ async function Student({ params }: { params: PageProps<"/students/[studentId]">[
 
 const card = "flex flex-col gap-3 rounded-3xl bg-white p-6";
 
-function TopCard({ s, zone }: { s: StudentDetail; zone: string }) {
+function TopCard({ s, zone, chatId }: { s: StudentDetail; zone: string; chatId: string | null }) {
   const since = s.since ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: zone }).format(new Date(s.since)) : null;
   const facts = [s.student.subject, s.student.grade, s.payer?.timezone ? zoneLabel(s.payer.timezone) : null].filter(Boolean).join(" · ");
   return (
@@ -85,7 +87,17 @@ function TopCard({ s, zone }: { s: StudentDetail; zone: string }) {
       <div className="flex min-w-0 items-center gap-4">
         <StudentAvatar id={s.student.id} name={s.student.name} size={64} />
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="m-0 text-[28px] leading-tight font-medium tracking-[-0.02em]">{s.student.name}</h1>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h1 className="m-0 text-[28px] leading-tight font-medium tracking-[-0.02em]">{s.student.name}</h1>
+            {chatId && (
+              <Link
+                href={`/messages/${chatId}`}
+                className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-line-strong bg-white px-3.5 text-[15px] font-semibold text-ink no-underline hover:border-ink"
+              >
+                Message {s.student.name.split(" ")[0]}
+              </Link>
+            )}
+          </div>
           {facts && <p className="m-0 text-[15px] text-muted">{facts}</p>}
           <div className="flex flex-wrap gap-2">
             <StatusChip status={s.status} />

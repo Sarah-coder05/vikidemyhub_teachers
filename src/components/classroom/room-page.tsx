@@ -59,7 +59,7 @@ export async function RoomPage({ bookingId, as }: { bookingId: string; as: "teac
       links={{
         dashboard,
         book: `/learn/book/${room.student.id}/${room.teacher.id}`,
-        buy: room.teacher.slug && room.teacher.isPublic ? `/t/${room.teacher.slug}/buy` : null,
+        buy: !room.isChild && room.teacher.slug && room.teacher.isPublic ? `/t/${room.teacher.slug}/buy` : null,
         terms: "/terms#class-rules",
       }}
     />

@@ -17,7 +17,7 @@ export default function TermsPage() {
     </a>
   );
   return (
-    <LegalDoc title="Terms of Service" updated="25 November 2026">
+    <LegalDoc title="Terms of Service" updated="28 December 2026">
       <H2>1. About these terms</H2>
       <P>
         These Terms of Service are an agreement between you and {entityLine()}, who runs Vikidemy Teachers in Nigeria (&quot;Vikidemy&quot;,
@@ -118,7 +118,7 @@ export default function TermsPage() {
         authorities if we believe a child may be at risk.
       </P>
 
-      <H2>6. Live classes</H2>
+      <H2>6. Live classes and messages</H2>
       <UL>
         <li>
           Classes run in the browser through a video provider we choose. Their quality depends on your and your student&apos;s internet connection and
@@ -129,6 +129,18 @@ export default function TermsPage() {
           their parent or guardian.
         </li>
         <li>Behave in classes as you would in a professional classroom. Our conduct rules in section 8 apply in full.</li>
+        <li>
+          Each student has one chat with their teacher outside class. Only the teacher and the student can send messages, photos and PDFs. The parent or
+          guardian who pays can read every message in their child&apos;s chat.
+        </li>
+        <li>
+          Messages can&apos;t be edited or deleted once sent, by anyone, including Vikidemy. Chats are kept while both accounts are open, and for 2 years
+          after either account is closed, as a safety record.
+        </li>
+        <li>
+          Vikidemy reads a chat only when someone reports it, using &quot;Tell Vikidemy&quot; or &quot;Report&quot;. Keep chats about classes and learning:
+          do not ask a student or parent to pay or meet outside Vikidemy.
+        </li>
         <li>
           If a class fails because of a problem on our side, contact us and we will look into it. We are not responsible for classes missed or disrupted by
           things outside our reasonable control, such as power or network outages.
@@ -184,7 +196,8 @@ export default function TermsPage() {
       <H2>8. Acceptable use</H2>
       <P>You must not use the Service to:</P>
       <UL>
-        <li>harass, bully, threaten or discriminate against anyone;</li>
+        <li>harass, bully, threaten or discriminate against anyone, in classes or in messages;</li>
+        <li>contact a child privately outside Vikidemy, or ask a student or parent to pay outside Vikidemy;</li>
         <li>share sexual, violent, hateful or otherwise harmful content;</li>
         <li>break any law, or help anyone else to;</li>
         <li>upload material you do not have the right to use, such as copied exam papers or paid course content;</li>

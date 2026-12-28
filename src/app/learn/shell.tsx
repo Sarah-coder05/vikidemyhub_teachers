@@ -1,22 +1,28 @@
 import Link from "next/link";
 import Image from "next/image";
 import { learnerTheme } from "@/lib/branding";
-import { CardIcon, HomeIcon, ScheduleIcon, UserIcon } from "@/components/dashboard/nav-icons";
+import { UnreadBadge } from "@/components/chat/unread-badge";
+import { CardIcon, HomeIcon, MessageIcon, ScheduleIcon, UserIcon } from "@/components/dashboard/nav-icons";
 import type { LearnerContext } from "@/lib/learner-context";
 import { LearnerSwitcher } from "./learner-switcher";
 
-export type LearnerTab = "home" | "classes" | "payments" | "account" | null;
+export type LearnerTab = "home" | "classes" | "messages" | "payments" | "account" | null;
 
 const TABS = [
   { key: "home", label: "Home", href: "/learn", Icon: HomeIcon },
   { key: "classes", label: "Classes", href: "/learn/classes", Icon: ScheduleIcon },
+  { key: "messages", label: "Messages", href: "/learn/messages", Icon: MessageIcon },
   { key: "payments", label: "Payments", href: "/learn/payments", Icon: CardIcon },
   { key: "account", label: "Account", href: "/learn/settings", Icon: UserIcon },
 ] as const;
 
 /** The learner area frame: header (nav, learner switcher, account) and, on phones, a bottom tab bar. */
 export function LearnerShell({ ctx, current, children }: { ctx: LearnerContext; current: LearnerTab; children: React.ReactNode }) {
-  const initial = (ctx.learner.full_name || ctx.learner.email).trim().charAt(0).toUpperCase();
+  const child = ctx.viewer === "child";
+  // A child signed in as themselves never sees payments or the switcher between brothers and sisters.
+  const tabs = child ? TABS.filter((t) => t.key !== "payments") : TABS;
+  const desktopTabs = tabs.filter((t) => t.key !== "account");
+  const initial = (child ? (ctx.selected?.first_name ?? "?") : ctx.learner.full_name || ctx.learner.email).trim().charAt(0).toUpperCase();
   const switcherStudents = ctx.students.map((s) => ({
     id: s.id,
     name: s.is_self ? `${s.first_name} (me)` : s.first_name,
@@ -34,7 +40,7 @@ export function LearnerShell({ ctx, current, children }: { ctx: LearnerContext; 
             <Image src="/landing/logo.svg" alt="" width={34} height={29} priority className="block h-[29px] w-[34px]" />
           </Link>
           <nav aria-label="Main" className="flex gap-1 max-sm:hidden">
-            {TABS.slice(0, 3).map((t) => (
+            {desktopTabs.map((t) => (
               <Link
                 key={t.key}
                 href={t.href}
@@ -44,11 +50,12 @@ export function LearnerShell({ ctx, current, children }: { ctx: LearnerContext; 
                 }`}
               >
                 {t.label}
+                {t.key === "messages" && <UnreadBadge className="ml-1.5" />}
               </Link>
             ))}
           </nav>
           <div className="flex items-center gap-2.5">
-            {ctx.selected && <LearnerSwitcher students={switcherStudents} selectedId={ctx.selected.id} />}
+            {ctx.selected && !child && <LearnerSwitcher students={switcherStudents} selectedId={ctx.selected.id} />}
             <Link
               href="/learn/settings"
               aria-label="Account settings"
@@ -67,16 +74,20 @@ export function LearnerShell({ ctx, current, children }: { ctx: LearnerContext; 
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 hidden h-14 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] max-sm:grid max-sm:grid-cols-4"
+        className="fixed inset-x-0 bottom-0 z-20 hidden h-14 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] max-sm:grid"
+        style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
       >
-        {TABS.map(({ key, label, href, Icon }) => (
+        {tabs.map(({ key, label, href, Icon }) => (
           <Link
             key={key}
             href={href}
             aria-current={current === key ? "page" : undefined}
             className={`flex flex-col items-center justify-center gap-0.5 text-xs ${current === key ? "font-semibold text-brand-dark" : "font-medium text-muted"}`}
           >
-            <Icon size={22} />
+            <span className="relative">
+              <Icon size={22} />
+              {key === "messages" && <UnreadBadge className="absolute -top-1.5 -right-3 min-w-[18px] text-[11px]" />}
+            </span>
             {label}
           </Link>
         ))}

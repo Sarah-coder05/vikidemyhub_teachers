@@ -53,6 +53,8 @@ export type Teacher = {
   class_price_ngn: number | null;
   created_at: string;
   updated_at: string;
+  /** Email me when a student sends a message (on by default). */
+  email_messages: boolean;
 };
 
 /** Columns a teacher may update from the app (enforced by column grants). */
@@ -60,6 +62,7 @@ export type TeacherUpdate = Partial<
   Pick<
     Teacher,
     | "full_name"
+    | "email_messages"
     | "photo_url"
     | "phone"
     | "subjects"
@@ -219,6 +222,10 @@ export type Learner = {
   email_summaries: boolean;
   email_running_low: boolean;
   save_data_default: boolean;
+  /** Adult learners: email me when my teacher sends a message. */
+  email_messages: boolean;
+  /** Parents: email me when my child gets a message (off by default). */
+  email_child_messages: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -234,6 +241,12 @@ export type Student = {
   is_self: boolean;
   guardian_consent_at: string | null;
   created_at: string;
+  /** The child's own sign-in, if the parent set one up (set only by the server). */
+  user_id: string | null;
+  /** The child's sign-in name, used instead of an email. */
+  username: string | null;
+  /** A child with their own sign-in: message emails (sent only if they have a real email). */
+  email_messages: boolean;
 };
 
 export type PaymentStatus = "pending" | "success" | "failed" | "abandoned" | "reversed";
@@ -379,6 +392,50 @@ export type TestCallStat = {
   created_at: string;
 };
 
+export type Conversation = {
+  id: string;
+  teacher_id: string | null;
+  student_id: string | null;
+  teacher_name: string;
+  student_name: string;
+  last_message_at: string | null;
+  /** When the teacher's or student's account was deleted; the chat is deleted 2 years later. */
+  closed_at: string | null;
+  created_at: string;
+};
+
+export type AttachmentType = "image/jpeg" | "image/png" | "image/webp" | "image/heic" | "application/pdf";
+
+export type Message = {
+  id: string;
+  conversation_id: string;
+  sender_user_id: string | null;
+  sender_role: "teacher" | "learner" | "system";
+  body: string;
+  attachment_path: string | null;
+  attachment_name: string | null;
+  attachment_type: AttachmentType | null;
+  attachment_size: number | null;
+  event: "booked" | "moved" | "cancelled" | null;
+  event_starts_at: string | null;
+  created_at: string;
+};
+
+export type MessageRead = { conversation_id: string; user_id: string; last_read_at: string };
+export type MessageEmail = { conversation_id: string; user_id: string; last_sent_at: string };
+
+export type ChatReport = {
+  id: string;
+  conversation_id: string;
+  reporter_user_id: string | null;
+  reporter_role: "teacher" | "learner" | "parent";
+  reason: "unkind" | "off_platform" | "other";
+  note: string | null;
+  status: "open" | "closed";
+  closed_at: string | null;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -417,14 +474,15 @@ export type Database = {
       learners: {
         Row: Learner;
         Insert: Pick<Learner, "id" | "email"> & Partial<Omit<Learner, "id" | "email" | "created_at" | "updated_at">>;
-        Update: Partial<Pick<Learner, "full_name" | "terms_accepted_at" | "terms_version" | "privacy_version" | "cross_border_consent_at" | "marketing_opt_in" | "marketing_opt_in_at" | "timezone" | "phone" | "email_day_before" | "email_hour_before" | "email_summaries" | "email_running_low" | "save_data_default">>;
+        Update: Partial<Pick<Learner, "full_name" | "terms_accepted_at" | "terms_version" | "privacy_version" | "cross_border_consent_at" | "marketing_opt_in" | "marketing_opt_in_at" | "timezone" | "phone" | "email_day_before" | "email_hour_before" | "email_summaries" | "email_running_low" | "save_data_default" | "email_messages" | "email_child_messages">>;
         Relationships: [];
       };
       students: {
         Row: Student;
         Insert: Pick<Student, "learner_id" | "first_name"> &
           Partial<Pick<Student, "level" | "is_self" | "last_name" | "age" | "subject" | "guardian_consent_at">>;
-        Update: Partial<Pick<Student, "first_name" | "level" | "last_name" | "age" | "subject">>;
+        /** user_id and username are set by the server only (a trigger blocks everyone else). */
+        Update: Partial<Pick<Student, "first_name" | "level" | "last_name" | "age" | "subject" | "user_id" | "username">>;
         Relationships: [];
       };
       payments: {
@@ -446,6 +504,40 @@ export type Database = {
         Insert: never;
         /** Server only (service role); learners and teachers can't write bookings directly. */
         Update: Partial<Pick<Booking, "reminder_sent_at" | "day_before_sent_at">>;
+        Relationships: [];
+      };
+      conversations: {
+        Row: Conversation;
+        /** Made by the database (ensure_conversation) only. */
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      messages: {
+        Row: Message;
+        /** Server only (service role), after checking who is sending. */
+        Insert: Pick<Message, "conversation_id" | "sender_user_id" | "sender_role"> &
+          Partial<Pick<Message, "body" | "attachment_path" | "attachment_name" | "attachment_type" | "attachment_size">>;
+        /** Messages are permanent: a trigger refuses every update and delete. */
+        Update: never;
+        Relationships: [];
+      };
+      message_reads: {
+        Row: MessageRead;
+        Insert: MessageRead;
+        Update: Pick<MessageRead, "last_read_at">;
+        Relationships: [];
+      };
+      message_emails: {
+        Row: MessageEmail;
+        Insert: MessageEmail;
+        Update: Pick<MessageEmail, "last_sent_at">;
+        Relationships: [];
+      };
+      chat_reports: {
+        Row: ChatReport;
+        Insert: Pick<ChatReport, "conversation_id" | "reporter_user_id" | "reporter_role" | "reason"> & Partial<Pick<ChatReport, "note">>;
+        Update: Partial<Pick<ChatReport, "status" | "closed_at">>;
         Relationships: [];
       };
       test_call_stats: {
@@ -510,6 +602,35 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      purge_closed_chats: {
+        Args: Record<string, never>;
+        Returns: { attachment_path: string }[];
+      };
+      chat_overview: {
+        Args: { p_user: string; p_teacher: string | null; p_students: string[] | null };
+        Returns: {
+          id: string;
+          teacher_id: string | null;
+          student_id: string | null;
+          teacher_name: string;
+          student_name: string;
+          last_body: string | null;
+          last_sender: string | null;
+          last_at: string | null;
+          last_file: string | null;
+          last_event: string | null;
+          last_event_at: string | null;
+          unread: number | null;
+        }[];
+      };
+      chat_role: {
+        Args: { p_conversation: string; p_user: string };
+        Returns: "teacher" | "learner" | "parent" | null;
+      };
+      ensure_conversation: {
+        Args: { p_teacher: string; p_student: string };
+        Returns: string | null;
+      };
       teacher_student_payers: {
         Args: Record<string, never>;
         Returns: StudentPayer[];

@@ -162,3 +162,15 @@ export const WarningIcon = (p: P) => (
     <path d="M12 17h.01" />
   </Icon>
 );
+
+export const MessageIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+  </Icon>
+);
+
+export const PaperclipIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7" />
+  </Icon>
+);

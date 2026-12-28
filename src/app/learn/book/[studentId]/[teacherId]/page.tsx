@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getLearnerContext } from "@/lib/learner-context";
@@ -23,6 +23,8 @@ async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]
   // Per-person page: render at request time so the clock and session reads never run while prerendering.
   await connection();
   const ctx = await getLearnerContext();
+  // Payments and booking are the parent's; a child signed in as themselves goes home.
+  if (ctx.viewer === "child") redirect("/learn");
   const { studentId, teacherId } = await params;
   const sp = await searchParams;
   const paidRef = typeof sp.paid === "string" ? sp.paid.slice(0, 100) : "";

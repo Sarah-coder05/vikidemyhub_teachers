@@ -5,6 +5,7 @@ import { getCloudinaryConfig } from "@/lib/cloudinary";
 import { loadHouseRules } from "@/lib/offers";
 import { slugify } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
+import { MessageEmailSetting } from "./message-emails";
 import { ProfileEditor } from "./profile-editor";
 import ProfileSettingsLoading from "./loading";
 
@@ -43,6 +44,9 @@ async function ProfileSettings() {
           suggestedSlug={slugify(teacher.full_name ?? teacher.email.split("@")[0])}
           videoUploadsEnabled={Boolean(config)}
         />
+        <div className="box-border px-[clamp(20px,3vw,44px)] pb-28">
+          <MessageEmailSetting initial={teacher.email_messages} />
+        </div>
       </div>
     </div>
   );

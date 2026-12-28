@@ -8,6 +8,7 @@ import { inputClass, labelClass } from "@/components/auth/ui";
 import { DownloadIcon } from "@/components/dashboard/nav-icons";
 import { LEARNER_LEVELS } from "@/lib/learner-options";
 import { LearnerAvatar } from "../learner-switcher";
+import { ChildSignIn } from "./child-sign-in-forms";
 import { addChild, changePassword, deleteAccount, saveDetails, setPreference, updateChild, type Pref } from "./actions";
 import { ButtonSpinner } from "@/components/loading";
 
@@ -23,6 +24,8 @@ type StudentRow = {
   teacherFirst: string | null;
   creditsLeft: number;
   booked: number;
+  /** The child's own sign-in, if set up. */
+  username: string | null;
 };
 
 const card = "box-border flex flex-col gap-4 rounded-3xl bg-white p-[clamp(18px,2.4vw,28px)]";
@@ -60,7 +63,7 @@ export function AccountSettings({
       <div className="flex min-w-0 flex-[999_1_620px] flex-col gap-5">
         <Details learner={learner} zones={zones} />
         <Learners students={students} teacherFirst={teacherFirst} />
-        <EmailPrefs email={learner.email} prefs={learner.prefs} teacherFirst={teacherFirst} />
+        <EmailPrefs email={learner.email} prefs={learner.prefs} teacherFirst={teacherFirst} hasSelf={students.some((s) => s.isSelf)} hasChild={students.some((s) => !s.isSelf)} />
         <section aria-labelledby="classroom-heading" className={card}>
           <h2 id="classroom-heading" className="m-0 text-xl font-semibold">
             Classroom
@@ -187,7 +190,7 @@ function Learners({ students, teacherFirst }: { students: StudentRow[]; teacherF
               <ChildForm mode="edit" student={s} teacherFirst={s.teacherFirst} onDone={() => setEditing(null)} />
             </li>
           ) : (
-            <li key={s.id} className="flex items-center gap-3 rounded-2xl border border-line p-4">
+            <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line p-4">
               <LearnerAvatar name={s.firstName} index={i} size={44} />
               <div className="min-w-0 flex-1">
                 <p className="m-0 font-semibold">
@@ -201,6 +204,7 @@ function Learners({ students, teacherFirst }: { students: StudentRow[]; teacherF
               <button type="button" onClick={() => setEditing(s.id)} className="min-h-11 cursor-pointer rounded-[10px] border border-line-strong bg-white px-4 text-[15px] font-semibold">
                 Edit<span className="sr-only"> {s.firstName}</span>
               </button>
+              {!s.isSelf && <ChildSignIn studentId={s.id} firstName={s.firstName} username={s.username} />}
             </li>
           ),
         )}
@@ -321,7 +325,7 @@ function ChildForm({ mode, student, teacherFirst, onDone }: { mode: "add" | "edi
 
 // --- Emails and reminders ------------------------------------------------------------------------------
 
-function EmailPrefs({ email, prefs, teacherFirst }: { email: string; prefs: Prefs; teacherFirst: string | null }) {
+function EmailPrefs({ email, prefs, teacherFirst, hasSelf, hasChild }: { email: string; prefs: Prefs; teacherFirst: string | null; hasSelf: boolean; hasChild: boolean }) {
   return (
     <section aria-labelledby="emails-heading" className={card}>
       <div>
@@ -342,6 +346,17 @@ function EmailPrefs({ email, prefs, teacherFirst }: { email: string; prefs: Pref
         <PrefRow pref="email_hour_before" initial={prefs.email_hour_before} title="Reminder 1 hour before" body="With the Join button" />
         <PrefRow pref="email_summaries" initial={prefs.email_summaries} title={`Class summaries${teacherFirst ? ` from ${teacherFirst}` : ""}`} body="What was covered and the homework" />
         <PrefRow pref="email_running_low" initial={prefs.email_running_low} title="Running-low reminders" body="When a child has 2 class credits or fewer left" />
+        {hasSelf && (
+          <PrefRow pref="email_messages" initial={prefs.email_messages} title="New messages from your teacher" body="If you haven't read a message after 15 minutes. At most one email per chat every 3 hours." />
+        )}
+        {hasChild && (
+          <PrefRow
+            pref="email_child_messages"
+            initial={prefs.email_child_messages}
+            title="Email me when my child gets a message"
+            body="When their teacher writes to them. You can always read their chats under Messages."
+          />
+        )}
         <PrefRow pref="marketing" initial={prefs.marketing} title="News and tips from Vikidemy" body="Now and then. You can turn this off any time." />
       </div>
     </section>
@@ -501,6 +516,7 @@ function YourData({ students }: { students: StudentRow[] }) {
             <li>All payments for class credits are final and non-refundable.</li>
             <li>Booked classes will be cancelled and the teacher told.</li>
             <li>We keep payment records, as the law requires.</li>
+            <li>Chats with teachers are kept for 2 years as a safety record, then deleted.</li>
           </ul>
           <label htmlFor="delete-confirm" className="font-semibold">
             Type DELETE to confirm

@@ -32,6 +32,7 @@ export function ClassesView({
   nowIso,
   studentName,
   isSelf,
+  readOnly = false,
 }: {
   items: ClassItem[];
   slots: Record<string, string[]>;
@@ -39,6 +40,8 @@ export function ClassesView({
   nowIso: string;
   studentName: string;
   isSelf: boolean;
+  /** A child signed in as themselves: they can join classes, but only their parent can move or cancel them. */
+  readOnly?: boolean;
 }) {
   const now = new Date(nowIso);
   const upcoming = useMemo(
@@ -163,6 +166,7 @@ export function ClassesView({
             zone={zone}
             who={isSelf ? "You" : studentName}
             slots={slots[selected.teacherId] ?? []}
+            readOnly={readOnly}
             open={sheetOpen}
             onClose={() => setSheetOpen(false)}
           />
@@ -178,6 +182,7 @@ function ClassPanel({
   zone,
   who,
   slots,
+  readOnly,
   open,
   onClose,
 }: {
@@ -186,6 +191,7 @@ function ClassPanel({
   zone: string;
   who: string;
   slots: string[];
+  readOnly: boolean;
   open: boolean;
   onClose: () => void;
 }) {
@@ -310,7 +316,11 @@ function ClassPanel({
             )
           )}
 
-          {mode === "view" && (
+          {readOnly && (
+            <p className="m-0 text-[15px] leading-[1.6] text-muted">If this class needs to move or be cancelled, ask your parent. They can change it from their account.</p>
+          )}
+
+          {mode === "view" && !readOnly && (
             <>
               <p className="m-0 text-[15px] leading-[1.6] text-muted">
                 {rule === "cancel_or_move"

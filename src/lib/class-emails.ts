@@ -597,3 +597,46 @@ export async function emailAccountClosed(teacherId: string, payerName: string | 
     ),
   });
 }
+
+// ---------------------------------------------------------------------------
+// Chat outside class
+// ---------------------------------------------------------------------------
+
+/** "New message from Ngozi": the first 140 characters and a link to the chat (at most one per chat every 3 hours). */
+export async function emailNewMessage(m: {
+  to: string;
+  toName: string | null;
+  from: string;
+  preview: string;
+  href: string;
+  audience: "teacher" | "learner" | "parent";
+  /** Parents: whose chat it is ("Grace's chat with Ngozi"). */
+  context?: string;
+}) {
+  const preview = m.preview.length > 140 ? `${m.preview.slice(0, 139).trimEnd()}…` : m.preview;
+  const settingsHref = m.audience === "teacher" ? TEACHER_SETTINGS : LEARNER_SETTINGS;
+  return sendEmail({
+    to: m.to,
+    subject: `New message from ${m.from}`,
+    html: layout(
+      `${hi(m.toName)}${h1(`New message from ${escapeHtml(m.from)}`)}${m.context ? para(escapeHtml(m.context)) : ""}<div style="background:#f9fafb;border-radius:12px;padding:14px 18px;margin:0 0 18px"><p style="margin:0;font-size:15px;line-height:1.6;color:#101828;white-space:pre-line">${escapeHtml(preview)}</p></div>${button(m.href, "Open the chat")}${small("Messages can't be edited or deleted once sent.")}`,
+      m.audience === "teacher" ? teacherFooter : { settingsHref },
+    ),
+  });
+}
+
+/** Tells Vikidemy's admin that someone reported a chat. */
+export async function emailChatReport(r: { to: string; reporter: string; role: string; reason: string; note: string | null; chat: string; href: string }) {
+  return sendEmail({
+    to: r.to,
+    subject: `Chat reported: ${r.chat}`,
+    html: layout(
+      `${h1("A chat was reported")}${box([
+        ["Chat", escapeHtml(r.chat)],
+        ["Reported by", `${escapeHtml(r.reporter)} (${escapeHtml(r.role)})`],
+        ["Reason", escapeHtml(r.reason)],
+      ])}${r.note ? para(escapeHtml(r.note), "white-space:pre-line") : ""}${button(r.href, "Open the report")}`,
+      teacherFooter,
+    ),
+  });
+}

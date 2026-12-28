@@ -20,6 +20,7 @@ export default function ClassesPage() {
 
 async function Classes() {
   const ctx = await getLearnerContext();
+  const child = ctx.viewer === "child";
   const { selected: s, zone, now } = ctx;
   if (!s) {
     return (
@@ -77,7 +78,7 @@ async function Classes() {
       <main className="mx-auto box-border flex max-w-[1240px] flex-col gap-5 px-6 py-8 max-sm:px-4 max-sm:py-5">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="m-0 text-[clamp(26px,3.4vw,32px)] font-medium tracking-[-0.02em]">{possessive(s)} classes</h1>
+            <h1 className="m-0 text-[clamp(26px,3.4vw,32px)] font-medium tracking-[-0.02em]">{child ? "Your" : possessive(s)} classes</h1>
             <p className="m-0 text-[15px] text-muted">
               {t ? `${subjectFor(t.id)} with ${t.fullName} · ` : ""}times in {zoneName(zone)}
             </p>
@@ -90,7 +91,9 @@ async function Classes() {
               <span className="rounded-full bg-white px-3.5 py-2 text-sm">
                 <strong className="tabular-nums">{s.creditsLeft}</strong> {s.creditsLeft === 1 ? "class credit" : "class credits"} left
               </span>
-              {t && s.creditsLeft > 0 ? (
+              {child ? (
+                <span className="text-sm text-muted">Ask your parent to book more classes.</span>
+              ) : t && s.creditsLeft > 0 ? (
                 <Link href={`/learn/book/${s.id}/${t.id}`} className="inline-flex min-h-11 items-center rounded-[12px] bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-dark">
                   Book classes
                 </Link>
@@ -109,7 +112,8 @@ async function Classes() {
           zone={zone}
           nowIso={now.toISOString()}
           studentName={s.first_name}
-          isSelf={s.is_self}
+          isSelf={s.is_self || child}
+          readOnly={child}
         />
       </main>
     </LearnerShell>

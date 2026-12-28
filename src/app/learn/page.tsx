@@ -30,11 +30,12 @@ const JOIN_OPENS_MIN = 10;
 
 async function Home() {
   const first = await getLearnerContext();
-  // Catch payments where the learner closed Paystack's page before coming back.
-  const settled = await settleLearnerPayments(first.learner.id).then(() => true).catch(() => false);
+  const child = first.viewer === "child";
+  // Catch payments where the learner closed Paystack's page before coming back (the parent's job, not a child's).
+  const settled = child ? false : await settleLearnerPayments(first.learner.id).then(() => true).catch(() => false);
   const ctx = settled ? await getLearnerContext() : first;
   const { learner, selected: s, zone, now } = ctx;
-  const payerFirst = learner.full_name?.split(" ")[0] ?? "there";
+  const payerFirst = (child ? s?.first_name : learner.full_name?.split(" ")[0]) ?? "there";
 
   if (!s) {
     return (
@@ -64,7 +65,8 @@ async function Home() {
       .order("starts_at")
       .limit(4),
     teacher
-      ? supabase
+      ? // A child can't read payments; they only need the subjects and the first date (never amounts), read on the server.
+        (child ? createAdminClient() : supabase)
           .from("payments")
           .select("subjects, paid_at")
           .eq("student_id", s.id)
@@ -100,10 +102,11 @@ async function Home() {
   const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...o, timeZone: zone }).format(new Date(iso));
   const range = (b: { starts_at: string; ends_at: string }) => `${clock(b.starts_at, zone)} – ${clock(b.ends_at, zone)}`;
   const total = s.creditsLeft + s.booked;
-  const bookHref = teacher ? `/learn/book/${s.id}/${teacher.id}` : null;
-  const buyHref = teacher?.slug && teacher.isPublic ? `/t/${teacher.slug}/buy` : null;
+  // Only the parent books classes or buys class credits.
+  const bookHref = teacher && !child ? `/learn/book/${s.id}/${teacher.id}` : null;
+  const buyHref = !child && teacher?.slug && teacher.isPublic ? `/t/${teacher.slug}/buy` : null;
   const profileHref = teacher?.slug && teacher.isPublic ? `/t/${teacher.slug}` : null;
-  const greeting = s.is_self ? `Hi ${payerFirst}, here's your week` : `Hi ${payerFirst}, here's ${s.first_name}'s week`;
+  const greeting = s.is_self || child ? `Hi ${payerFirst}, here's your week` : `Hi ${payerFirst}, here's ${s.first_name}'s week`;
 
   return (
     <LearnerShell ctx={ctx} current="home">
@@ -207,7 +210,7 @@ async function Home() {
               <h2 id="credits-heading" className="m-0 text-lg font-semibold">
                 Class credits
               </h2>
-              {latestPayment?.paid_at && <span className="text-[13px] text-muted">bought {fmt(latestPayment.paid_at, { day: "numeric", month: "short" })}</span>}
+              {latestPayment?.paid_at && !child && <span className="text-[13px] text-muted">bought {fmt(latestPayment.paid_at, { day: "numeric", month: "short" })}</span>}
             </div>
             {s.balance ? (
               <>
@@ -222,7 +225,9 @@ async function Home() {
                 </div>
                 {isRunningLow(s.creditsLeft) && (
                   <p className="m-0 rounded-xl bg-warn-tint px-3.5 py-2.5 text-sm text-[#93370D]">
-                    {s.creditsLeft === 0
+                    {child
+                      ? `${s.creditsLeft === 0 ? "No class credits left" : `Running low: ${s.creditsLeft} left`}. Let your parent know.`
+                      : s.creditsLeft === 0
                       ? `No class credits left. Buy more class credits so ${s.is_self ? "you don't" : `${s.first_name} doesn't`} miss a week.`
                       : `Running low: ${s.creditsLeft} ${s.creditsLeft === 1 ? "class credit" : "class credits"} left.`}
                   </p>
@@ -292,7 +297,7 @@ async function Home() {
 
             <section aria-labelledby="progress-heading" className={card}>
               <h2 id="progress-heading" className="m-0 text-lg font-semibold">
-                {possessive(s)} progress
+                {child ? "Your" : possessive(s)} progress
               </h2>
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-2xl bg-surface p-4">

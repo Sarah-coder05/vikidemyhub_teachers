@@ -23,7 +23,7 @@ export default function PrivacyPage() {
   return (
     <LegalDoc
       title="Privacy Policy"
-      updated="27 December 2026"
+      updated="28 December 2026"
       intro={
         <>
           <strong>The short version.</strong> We collect what we need to run Vikidemy Teachers: profiles, learners&apos; details, classes, payments and
@@ -74,7 +74,7 @@ export default function PrivacyPage() {
           ],
           [
             "Learners and parents",
-            "Account holder's name, email and password; for a child, the child's first name and grade",
+            "Account holder's name, email and password; for a child, the child's first name and grade, and, if the parent sets one up, the child's username and password",
             "You, when you sign up from a teacher's link",
           ],
           ["People who use Google", "Name, email and profile photo from your Google account", "Google, when you choose “Continue with Google”"],
@@ -84,6 +84,11 @@ export default function PrivacyPage() {
             "Teachers and learners using the Service",
           ],
           ["Live classes", "Audio and video, carried live between participants only. Classes are not recorded.", "Participants' devices"],
+          [
+            "Messages",
+            "Messages, photos and PDFs sent in the chat between a teacher and a student, when they were read, and reports about a chat",
+            "Teachers and students using the chat",
+          ],
           [
             "Payments",
             "Class credits bought, amounts, dates, the last four digits and type of card, and a copy of the teacher's house rules you agreed to when paying",
@@ -102,6 +107,11 @@ export default function PrivacyPage() {
         rows={[
           ["Create and run your account, scheduling and live classes", "Performing our contract with you"],
           ["Send account, booking and payment emails and class reminders", "Performing our contract with you"],
+          ["Let teachers and students message each other, and let a paying parent read their child's chat", "Performing our contract with you"],
+          [
+            "Keep chats as a safety record, and read a chat only when someone reports it",
+            "Our legitimate interest, and the parent's, in keeping children safe",
+          ],
           [
             "Take learners' payments, split them with teachers, pay teachers and keep payment records",
             "Contract, and our legal obligations (tax and accounting)",
@@ -124,6 +134,14 @@ export default function PrivacyPage() {
           signing up.
         </li>
         <li>We ask only for the child&apos;s first name and grade. Parents can add more children later.</li>
+        <li>
+          A parent can set up a sign-in for their child with a username and password (no email needed). A child signed in this way sees only their own
+          classes and chat, never payments, and can&apos;t book, move or cancel classes.
+        </li>
+        <li>
+          The parent who pays can read every message in their child&apos;s chat with a teacher, including photos and files. Nobody can edit or delete a
+          message. Vikidemy reads a chat only when someone reports it.
+        </li>
         <li>We never show children advertising and never send marketing to children.</li>
         <li>A parent or guardian can see, correct or delete their child&apos;s information from their account, or by emailing {mail}.</li>
       </UL>
@@ -137,8 +155,8 @@ export default function PrivacyPage() {
         head={["Provider", "What they do for us", "Data involved"]}
         rows={[
           ["Supabase", "Database, log-in and file storage", "All account, learner, class and payment records"],
-          ["Vercel", "Website hosting", "Technical data"],
-          ["Resend", "Sending emails", "Names and email addresses, email content"],
+          ["Google Cloud", "Website hosting (in Belgium)", "Technical data, and everything passing through the website"],
+          ["Google (Gmail) and Resend", "Sending emails", "Names and email addresses, email content"],
           ["Paystack", "Learner payments, splitting them and paying teachers into their bank accounts", "Payment details, teachers' bank details"],
           ["Cloudinary", "Storing and showing profile photos and intro videos", "Teachers' photos, videos and certificates"],
           ["Google", "“Continue with Google” sign-in, when you choose it", "Name, email, profile photo"],
@@ -165,6 +183,11 @@ export default function PrivacyPage() {
           ["Teacher account and profile", "While your account is open, then deleted within 30 days of closing it"],
           ["Students and session logs", "Until the teacher deletes them or closes their account, then within 30 days"],
           ["Live class audio and video", "Not stored. It exists only while the class is live."],
+          [
+            "Chat messages, photos and PDFs",
+            "Kept while both the teacher's and the student's accounts are open; they can't be edited or deleted. If either account is closed, kept for 2 years as a safety record, then deleted.",
+          ],
+          ["Reports about a chat", "Kept as long as the chat they are about"],
           ["Payment and payout records", "6 years, as Nigerian tax law requires"],
           ["Technical and security logs", "90 days"],
           ["Backups", "Overwritten within 30 days"],

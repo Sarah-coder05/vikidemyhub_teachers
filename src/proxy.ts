@@ -68,7 +68,9 @@ export async function proxy(request: NextRequest) {
   if (!teacher) {
     // Learners have their own area and never see the teacher pages.
     const { data: learner } = await supabase.from("learners").select("id").eq("id", userId).maybeSingle();
-    if (learner) {
+    // A child with their own sign-in (set up by their parent) belongs in the learner area too.
+    const child = learner ? null : (await supabase.from("students").select("id").eq("user_id", userId).maybeSingle()).data;
+    if (learner || child) {
       if (matches(pathname, LEARNER_PREFIXES)) return getResponse();
       return matches(pathname, PROTECTED_PREFIXES) || matches(pathname, GUEST_ONLY) ? to("/learn") : getResponse();
     }

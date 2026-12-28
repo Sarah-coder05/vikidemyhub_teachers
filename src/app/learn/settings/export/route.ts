@@ -6,6 +6,9 @@ import { publicOrigin } from "@/lib/public-origin";
 export async function GET(request: NextRequest) {
   const { supabase, userId } = await getUserId();
   if (!userId) return NextResponse.redirect(new URL("/login", publicOrigin(request)));
+  // The parent downloads the family's data; a child signed in as themselves has no account of their own to download.
+  const { data: isParent } = await supabase.from("learners").select("id").eq("id", userId).maybeSingle();
+  if (!isParent) return NextResponse.redirect(new URL("/learn", publicOrigin(request)));
   // RLS limits every query to this account's own rows.
   const [account, learners, bookings, ledger, balances, payments] = await Promise.all([
     supabase.from("learners").select("*").eq("id", userId).maybeSingle(),

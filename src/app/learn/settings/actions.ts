@@ -87,7 +87,7 @@ export async function updateChild(studentId: string, input: StudentInput): Promi
 
 // --- Emails and classroom -----------------------------------------------------------------------------
 
-const PREFS = ["email_day_before", "email_hour_before", "email_summaries", "email_running_low", "save_data_default", "marketing"] as const;
+const PREFS = ["email_day_before", "email_hour_before", "email_summaries", "email_running_low", "save_data_default", "marketing", "email_messages", "email_child_messages"] as const;
 export type Pref = (typeof PREFS)[number];
 
 export async function setPreference(pref: Pref, on: boolean): Promise<Result> {
@@ -140,6 +140,10 @@ export async function deleteAccount(confirm: string): Promise<Result> {
   for (const [teacherId, list] of byTeacher) {
     await emailAccountClosed(teacherId, learner.full_name, (list ?? []).map((b) => ({ startsAt: b.starts_at, name: kids?.find((k) => k.id === b.student_id)?.first_name ?? "A learner" }))).catch(() => {});
   }
+
+  // Children's own sign-ins go with the account.
+  const { data: childLogins } = await admin.from("students").select("user_id").eq("learner_id", learner.id).not("user_id", "is", null);
+  for (const c of childLogins ?? []) if (c.user_id) await admin.auth.admin.deleteUser(c.user_id).catch(() => {});
 
   const { error } = await admin.auth.admin.deleteUser(learner.id);
   if (error) {

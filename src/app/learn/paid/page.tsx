@@ -26,6 +26,8 @@ async function Paid({ searchParams }: { searchParams: PageProps<"/learn/paid">["
   // Per-person page: render at request time so the clock and session reads never run while prerendering.
   await connection();
   const ctx = await getLearnerContext();
+  // Payments and booking are the parent's; a child signed in as themselves goes home.
+  if (ctx.viewer === "child") redirect("/learn");
   const sp = await searchParams;
   const reference = String(sp.reference ?? sp.trxref ?? "").slice(0, 100);
 

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DownloadIcon, WarningIcon } from "@/components/dashboard/nav-icons";
@@ -26,6 +27,8 @@ const card = "box-border flex flex-col gap-4 rounded-3xl bg-white p-[clamp(18px,
 
 async function Payments() {
   const ctx = await getLearnerContext();
+  // Payments and booking are the parent's; a child signed in as themselves goes home.
+  if (ctx.viewer === "child") redirect("/learn");
   const { learner, students, selected, zone } = ctx;
   const supabase = await createClient();
   const [{ data: payments }, { data: ledger }] = await Promise.all([
