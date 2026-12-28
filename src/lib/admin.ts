@@ -2,6 +2,7 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Payment, PaymentStatus } from "@/types/database";
+import { connection } from "next/server";
 
 /**
  * The admin area. Every read here uses the admin's own session, so the database's RLS decides what
@@ -9,6 +10,8 @@ import type { Payment, PaymentStatus } from "@/types/database";
  * Anyone else gets a 404, as if the page didn't exist.
  */
 export async function requireAdmin(path = "/admin") {
+  // Per-person pages: render at request time, never while prerendering.
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;

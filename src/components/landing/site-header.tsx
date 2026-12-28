@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getNextStepPath } from "@/lib/auth/dal";
 import { BrandLogo } from "@/components/brand-logo";
+import { connection } from "next/server";
 
 const navLinks = [
   { href: "#classroom", label: "Classroom" },
@@ -39,6 +40,8 @@ export function SiteHeader() {
 }
 
 async function HeaderActions() {
+  // Reads the visitor's session: render at request time, never while prerendering.
+  await connection();
   const next = await getNextStepPath();
   if (next === "/login") return <GuestActions />;
   return (
