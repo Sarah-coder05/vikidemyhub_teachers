@@ -1,6 +1,6 @@
 import "server-only";
 import { expectedPayoutDay, teacherReceivesKobo, weekdayDayMonth } from "./earnings";
-import { escapeHtml, sendEmail } from "./email";
+import { escapeHtml, sendEmail, emailConfigured } from "./email";
 import { nairaFromKobo, VIKIDEMY_PERCENT } from "./pricing";
 import { createAdminClient } from "./supabase/admin";
 import type { Payment } from "@/types/database";
@@ -10,11 +10,11 @@ const SITE = process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? process.e
 /**
  * "You've been paid" email to the teacher, sent once when a payment is first confirmed.
  * Pass the confirmed payment as it is now (status "success", paid_at set).
- * Best effort: a failed email never affects the payment. Skipped until RESEND_API_KEY is set.
+ * Best effort: a failed email never affects the payment. Skipped until email is set up (see src/lib/email.ts).
  */
 export async function emailTeacherAboutPayment(p: Payment) {
-  if (!process.env.RESEND_API_KEY) {
-    console.warn("Payment email skipped: RESEND_API_KEY is not set");
+  if (!emailConfigured()) {
+    console.warn("Payment email skipped: email isn't set up");
     return false;
   }
   // The caller passes the just-confirmed payment. (Re-reading it here could return the copy
@@ -98,7 +98,7 @@ export { methodLabel as paymentMethodLabel } from "./payment-method";
  * Best effort: a failed email never affects the payment.
  */
 export async function emailLearnerAboutPayment(p: Payment, method: string) {
-  if (!process.env.RESEND_API_KEY || p.status !== "success" || !p.teacher_id || !p.paid_at) return false;
+  if (!emailConfigured() || p.status !== "success" || !p.teacher_id || !p.paid_at) return false;
   const admin = createAdminClient();
   const [{ data: teacher }, { data: student }] = await Promise.all([
     admin.from("teachers").select("email, full_name").eq("id", p.teacher_id).maybeSingle(),

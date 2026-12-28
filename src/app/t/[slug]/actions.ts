@@ -1,6 +1,6 @@
 "use server";
 
-import { escapeHtml, sendEmail } from "@/lib/email";
+import { escapeHtml, sendEmail, emailConfigured } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -67,7 +67,7 @@ async function notifyTeacher(
   teacherId: string,
   r: { name: string; email: string; subject: string; level: string; message: string },
 ) {
-  if (!process.env.RESEND_API_KEY || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  if (!emailConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
   try {
     const admin = createAdminClient();
     const { data: teacher } = await admin.from("teachers").select("email, full_name").eq("id", teacherId).single();

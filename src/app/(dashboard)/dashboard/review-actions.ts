@@ -1,7 +1,7 @@
 "use server";
 
 import { getUserId } from "@/lib/auth/dal";
-import { sendEmail, escapeHtml } from "@/lib/email";
+import { sendEmail, escapeHtml, emailConfigured } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** A teacher reports a review as unfair. It stays up until Vikidemy checks it; teachers can't delete reviews. */
@@ -17,7 +17,7 @@ export async function reportReview(bookingId: string, reason: string): Promise<{
   const { error } = await admin.from("class_feedback").update({ reported_at: new Date().toISOString(), report_reason: why }).eq("booking_id", bookingId);
   if (error) return { error: "Couldn't send your report. Please try again." };
   const to = process.env.ADMIN_EMAIL;
-  if (to && process.env.RESEND_API_KEY) {
+  if (to && emailConfigured()) {
     await sendEmail({
       to,
       subject: "A teacher reported a review",
