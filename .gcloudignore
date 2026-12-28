@@ -1,0 +1,7 @@
+# What Cloud Build uploads. Never upload local secrets.
+.git
+node_modules
+.next
+.env.local
+.env*.local
+*.log
