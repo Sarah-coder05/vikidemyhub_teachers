@@ -10,6 +10,7 @@ import { realtimeConfigured } from "@/lib/realtime";
 import { clock } from "@/lib/slots";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Classroom } from "./classroom";
+import { siteConfig } from "@/lib/site-config";
 
 /**
  * The class room for one booking, for the teacher (/classroom/…) or the learner (/learn/class/…).
@@ -32,7 +33,7 @@ export async function RoomPage({ bookingId, as }: { bookingId: string; as: "teac
     return (
       <Shell dashboard={dashboard}>
         <Card icon="clock" title="The classroom isn't available right now">
-          <p className={p}>Please try again in a few minutes. If it keeps happening, email hello@vikidemyhub.com.</p>
+          <p className={p}>Please try again in a few minutes. If it keeps happening, email {siteConfig.contactEmail}.</p>
         </Card>
       </Shell>
     );

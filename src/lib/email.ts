@@ -1,4 +1,5 @@
 import "server-only";
+import { siteConfig } from "./site-config";
 
 /**
  * Sends email through Resend's HTTP API. Does nothing (returns false) until
@@ -33,7 +34,8 @@ export async function sendEmail({
         to,
         subject,
         html,
-        reply_to: replyTo,
+        // Replies go to the teacher when the email sets one, otherwise to Vikidemy Teachers support.
+        reply_to: replyTo ?? siteConfig.contactEmail,
         attachments: attachments?.map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString("base64"), content_type: a.contentType })),
       }),
       cache: "no-store",

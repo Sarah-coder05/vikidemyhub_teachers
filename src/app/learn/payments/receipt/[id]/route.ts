@@ -4,6 +4,7 @@ import { PdfPage } from "@/lib/pdf";
 import { nairaFromKobo } from "@/lib/pricing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { methodLabel } from "@/lib/payment-method";
+import { siteConfig } from "@/lib/site-config";
 
 /** A PDF receipt for one of the signed-in learner's own payments. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const notes = [
     "All payments for class credits are final and non-refundable. Class credits never expire while the",
     "teacher's account is open, and unused class credits can move to another child on your account.",
-    "Charged twice by mistake? Email hello@vikidemyhub.com and we'll fix it through Paystack.",
+    `Charged twice by mistake? Email ${siteConfig.contactEmail} and we'll fix it through Paystack.`,
   ];
   notes.forEach((n, i) => page.text(L, y + i * 16, n, { size: 10, color: muted }));
   page.line(L, 780, R, 780);

@@ -8,6 +8,7 @@ import { getSiteUrl } from "@/lib/auth/site-url";
 import { emailAccountClosed } from "@/lib/class-emails";
 import { LEARNER_LEVELS } from "@/lib/learner-options";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { siteConfig } from "@/lib/site-config";
 
 export type Result = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -143,7 +144,7 @@ export async function deleteAccount(confirm: string): Promise<Result> {
   const { error } = await admin.auth.admin.deleteUser(learner.id);
   if (error) {
     console.error("Deleting account failed", error.message);
-    return { ok: false, error: "We couldn't delete your account. Please email hello@vikidemyhub.com and we'll do it for you." };
+    return { ok: false, error: `We couldn't delete your account. Please email ${siteConfig.contactEmail} and we'll do it for you.` };
   }
   await supabase.auth.signOut().catch(() => {});
   redirect("/?account=deleted");
