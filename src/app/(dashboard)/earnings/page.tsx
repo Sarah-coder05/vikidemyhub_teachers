@@ -5,6 +5,7 @@ import { getCurrentTeacher } from "@/lib/auth/dal";
 import { dayMonth, expectedPayoutDay, isPaidOut, summarise, teacherReceivesKobo, weekdayDayMonth } from "@/lib/earnings";
 import { settleTeacherPayments } from "@/lib/payments";
 import { nairaFromKobo } from "@/lib/pricing";
+import { inTrial } from "@/lib/trial";
 import { createClient } from "@/lib/supabase/server";
 import type { Payment } from "@/types/database";
 import { EarningsView, type EarningsRow } from "./earnings-view";
@@ -23,9 +24,15 @@ export default function EarningsPage() {
 }
 
 /** Kept out of the component body: "now" is read once per request. */
-function buildView(payments: Payment[]) {
+function buildView(payments: Payment[], trial: { trialStartedAt: string | null; trialEndsAt: string | null }) {
   const now = new Date();
   const summary = summarise(payments, now);
+  // What the big "Earned in …" number has had taken off it.
+  const feeNote = inTrial(trial, now)
+    ? "After Paystack fees. No Vikidemy fee in your free month"
+    : payments.some((p) => p.trial && p.paid_at && new Date(p.paid_at).getUTCMonth() === now.getUTCMonth())
+      ? "After Paystack fees and Vikidemy's 5% (none in your free month)"
+      : "After Paystack fees and Vikidemy's 5%";
   const rows: EarningsRow[] = payments
     .filter((p) => p.paid_at)
     .map((p) => ({
@@ -43,7 +50,7 @@ function buildView(payments: Payment[]) {
       paidOut: isPaidOut(p.paid_at as string, now),
       arrives: weekdayDayMonth(expectedPayoutDay(p.paid_at as string)),
     }));
-  return { summary, rows };
+  return { summary, rows, feeNote };
 }
 
 async function Earnings() {
@@ -61,7 +68,7 @@ async function Earnings() {
       .limit(200),
     supabase.from("teacher_payout_accounts").select("bank_name, account_last4").eq("teacher_id", teacher.id).maybeSingle(),
   ]);
-  const { summary, rows } = buildView(payments ?? []);
+  const { summary, rows, feeNote } = buildView(payments ?? [], { trialStartedAt: teacher.trial_started_at, trialEndsAt: teacher.trial_ends_at });
   const bank = payout ? `${payout.bank_name} ••••${payout.account_last4}` : null;
 
   const stat = "box-border flex min-w-0 flex-[1_1_240px] flex-col gap-1.5 rounded-3xl p-6";
@@ -90,7 +97,7 @@ async function Earnings() {
               <p className="m-0 text-[clamp(28px,3.4vw,36px)] leading-tight font-semibold tabular-nums">
                 {nairaFromKobo(summary.earnedThisMonthKobo)}
               </p>
-              <p className="m-0 text-[13px] text-sky-light">After Paystack fees and Vikidemy&apos;s 5%</p>
+              <p className="m-0 text-[13px] text-sky-light">{feeNote}</p>
             </div>
             <div className={`${stat} bg-white`}>
               <p className="m-0 text-sm text-muted">Next payout</p>

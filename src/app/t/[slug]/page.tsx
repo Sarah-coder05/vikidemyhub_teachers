@@ -517,11 +517,30 @@ function AwardIcon() {
   );
 }
 
-/** The bundles as of now: during the teacher's free month, bundles over 8 class credits show when they open. */
+/**
+ * The bundles as of now: during the teacher's free month, bundles over 8 class credits show when they open.
+ * "From ₦… a class" only counts bundles a learner can buy today.
+ */
 async function BundleListNow({ offer }: { offer: TeacherOffer }) {
   await connection();
   const now = new Date();
-  return <BundleList offer={offer} held={Object.fromEntries(offer.bundles.map((b) => [b.credits, bundleHeldNote(b.credits, offer, now, offer.firstName)]))} />;
+  const held = Object.fromEntries(offer.bundles.map((b) => [b.credits, bundleHeldNote(b.credits, offer, now, offer.firstName)]));
+  const buyable = offer.bundles.filter((b) => !held[b.credits]);
+  const cheapest = Math.min(...(buyable.length ? buyable : offer.bundles).map((b) => b.perClassNgn));
+  return (
+    <>
+      <FromPrice cheapest={cheapest} />
+      <BundleList offer={offer} held={held} />
+    </>
+  );
+}
+
+function FromPrice({ cheapest }: { cheapest: number }) {
+  return (
+    <p className="-mt-2.5 mb-0 text-sm text-muted">
+      From <span className="font-semibold text-ink">{naira(cheapest)}</span> a class. 1 class credit = 1 hour of class.
+    </p>
+  );
 }
 
 function BundleList({ offer, held }: { offer: TeacherOffer; held: Record<number, string | null> }) {
@@ -548,19 +567,13 @@ function BundleList({ offer, held }: { offer: TeacherOffer; held: Record<number,
 }
 
 function OfferCard({ offer }: { offer: TeacherOffer }) {
-  const cheapest = Math.min(...offer.bundles.map((b) => b.perClassNgn));
   return (
     <section
       id="classes"
       aria-label={`Class credits for classes with ${offer.firstName}`}
       className="flex scroll-mt-24 flex-col gap-4 rounded-[28px_28px_28px_6px] bg-white p-6 shadow-[0_12px_32px_rgba(16,24,40,0.08)]"
     >
-      <div>
-        <h2 className="m-0 text-xl font-semibold">Classes with {offer.firstName}</h2>
-        <p className="mt-1.5 mb-0 text-sm text-muted">
-          From <span className="font-semibold text-ink">{naira(cheapest)}</span> a class. 1 class credit = 1 hour of class.
-        </p>
-      </div>
+      <h2 className="m-0 text-xl font-semibold">Classes with {offer.firstName}</h2>
       <Suspense fallback={<BundleList offer={offer} held={{}} />}>
         <BundleListNow offer={offer} />
       </Suspense>

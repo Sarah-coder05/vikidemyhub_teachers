@@ -103,7 +103,9 @@ export function ClassesView({
                   : i.creditReturned
                     ? { text: `${i.teacherName.split(" ")[0]} didn't join`, cls: "bg-surface text-muted" }
                     : { text: "Done", cls: "bg-[#ECFDF3] text-[#067647]" }
-                : rule === "move_only"
+                : Date.parse(i.startsAt) <= now.getTime()
+                  ? { text: "In class now", cls: "bg-sky-tint text-brand-dark" }
+                  : rule === "move_only"
                   ? { text: RULE_LABEL.move_only, cls: "bg-warn-tint text-[#93370D]" }
                   : rule === "locked"
                     ? { text: RULE_LABEL.locked, cls: "bg-sky-tint text-brand-dark" }
@@ -315,7 +317,9 @@ function ClassPanel({
                   ? `This class is more than 24 hours away. You can cancel it and ${who === "You" ? "get" : `${who} gets`} the class credit back, or move it to another time.`
                   : rule === "move_only"
                     ? "Too late to cancel. You can still move it."
-                    : "This class starts within the hour, so it can't be changed now."}
+                    : Date.parse(c.startsAt) <= now.getTime()
+                      ? "This class has started, so it can't be changed now."
+                      : "This class starts within the hour, so it can't be changed now."}
               </p>
               {rule !== "locked" && (
                 <button type="button" onClick={() => setMode("move")} className={`${btn} border-0 bg-brand text-white hover:bg-brand-dark`}>

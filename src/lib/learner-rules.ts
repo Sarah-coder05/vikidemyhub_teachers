@@ -108,9 +108,9 @@ export function ledgerLines(entries: LedgerEntry[], day: (iso: string) => string
     });
 }
 
-/** "17, 19, 23, 26 Nov" or "30 Nov, 2, 4 Dec" */
+/** "17, 19, 23, 26 Nov" or "30 Nov, 2, 4 Dec". Two classes on one day list that day once. */
 function listDays(isos: string[], dayNum: (iso: string) => string) {
-  const parts = isos.map((i) => dayNum(i).split(" ")); // ["17", "Nov"]
+  const parts = [...new Set(isos.map((i) => dayNum(i)))].map((d) => d.split(" ")); // ["17", "Nov"]
   const out: string[] = [];
   parts.forEach(([d, m], i) => {
     const next = parts[i + 1];

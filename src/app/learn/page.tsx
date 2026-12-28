@@ -79,6 +79,8 @@ async function Home() {
           .eq("student_id", s.id)
           .eq("teacher_id", teacher.id)
           .eq("status", "booked")
+          // A class the teacher missed gave the class credit back, so it doesn't count as done.
+          .eq("credit_returned", false)
           .lte("ends_at", now.toISOString())
       : Promise.resolve({ count: 0 }),
     teacher

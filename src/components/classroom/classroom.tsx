@@ -52,6 +52,10 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
   const [speakerId, setSpeakerId] = useState("");
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [peerInLobby, setPeerInLobby] = useState(false);
+  /** Whether the waiting room's look at the room is live yet (until then we don't say who's there). */
+  const [lobbyLive, setLobbyLive] = useState(false);
+  /** Bumped after a failed join, so the waiting room starts watching the room again. */
+  const [lobbyTry, setLobbyTry] = useState(0);
   /** Set when leaving before the class time is up: show "You left the class" with Rejoin instead of "Class ended". */
   const [canRejoin, setCanRejoin] = useState(false);
 
@@ -132,14 +136,18 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
     if (phase !== "lobby") return;
     const supabase = createClient();
     const ch = supabase.channel(`class:${room.bookingId}`);
-    ch.on("presence", { event: "sync" }, () => setPeerInLobby(Object.keys(ch.presenceState()).length > 0)).subscribe();
+    ch.on("presence", { event: "sync" }, () => setPeerInLobby(Object.keys(ch.presenceState()).length > 0)).subscribe((s) => {
+      if (s === "SUBSCRIBED") setLobbyLive(true);
+      else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") setLobbyLive(false);
+    });
     const stop = () => supabase.removeChannel(ch);
     lobbyWatch.current = stop;
     return () => {
       if (lobbyWatch.current === stop) lobbyWatch.current = null;
+      setLobbyLive(false);
       void stop();
     };
-  }, [phase, room.bookingId]);
+  }, [phase, room.bookingId, lobbyTry]);
 
   useEffect(() => {
     if (!canRejoin) return;
@@ -164,6 +172,7 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
       setPhase("in");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't join the class. Please try again.");
+      setLobbyTry((n) => n + 1);
     }
   }
 
@@ -272,6 +281,7 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
           setMic={(id) => void startMedia(camId, id)}
           setSpeaker={setSpeakerId}
           peerIn={peerInLobby}
+          peerKnown={lobbyLive}
           links={links}
         />
       </div>
@@ -486,6 +496,8 @@ function Lobby(props: {
   setMic: (id: string) => void;
   setSpeaker: (id: string) => void;
   peerIn: boolean;
+  /** False until the waiting room can see the room; then we don't guess who's there. */
+  peerKnown: boolean;
   links: Links;
 }) {
   const { room, zone, other, localStream } = props;
@@ -617,7 +629,7 @@ function Lobby(props: {
               </div>
             </div>
             <p role="status" className={`m-0 rounded-xl px-4 py-3 text-[15px] font-semibold ${props.peerIn ? "bg-[#ECFDF3] text-[#067647]" : "bg-surface text-muted"}`}>
-              {props.peerIn ? `${other.first} is in the class and waiting for you` : `${other.first} hasn't joined yet`}
+              {props.peerIn ? `${other.first} is in the class and waiting for you` : props.peerKnown ? `${other.first} hasn't joined yet` : `Checking if ${other.first} is here…`}
             </p>
             <dl className="m-0 flex flex-col gap-2.5 text-[15px]">
               <div className="flex justify-between gap-3">
@@ -952,7 +964,7 @@ function InClass(props: {
         <div className="flex justify-end">
           <button type="button" onClick={props.leave} className="inline-flex min-h-[52px] cursor-pointer items-center gap-2 rounded-full border-0 bg-[#F04438] px-6 text-base font-semibold text-white hover:bg-[#D92D20] max-sm:min-h-12 max-sm:px-4">
             <HangUpIcon size={20} />
-            {teacher ? "End class" : "Leave"}
+            {teacher ? "Leave class" : "Leave"}
           </button>
         </div>
       </footer>

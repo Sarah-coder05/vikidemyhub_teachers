@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { nextStepPath, STEP_COLUMNS, type StepPath } from "./steps";
 
@@ -10,6 +11,8 @@ import { nextStepPath, STEP_COLUMNS, type StepPath } from "./steps";
  * Reads cookies, so call it inside a <Suspense> boundary (Cache Components).
  */
 export async function getCurrentTeacher(step?: StepPath) {
+  // Signed-in pages are per person: render at request time, so the clock (free month, "today") never runs while prerendering.
+  await connection();
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
@@ -48,6 +51,7 @@ export async function getNextStepPath(): Promise<StepPath | "/learn" | "/login">
  * Reads cookies, so call it inside a <Suspense> boundary.
  */
 export async function getCurrentLearner() {
+  await connection();
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;

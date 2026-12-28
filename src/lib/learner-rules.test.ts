@@ -48,6 +48,13 @@ describe("credit ledger balance", () => {
 
   it("says Bought N class credits", () => assert.equal(lines[0].text, "Bought 8 class credits"));
   it("groups a booking action into one line of classes", () => assert.equal(lines[1].text, "Booked 4 classes (17, 19, 23, 26 Nov)"));
+  it("lists a day once when two classes are on it", () =>
+    assert.equal(
+      ledgerLines([e(9, "2026-12-28T09:00:00Z", -2, "booked", ["2026-12-28T15:00:00Z", "2026-12-28T16:00:00Z"])], day, dayNum)[0].text,
+      "Booked 2 classes (28 Dec)",
+    ));
+  it("says when the teacher didn't join", () =>
+    assert.equal(ledgerLines([e(10, "2026-12-28T10:20:00Z", 1, "teacher_absent", ["2026-12-28T08:05:00Z"])], day, dayNum)[0].text.startsWith("Ngozi didn't join"), true));
   it("says the credit came back", () => assert.equal(lines[2].text, "Cancelled Mon 23 Nov, class credit returned"));
   it("says who cancelled", () => assert.equal(lines[3].text, "Ngozi cancelled Thu 19 Nov, class credit returned"));
   it("describes moves in credits", () => assert.equal(lines[4].text, "Moved 2 class credits to David"));

@@ -20,6 +20,8 @@ export type CalendarClass = {
   creditsLeft: number;
   creditsBought: number;
   colour: { bg: string; fg: string };
+  /** For a class that has ended: what happened (see pastClassOutcome in src/lib/students.ts). */
+  ended?: { chip: string; line: string };
 };
 
 type Band = { date: string; start: number; end: number };
@@ -260,7 +262,7 @@ export function CalendarView({
                       {dayClasses.map((c) => {
                         const st = stateOf(c, now);
                         const on = c.id === selectedId;
-                        const tag = st === "done" ? "Done" : st === "soon" ? "Starting soon" : st === "live" ? "In class now" : c.subject || "Class";
+                        const tag = st === "done" ? (c.ended?.chip ?? "Done") : st === "soon" ? "Starting soon" : st === "live" ? "In class now" : c.subject || "Class";
                         return (
                           <button
                             key={c.id}
@@ -342,7 +344,7 @@ function ClassPanel({ c, now, timezone, moveSlots }: { c: CalendarClass | null; 
   const minsLeft = Math.ceil((Date.parse(c.startsAt) - now) / 60_000);
   const badge =
     st === "done"
-      ? { text: "Done", cls: "bg-surface text-ink" }
+      ? { text: c.ended?.chip ?? "Done", cls: c.ended && c.ended.chip !== "Done" ? "bg-warn-tint text-[#B54708]" : "bg-surface text-ink" }
       : st === "live"
         ? { text: "In class now", cls: "bg-sky-tint text-brand-dark" }
         : st === "soon"
@@ -551,7 +553,7 @@ function ClassPanel({ c, now, timezone, moveSlots }: { c: CalendarClass | null; 
       )}
 
       {error && <FormAlert error={error} />}
-      {st === "done" && <p className="m-0 text-[15px] text-muted">This class has ended.</p>}
+      {st === "done" && <p className="m-0 text-[15px] text-muted">{c.ended?.line ?? "This class has ended."}</p>}
     </aside>
   );
 }

@@ -140,18 +140,26 @@ export class CallEngine {
         this.events.onChat?.({ id: m.id ?? crypto.randomUUID(), from: String(m.from ?? ""), text: m.text.slice(0, 1000), at: Number(m.at) || Date.now(), mine: false });
       }
     });
-    await new Promise<void>((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error("Couldn't reach the room. Check your connection.")), 15_000);
-      ch.subscribe((s) => {
-        if (s === "SUBSCRIBED") {
-          clearTimeout(t);
-          resolve();
-        } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") {
-          clearTimeout(t);
-          reject(new Error("Couldn't reach the room. Check your connection."));
-        }
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error("Couldn't reach the room. Check your connection.")), 15_000);
+        ch.subscribe((s) => {
+          if (s === "SUBSCRIBED") {
+            clearTimeout(t);
+            resolve();
+          } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") {
+            clearTimeout(t);
+            reject(new Error("Couldn't reach the room. Check your connection."));
+          }
+        });
       });
-    });
+    } catch (e) {
+      // Couldn't reach the room: let go of the half-open channel so "Join class" can be pressed again.
+      this.channel = null;
+      await ch.unsubscribe().catch(() => {});
+      this.events.onStatus("idle");
+      throw e;
+    }
     this.inCall = true;
     try {
       await this.connect();

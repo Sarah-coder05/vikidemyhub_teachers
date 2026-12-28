@@ -1,3 +1,4 @@
+import { pastClassOutcome } from "@/lib/students";
 import { Suspense } from "react";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
 import { getCurrentTeacher } from "@/lib/auth/dal";
@@ -39,7 +40,7 @@ async function Schedule({ searchParams }: PageProps<"/schedule">) {
     supabase.from("teacher_availability").select("*").eq("teacher_id", teacher.id).maybeSingle(),
     supabase
       .from("bookings")
-      .select("id, starts_at, ends_at, student_id, learner_id")
+      .select("id, starts_at, ends_at, student_id, learner_id, credit_returned, rescheduled_at")
       .eq("teacher_id", teacher.id)
       .eq("status", "booked")
       .gte("starts_at", weekStart.toISOString())
@@ -74,6 +75,12 @@ async function Schedule({ searchParams }: PageProps<"/schedule">) {
       ])
     : [{ data: [] }, { data: [] }];
   const studentById = new Map((students ?? []).map((s) => [s.id, s]));
+  // Who joined each class that has ended, so "Done" only means the class really happened.
+  const endedIds = (weekBookings ?? []).filter((b) => b.ends_at <= now.toISOString()).map((b) => b.id);
+  const { data: attendance } = endedIds.length
+    ? await supabase.from("class_attendance").select("booking_id, role").eq("event", "joined").in("booking_id", endedIds)
+    : { data: [] as { booking_id: string; role: string }[] };
+  const joined = (id: string, role: "teacher" | "learner") => Boolean(attendance?.some((a) => a.booking_id === id && a.role === role));
   const learnerById = new Map((learners ?? []).map((l) => [l.id, l]));
   const balanceByStudent = new Map((balances ?? []).map((b) => [b.student_id, b]));
   const subjectsByStudent = new Map<string, string[]>();
@@ -93,6 +100,22 @@ async function Schedule({ searchParams }: PageProps<"/schedule">) {
       creditsLeft: bal ? bal.credits_purchased - bal.credits_used : 0,
       creditsBought: bal?.credits_purchased ?? 0,
       colour: colourFor(b.student_id),
+      ended: endedIds.includes(b.id)
+        ? (({ chip, line }) => ({ chip, line }))(
+            pastClassOutcome(
+              {
+                status: "booked",
+                cancelledBy: null,
+                creditReturned: b.credit_returned,
+                learnerJoined: joined(b.id, "learner"),
+                teacherJoined: joined(b.id, "teacher"),
+                moved: Boolean(b.rescheduled_at),
+              },
+              studentById.get(b.student_id)?.first_name ?? "The learner",
+              (learner?.full_name ?? "").trim().split(/\s+/)[0] || "the parent",
+            ),
+          )
+        : undefined,
     };
   });
 

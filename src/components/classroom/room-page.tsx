@@ -2,6 +2,7 @@ import "server-only";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getUserId } from "@/lib/auth/dal";
 import { getClassroom, type Classroom as Room } from "@/lib/classroom";
 import { roomClosesAt, roomOpensAt, untilLabel } from "@/lib/classroom-rules";
@@ -15,6 +16,8 @@ import { Classroom } from "./classroom";
  * Outside the room's hours it shows why you can't join yet; inside, the live classroom.
  */
 export async function RoomPage({ bookingId, as }: { bookingId: string; as: "teacher" | "learner" }) {
+  // Whether the room is open depends on the time now, so this always renders per request.
+  await connection();
   const { userId } = await getUserId();
   const here = as === "teacher" ? `/classroom/${bookingId}` : `/learn/class/${bookingId}`;
   if (!userId) redirect(`/login?next=${encodeURIComponent(here)}`);
