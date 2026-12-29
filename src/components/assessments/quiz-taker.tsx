@@ -19,7 +19,8 @@ export function QuizTaker({ view, readOnly, teacherFirst, updatedLabel }: { view
   const [i, setI] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [startedAt, setStartedAt] = useState(view.startedAt);
-  const [now, setNow] = useState(() => Date.now());
+  // Read the clock only in the browser: the server and the browser would each get a different time.
+  const [now, setNow] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const submittedRef = useRef(false);
@@ -55,11 +56,16 @@ export function QuizTaker({ view, readOnly, teacherFirst, updatedLabel }: { view
   // The timer; when it runs out, submit what's answered.
   useEffect(() => {
     if (done || readOnly || !ends) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const t = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
   }, [done, readOnly, ends]);
   useEffect(() => {
-    if (!done && !readOnly && ends && now >= ends.getTime()) submit();
+    if (!done && !readOnly && ends && now !== null && now >= ends.getTime()) submit();
   }, [now, ends, done, readOnly, submit]);
 
   function choose(position: number, choice: number) {
@@ -90,7 +96,7 @@ export function QuizTaker({ view, readOnly, teacherFirst, updatedLabel }: { view
         ) : (
           ends && (
             <span role="timer" aria-label="Time left" className="inline-flex min-h-10 items-center rounded-full bg-[var(--accent-tint)] px-3.5 text-[15px] font-bold text-brand-dark tabular-nums">
-              {timeLeftLabel(ends.getTime() - now)} left
+              {now === null ? "–:––" : timeLeftLabel(ends.getTime() - now)} left
             </span>
           )
         )}
