@@ -9,10 +9,10 @@ const faqs: { q: string; a: ReactNode }[] = [
       <>
         Yes. Watch the{" "}
         <a href="#classroom" className="text-brand hover:text-brand-dark">
-          one-minute tour
+          24-second tour
         </a>{" "}
-        above. It walks through a real teacher account: your public page, credits, bookings, your calendar and earnings. You can also
-        start free and look around your own dashboard before you share your link with anyone.
+        above. It shows your page, payments, bookings, live classes, assignments, quizzes and chat. You can also start free and
+        look around your own dashboard before you share your link with anyone.
       </>
     ),
   },
