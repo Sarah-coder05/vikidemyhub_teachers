@@ -12,7 +12,9 @@ export const DEFAULT_DISCOUNT: Record<BundleSize, number> = { 4: 0, 8: 5, 12: 10
 export const DISCOUNT_STEP = 5;
 export const DISCOUNT_MAX = 30;
 
-export const PRICE_MIN_NGN = 1_000;
+// TEMPORARY (2026-12-29): ₦125 so a 4-credit bundle costs ₦500 for the first real test payment.
+// Put back to 1_000 afterwards, with the database check (teachers_class_price_range).
+export const PRICE_MIN_NGN = 125;
 export const PRICE_MAX_NGN = 200_000;
 
 /** Vikidemy's share of each payment. */
