@@ -1,5 +1,11 @@
 import Link from "next/link";
 import { ensureConversation } from "@/lib/chat";
+import { teacherCopies } from "@/lib/assignments";
+import { studentAssessmentCopies } from "@/lib/assessments";
+import { USE_AS } from "@/lib/assessment-rules";
+import { teacherChip } from "@/lib/assignment-rules";
+import { classTime } from "@/lib/slots";
+import { dueLabel } from "@/lib/assignment-view";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
@@ -64,6 +70,8 @@ async function Student({ params }: { params: PageProps<"/students/[studentId]">[
             <div className="flex min-w-0 flex-[2_1_520px] flex-col gap-5">
               <Upcoming s={s} zone={zone} now={now} />
               <Past s={s} zone={zone} />
+              <StudentAssignments teacherId={teacher.id} studentId={s.student.id} firstName={s.student.firstName} zone={zone} />
+              <StudentAssessments teacherId={teacher.id} studentId={s.student.id} firstName={s.student.firstName} zone={zone} />
             </div>
             <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
               <StudentNotes studentId={s.student.id} firstName={s.student.firstName} isSelf={s.student.isSelf} initial={s.note?.body ?? null} />
@@ -78,6 +86,45 @@ async function Student({ params }: { params: PageProps<"/students/[studentId]">[
 }
 
 const card = "flex flex-col gap-3 rounded-3xl bg-white p-6";
+
+const chipTone = { warn: "bg-[#FEF0C7] text-[#93370D]", muted: "bg-surface text-muted", good: "bg-[#ECFDF3] text-[#067647]", brand: "bg-sky-tint text-brand-dark" } as const;
+
+/** The student's assignments, newest due first, with a button that opens the form with them chosen. */
+async function StudentAssignments({ teacherId, studentId, firstName, zone }: { teacherId: string; studentId: string; firstName: string; zone: string }) {
+  const copies = await teacherCopies(teacherId, studentId);
+  return (
+    <section aria-labelledby="assignments-heading" className={card}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="assignments-heading" className="m-0 text-lg font-semibold">
+          Assignments
+        </h2>
+        <Link href={`/assignments/new?student=${studentId}`} className="inline-flex min-h-10 items-center rounded-[10px] border border-line-strong px-3.5 text-sm font-semibold text-ink no-underline hover:border-ink">
+          Set an assignment
+        </Link>
+      </div>
+      {copies.length === 0 ? (
+        <p className="m-0 text-[15px] text-muted">No assignments for {firstName} yet.</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {copies.map(({ recipient: r, assignment: a }) => {
+            const chip = teacherChip(r, a.score_out_of);
+            return (
+              <li key={r.id} className="border-t border-line first:border-0">
+                <Link href={`/assignments?id=${r.id}`} className="flex items-center justify-between gap-3 py-3 text-ink no-underline hover:text-brand-dark">
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate text-[15px] font-semibold">{a.title}</span>
+                    <span className="text-[13px] text-muted">{dueLabel(a.due_at, zone)}</span>
+                  </span>
+                  <span className={`flex-none rounded-full px-2.5 py-1 text-xs font-semibold ${chipTone[chip.tone]}`}>{chip.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 function TopCard({ s, zone, chatId }: { s: StudentDetail; zone: string; chatId: string | null }) {
   const since = s.since ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: zone }).format(new Date(s.since)) : null;
@@ -287,6 +334,47 @@ function LearningFor({ s }: { s: StudentDetail }) {
         ))}
       </ul>
       <p className="m-0 text-[13px] text-muted">{from}</p>
+    </section>
+  );
+}
+
+/** The student's assessment scores over time, newest first. */
+async function StudentAssessments({ teacherId, studentId, firstName, zone }: { teacherId: string; studentId: string; firstName: string; zone: string }) {
+  const list = (await studentAssessmentCopies(studentId)).filter((x) => x.assessment.teacher_id === teacherId);
+  return (
+    <section aria-labelledby="student-assessments-heading" className={card}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="student-assessments-heading" className="m-0 text-lg font-semibold">
+          Assessments
+        </h2>
+        <Link href={`/assessments/new?student=${studentId}`} className="inline-flex min-h-10 items-center rounded-[10px] border border-line-strong px-3.5 text-sm font-semibold text-ink no-underline hover:border-ink">
+          New assessment
+        </Link>
+      </div>
+      {list.length === 0 ? (
+        <p className="m-0 text-[15px] text-muted">No assessments for {firstName} yet. A baseline shows you where they start.</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {list.map(({ copy: c, assessment: a }) => (
+            <li key={c.id} className="border-t border-line first:border-0">
+              <Link href={`/assessments/${a.id}?student=${c.id}`} className="flex items-center justify-between gap-3 py-3 text-ink no-underline hover:text-brand-dark">
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-[15px] font-semibold">{a.title}</span>
+                  <span className="text-[13px] text-muted">
+                    {USE_AS[a.use_as]}
+                    {c.submitted_at ? ` · ${classTime(c.submitted_at, zone, { weekday: "short" })}` : " · not taken yet"}
+                  </span>
+                </span>
+                {c.submitted_at && c.total ? (
+                  <span className="flex-none rounded-full bg-surface px-2.5 py-1 text-xs font-semibold tabular-nums">
+                    {c.score}/{c.total} · {Math.round(((c.score ?? 0) / c.total) * 100)}%
+                  </span>
+                ) : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

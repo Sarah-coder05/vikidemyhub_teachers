@@ -349,6 +349,17 @@ function EmailPrefs({ email, prefs, teacherFirst, hasSelf, hasChild }: { email: 
         {hasSelf && (
           <PrefRow pref="email_messages" initial={prefs.email_messages} title="New messages from your teacher" body="If you haven't read a message after 15 minutes. At most one email per chat every 3 hours." />
         )}
+        {hasSelf && (
+          <PrefRow pref="email_schoolwork" initial={prefs.email_schoolwork} title="Assignments" body="When your teacher sets work, the day before it's due, and when it's marked" />
+        )}
+        {hasChild && (
+          <PrefRow
+            pref="email_child_schoolwork"
+            initial={prefs.email_child_schoolwork}
+            title="Email me about my child's assignments"
+            body="New work, a reminder the day before it's due if it isn't handed in, and when it's marked"
+          />
+        )}
         {hasChild && (
           <PrefRow
             pref="email_child_messages"

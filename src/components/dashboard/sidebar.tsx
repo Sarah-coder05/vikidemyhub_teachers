@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountBadge } from "@/components/chat/count-badge";
 import { UnreadBadge } from "@/components/chat/unread-badge";
 import type { ComponentType, SVGProps } from "react";
 import { logOut } from "@/app/(auth)/actions";
@@ -12,6 +13,8 @@ import {
   ScheduleIcon,
   SessionsIcon,
   SettingsIcon,
+  AssessmentIcon,
+  AssignmentIcon,
   MessageIcon,
   StudentsIcon,
 } from "./nav-icons";
@@ -23,6 +26,8 @@ const NAV: NavItem[] = [
   { label: "Home", href: "/dashboard", Icon: HomeIcon },
   { label: "Students", href: "/students", section: "/students", Icon: StudentsIcon },
   { label: "Messages", href: "/messages", section: "/messages", Icon: MessageIcon },
+  { label: "Assignments", href: "/assignments", section: "/assignments", Icon: AssignmentIcon },
+  { label: "Assessments", href: "/assessments", section: "/assessments", Icon: AssessmentIcon },
   { label: "Schedule", href: "/schedule", section: "/schedule", Icon: ScheduleIcon },
   { label: "Sessions", Icon: SessionsIcon },
   { label: "Classroom", Icon: ClassroomIcon },
@@ -56,6 +61,7 @@ export function Sidebar({ current, teacher }: { current: string; teacher?: Trial
               <Icon />
               {label}
               {href === "/messages" && <UnreadBadge className="ml-auto" />}
+              {href === "/assignments" && <CountBadge src="/api/assignments/to-mark" label="to mark" className="ml-auto" />}
             </Link>
           ) : (
             <span key={label} aria-disabled="true" title="Coming soon" className={`${cls} cursor-default opacity-80`}>
@@ -126,6 +132,8 @@ export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
     { label: "Home", href: "/dashboard", Icon: HomeIcon },
     { label: "Students", href: "/students", Icon: StudentsIcon },
     { label: "Messages", href: "/messages", Icon: MessageIcon },
+    { label: "Assignments", href: "/assignments", Icon: AssignmentIcon },
+    { label: "Assessments", href: "/assessments", Icon: AssessmentIcon },
     { label: "Schedule", href: "/schedule", Icon: ScheduleIcon },
     { label: "Earnings", href: "/earnings", Icon: EarningsIcon },
     { label: "Profile", href: "/settings/profile", Icon: SettingsIcon },
@@ -149,7 +157,7 @@ export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
       </div>
       <nav aria-label="Main" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
         {links.map(({ label, href, Icon }) => {
-          const active = current === href || ((href === "/students" || href === "/messages") && current.startsWith(href));
+          const active = current === href || ((href === "/students" || href === "/messages" || href === "/assignments" || href === "/assessments") && current.startsWith(href));
           return (
             <Link
               key={href}
@@ -162,6 +170,7 @@ export function MobileTopBar({ current = "/dashboard" }: { current?: string }) {
               <Icon size={18} />
               {label}
               {href === "/messages" && <UnreadBadge />}
+              {href === "/assignments" && <CountBadge src="/api/assignments/to-mark" label="to mark" />}
             </Link>
           );
         })}

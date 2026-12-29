@@ -55,6 +55,9 @@ export type Teacher = {
   updated_at: string;
   /** Email me when a student sends a message (on by default). */
   email_messages: boolean;
+  /** The 7 AM email listing work waiting to be marked. */
+  email_daily_summary: boolean;
+  daily_summary_sent_on: string | null;
 };
 
 /** Columns a teacher may update from the app (enforced by column grants). */
@@ -63,6 +66,8 @@ export type TeacherUpdate = Partial<
     Teacher,
     | "full_name"
     | "email_messages"
+    | "email_daily_summary"
+    | "daily_summary_sent_on"
     | "photo_url"
     | "phone"
     | "subjects"
@@ -226,6 +231,10 @@ export type Learner = {
   email_messages: boolean;
   /** Parents: email me when my child gets a message (off by default). */
   email_child_messages: boolean;
+  /** Adult learners: emails about assignments. */
+  email_schoolwork: boolean;
+  /** Parents: emails about their child's assignments and assessments (off by default). */
+  email_child_schoolwork: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -436,6 +445,86 @@ export type ChatReport = {
   created_at: string;
 };
 
+export type FileType = AttachmentType;
+
+export type Assignment = {
+  id: string;
+  teacher_id: string;
+  title: string;
+  instructions: string;
+  worksheet_path: string | null;
+  worksheet_name: string | null;
+  worksheet_type: FileType | null;
+  due_at: string;
+  score_out_of: number | null;
+  allow_files: boolean;
+  allow_text: boolean;
+  created_at: string;
+};
+
+export type AssignmentStatus = "set" | "handed_in" | "marked";
+
+export type AssignmentRecipient = {
+  id: string;
+  assignment_id: string;
+  student_id: string;
+  status: AssignmentStatus;
+  handed_in_at: string | null;
+  late: boolean;
+  text_answer: string | null;
+  note: string | null;
+  score: number | null;
+  comment: string | null;
+  marked_at: string | null;
+  score_updated_at: string | null;
+  reminder_sent_at: string | null;
+  created_at: string;
+};
+
+export type AssignmentFile = { id: string; recipient_id: string; path: string; name: string; type: FileType; size: number; uploaded_at: string };
+
+export type AssessmentRow = {
+  id: string;
+  teacher_id: string;
+  title: string;
+  kind: "questions" | "answer_sheet";
+  use_as: "baseline" | "practice" | "test";
+  time_limit_minutes: number | null;
+  reveal: "immediate" | "manual";
+  pdf_path: string | null;
+  pdf_name: string | null;
+  question_count: number;
+  created_at: string;
+};
+
+export type AssessmentQuestionRow = {
+  id: string;
+  assessment_id: string;
+  position: number;
+  text: string;
+  image_path: string | null;
+  options: string[];
+  correct_index: number;
+  marks: number;
+  explanation: string | null;
+};
+
+export type AssessmentRecipientRow = {
+  id: string;
+  assessment_id: string;
+  student_id: string;
+  started_at: string | null;
+  submitted_at: string | null;
+  answers: Record<string, number>;
+  score: number | null;
+  total: number | null;
+  released_at: string | null;
+  score_updated_at: string | null;
+  retake_allowed: boolean;
+  attempt: number;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -474,7 +563,7 @@ export type Database = {
       learners: {
         Row: Learner;
         Insert: Pick<Learner, "id" | "email"> & Partial<Omit<Learner, "id" | "email" | "created_at" | "updated_at">>;
-        Update: Partial<Pick<Learner, "full_name" | "terms_accepted_at" | "terms_version" | "privacy_version" | "cross_border_consent_at" | "marketing_opt_in" | "marketing_opt_in_at" | "timezone" | "phone" | "email_day_before" | "email_hour_before" | "email_summaries" | "email_running_low" | "save_data_default" | "email_messages" | "email_child_messages">>;
+        Update: Partial<Pick<Learner, "full_name" | "terms_accepted_at" | "terms_version" | "privacy_version" | "cross_border_consent_at" | "marketing_opt_in" | "marketing_opt_in_at" | "timezone" | "phone" | "email_day_before" | "email_hour_before" | "email_summaries" | "email_running_low" | "save_data_default" | "email_messages" | "email_child_messages" | "email_schoolwork" | "email_child_schoolwork">>;
         Relationships: [];
       };
       students: {
@@ -504,6 +593,42 @@ export type Database = {
         Insert: never;
         /** Server only (service role); learners and teachers can't write bookings directly. */
         Update: Partial<Pick<Booking, "reminder_sent_at" | "day_before_sent_at">>;
+        Relationships: [];
+      };
+      assessments: {
+        Row: AssessmentRow;
+        Insert: Omit<AssessmentRow, "id" | "created_at">;
+        Update: never;
+        Relationships: [];
+      };
+      assessment_questions: {
+        Row: AssessmentQuestionRow;
+        Insert: Omit<AssessmentQuestionRow, "id">;
+        Update: Partial<Pick<AssessmentQuestionRow, "correct_index">>;
+        Relationships: [];
+      };
+      assessment_recipients: {
+        Row: AssessmentRecipientRow;
+        Insert: Pick<AssessmentRecipientRow, "assessment_id" | "student_id">;
+        Update: Partial<Pick<AssessmentRecipientRow, "started_at" | "submitted_at" | "answers" | "score" | "total" | "released_at" | "score_updated_at" | "retake_allowed" | "attempt">>;
+        Relationships: [];
+      };
+      assignments: {
+        Row: Assignment;
+        Insert: Omit<Assignment, "id" | "created_at">;
+        Update: never;
+        Relationships: [];
+      };
+      assignment_recipients: {
+        Row: AssignmentRecipient;
+        Insert: Pick<AssignmentRecipient, "assignment_id" | "student_id">;
+        Update: Partial<Pick<AssignmentRecipient, "status" | "handed_in_at" | "late" | "text_answer" | "note" | "score" | "comment" | "reminder_sent_at">>;
+        Relationships: [];
+      };
+      assignment_files: {
+        Row: AssignmentFile;
+        Insert: Omit<AssignmentFile, "id" | "uploaded_at">;
+        Update: never;
         Relationships: [];
       };
       conversations: {
@@ -602,6 +727,14 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      assessment_role: {
+        Args: { p_recipient: string; p_user: string };
+        Returns: "teacher" | "learner" | "parent" | null;
+      };
+      assignment_role: {
+        Args: { p_recipient: string; p_user: string };
+        Returns: "teacher" | "learner" | "parent" | null;
+      };
       purge_closed_chats: {
         Args: Record<string, never>;
         Returns: { attachment_path: string }[];

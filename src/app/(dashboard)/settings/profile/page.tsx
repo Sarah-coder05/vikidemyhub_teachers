@@ -45,7 +45,7 @@ async function ProfileSettings() {
           videoUploadsEnabled={Boolean(config)}
         />
         <div className="box-border px-[clamp(20px,3vw,44px)] pb-28">
-          <MessageEmailSetting initial={teacher.email_messages} />
+          <MessageEmailSetting messages={teacher.email_messages} dailySummary={teacher.email_daily_summary} />
         </div>
       </div>
     </div>

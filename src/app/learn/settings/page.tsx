@@ -70,6 +70,8 @@ async function Settings() {
               marketing: ctx.learner.marketing_opt_in,
               email_messages: ctx.learner.email_messages,
               email_child_messages: ctx.learner.email_child_messages,
+              email_schoolwork: ctx.learner.email_schoolwork,
+              email_child_schoolwork: ctx.learner.email_child_schoolwork,
             },
           }}
           students={ctx.students.map((s) => ({

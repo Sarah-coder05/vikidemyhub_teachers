@@ -87,7 +87,7 @@ export async function updateChild(studentId: string, input: StudentInput): Promi
 
 // --- Emails and classroom -----------------------------------------------------------------------------
 
-const PREFS = ["email_day_before", "email_hour_before", "email_summaries", "email_running_low", "save_data_default", "marketing", "email_messages", "email_child_messages"] as const;
+const PREFS = ["email_day_before", "email_hour_before", "email_summaries", "email_running_low", "save_data_default", "marketing", "email_messages", "email_child_messages", "email_schoolwork", "email_child_schoolwork"] as const;
 export type Pref = (typeof PREFS)[number];
 
 export async function setPreference(pref: Pref, on: boolean): Promise<Result> {

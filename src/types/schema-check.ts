@@ -28,7 +28,7 @@ type Generated = {
     | "teacher_id";
   reconciliation_runs: "added" | "checked" | "details" | "error" | "errors" | "finished_at" | "id" | "skipped" | "started_at" | "trigger";
   learners:
-    | "created_at" | "cross_border_consent_at" | "email" | "email_child_messages" | "email_day_before" | "email_hour_before" | "email_messages" | "email_running_low" | "email_summaries"
+    | "created_at" | "cross_border_consent_at" | "email" | "email_child_messages" | "email_child_schoolwork" | "email_day_before" | "email_hour_before" | "email_messages" | "email_running_low" | "email_schoolwork" | "email_summaries"
     | "full_name" | "id" | "marketing_opt_in" | "marketing_opt_in_at" | "phone" | "privacy_version" | "save_data_default" | "terms_accepted_at"
     | "terms_version" | "timezone" | "updated_at";
   payments:
@@ -36,6 +36,19 @@ type Generated = {
     | "learner_id" | "paid_at" | "payer_email" | "payer_name" | "paystack_fee_kobo" | "paystack_mode" | "paystack_subaccount_code"
     | "paystack_transaction_id" | "reference" | "refund_terms_accepted_at" | "house_rules_snapshot" | "status" | "student_id" | "student_name" | "subjects"
     | "teacher_id" | "teacher_share_kobo" | "trial" | "updated_at" | "vikidemy_fee_kobo";
+  assessments:
+    | "created_at" | "id" | "kind" | "pdf_name" | "pdf_path" | "question_count" | "reveal" | "teacher_id" | "time_limit_minutes" | "title" | "use_as";
+  assessment_questions: "assessment_id" | "correct_index" | "explanation" | "id" | "image_path" | "marks" | "options" | "position" | "text";
+  assessment_recipients:
+    | "answers" | "assessment_id" | "attempt" | "created_at" | "id" | "released_at" | "retake_allowed" | "score" | "score_updated_at" | "started_at"
+    | "student_id" | "submitted_at" | "total";
+  assignments:
+    | "allow_files" | "allow_text" | "created_at" | "due_at" | "id" | "instructions" | "score_out_of" | "teacher_id" | "title" | "worksheet_name"
+    | "worksheet_path" | "worksheet_type";
+  assignment_recipients:
+    | "assignment_id" | "comment" | "created_at" | "handed_in_at" | "id" | "late" | "marked_at" | "note" | "reminder_sent_at" | "score"
+    | "score_updated_at" | "status" | "student_id" | "text_answer";
+  assignment_files: "id" | "name" | "path" | "recipient_id" | "size" | "type" | "uploaded_at";
   conversations: "closed_at" | "created_at" | "id" | "last_message_at" | "student_id" | "student_name" | "teacher_id" | "teacher_name";
   messages:
     | "attachment_name" | "attachment_path" | "attachment_size" | "attachment_type" | "body" | "conversation_id" | "created_at" | "event"
@@ -52,7 +65,7 @@ type Generated = {
 };
 
 type GeneratedFunctions =
-  | "accept_terms" | "admin_adjust_credits" | "chat_overview" | "chat_role" | "ensure_conversation" | "admin_set_teacher_suspended" | "book_classes" | "cancel_booking" | "check_reminders_secret" | "confirm_payment"
+  | "accept_terms" | "admin_adjust_credits" | "assessment_role" | "assignment_role" | "chat_overview" | "chat_role" | "ensure_conversation" | "admin_set_teacher_suspended" | "book_classes" | "cancel_booking" | "check_reminders_secret" | "confirm_payment"
   | "is_admin" | "is_valid_legal_version" | "move_credits" | "purge_closed_chats" | "replace_house_rules" | "reschedule_booking" | "return_credits_for_teacher_absences" | "teacher_student_payers" | "valid_grades";
 
 export type SchemaChecks = [
@@ -68,6 +81,12 @@ export type SchemaChecks = [
   Expect<Same<Cols<"payments">, Generated["payments"]>>,
   Expect<Same<Cols<"students">, Generated["students"]>>,
   Expect<Same<Cols<"conversations">, Generated["conversations"]>>,
+  Expect<Same<Cols<"assignments">, Generated["assignments"]>>,
+  Expect<Same<Cols<"assessments">, Generated["assessments"]>>,
+  Expect<Same<Cols<"assessment_questions">, Generated["assessment_questions"]>>,
+  Expect<Same<Cols<"assessment_recipients">, Generated["assessment_recipients"]>>,
+  Expect<Same<Cols<"assignment_recipients">, Generated["assignment_recipients"]>>,
+  Expect<Same<Cols<"assignment_files">, Generated["assignment_files"]>>,
   Expect<Same<Cols<"messages">, Generated["messages"]>>,
   Expect<Same<Cols<"message_reads">, Generated["message_reads"]>>,
   Expect<Same<Cols<"message_emails">, Generated["message_emails"]>>,

@@ -640,3 +640,108 @@ export async function emailChatReport(r: { to: string; reporter: string; role: s
     ),
   });
 }
+
+// ---------------------------------------------------------------------------
+// Assignments, and the teacher's 7 AM summary
+// ---------------------------------------------------------------------------
+
+type SchoolworkTo = { to: string; toName: string | null; forChild: string | null };
+
+/** "Ngozi set an assignment": the title, the due time and a link. */
+export async function emailAssignmentSet(m: SchoolworkTo & { teacherFirst: string; title: string; due: string; href: string }) {
+  const whose = m.forChild ? `${escapeHtml(m.forChild)} has` : "You have";
+  return sendEmail({
+    to: m.to,
+    subject: `New assignment from ${m.teacherFirst}: ${m.title}`,
+    html: layout(
+      `${hi(m.toName)}${h1(`${whose} a new assignment`)}${box([
+        ["Assignment", escapeHtml(m.title)],
+        ["Due", escapeHtml(m.due)],
+      ])}${button(m.href, "Open the assignment")}`,
+      { settingsHref: LEARNER_SETTINGS },
+    ),
+  });
+}
+
+/** "Due tomorrow": only sent to students who haven't handed in. */
+export async function emailAssignmentReminder(m: SchoolworkTo & { teacherFirst: string; title: string; due: string; href: string }) {
+  return sendEmail({
+    to: m.to,
+    subject: `Due soon: ${m.title}`,
+    html: layout(
+      `${hi(m.toName)}${h1(`${escapeHtml(m.title)} is due soon`)}${para(
+        `${m.forChild ? `${escapeHtml(m.forChild)} hasn't` : "You haven't"} handed it in yet. It's due ${escapeHtml(m.due)}.`,
+      )}${button(m.href, "Hand it in")}`,
+      { settingsHref: LEARNER_SETTINGS },
+    ),
+  });
+}
+
+/** "Ngozi marked your work": the score and comment. */
+export async function emailAssignmentMarked(m: SchoolworkTo & { teacherFirst: string; title: string; score: string | null; comment: string | null; href: string; updated: boolean }) {
+  const whose = m.forChild ? `${escapeHtml(m.forChild)}'s` : "your";
+  return sendEmail({
+    to: m.to,
+    subject: m.updated ? `${m.teacherFirst} updated the mark: ${m.title}` : `${m.teacherFirst} marked ${m.forChild ? `${m.forChild}'s` : "your"} work: ${m.title}`,
+    html: layout(
+      `${hi(m.toName)}${h1(`${escapeHtml(m.teacherFirst)} ${m.updated ? "updated the mark for" : "marked"} ${whose} work`)}${box([
+        ["Assignment", escapeHtml(m.title)],
+        ...(m.score ? ([["Score", escapeHtml(m.score)]] as [string, string][]) : []),
+      ])}${m.comment ? `<div style="background:#f9fafb;border-radius:12px;padding:14px 18px;margin:0 0 18px"><p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#4a5565">Comment from ${escapeHtml(m.teacherFirst)}</p><p style="margin:0;font-size:15px;line-height:1.6;color:#101828;white-space:pre-line">${escapeHtml(m.comment)}</p></div>` : ""}${button(m.href, "See it")}`,
+      { settingsHref: LEARNER_SETTINGS },
+    ),
+  });
+}
+
+/** The teacher's 7 AM email: work waiting to be marked (and, later, assessments submitted). Not sent when there's nothing. */
+export async function emailTeacherDailySummary(m: { to: string; name: string | null; toMark: { student: string; title: string; late: boolean }[]; extraLines?: string[] }) {
+  const rows = m.toMark
+    .slice(0, 15)
+    .map((r) => `<li style="margin:0 0 6px">${escapeHtml(r.student)}: ${escapeHtml(r.title)}${r.late ? " <span style=\"color:#b54708\">(late)</span>" : ""}</li>`)
+    .join("");
+  const more = m.toMark.length > 15 ? `<li>and ${m.toMark.length - 15} more</li>` : "";
+  const n = m.toMark.length;
+  return sendEmail({
+    to: m.to,
+    subject: n ? `${n} ${n === 1 ? "piece" : "pieces"} of work to mark` : "Your morning summary",
+    html: layout(
+      `${hi(m.name)}${h1("Your morning summary")}${n ? `${para(`${n} ${n === 1 ? "piece of work is" : "pieces of work are"} waiting for you to mark:`)}<ul style="margin:0 0 18px;padding-left:20px;font-size:15px;line-height:1.5;color:#101828">${rows}${more}</ul>` : ""}${(m.extraLines ?? []).map((l) => para(escapeHtml(l))).join("")}${button(`${SITE}/assignments`, "Open Assignments")}`,
+      teacherFooter,
+    ),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Assessments
+// ---------------------------------------------------------------------------
+
+/** "Ngozi sent an assessment": title, number of questions, time limit and a link. */
+export async function emailAssessmentSet(m: SchoolworkTo & { teacherFirst: string; title: string; questions: number; timeLimit: number | null; href: string }) {
+  const whose = m.forChild ? `${escapeHtml(m.forChild)} has` : "You have";
+  return sendEmail({
+    to: m.to,
+    subject: `New assessment from ${m.teacherFirst}: ${m.title}`,
+    html: layout(
+      `${hi(m.toName)}${h1(`${whose} a new assessment`)}${box([
+        ["Assessment", escapeHtml(m.title)],
+        ["Questions", String(m.questions)],
+        ["Time limit", m.timeLimit ? `${m.timeLimit} minutes, from when ${m.forChild ? "they open" : "you open"} it` : "None"],
+      ])}${button(m.href, "Open the assessment")}`,
+      { settingsHref: LEARNER_SETTINGS },
+    ),
+  });
+}
+
+/** "Ngozi released the answers": the score and a link to see which were right. */
+export async function emailAnswersReleased(m: SchoolworkTo & { teacherFirst: string; title: string; score: string; href: string }) {
+  return sendEmail({
+    to: m.to,
+    subject: `Answers released: ${m.title}`,
+    html: layout(
+      `${hi(m.toName)}${h1(`${escapeHtml(m.teacherFirst)} released the answers`)}${para(
+        `${m.forChild ? `${escapeHtml(m.forChild)} scored` : "You scored"} <strong>${escapeHtml(m.score)}</strong> on ${escapeHtml(m.title)}. You can now see which answers were right.`,
+      )}${button(m.href, "See the answers")}`,
+      { settingsHref: LEARNER_SETTINGS },
+    ),
+  });
+}

@@ -174,3 +174,23 @@ export const PaperclipIcon = (p: P) => (
     <path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7" />
   </Icon>
 );
+
+export const AssignmentIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+    <path d="M14 3v6h6" />
+    <path d="m9 15 2 2 4-4" />
+  </Icon>
+);
+
+export const AssessmentIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M8 8h1" />
+    <path d="M12 8h4" />
+    <path d="M8 12h1" />
+    <path d="M12 12h4" />
+    <path d="M8 16h1" />
+    <path d="M12 16h4" />
+  </Icon>
+);

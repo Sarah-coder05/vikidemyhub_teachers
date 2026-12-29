@@ -2,15 +2,16 @@ import Link from "next/link";
 import Image from "next/image";
 import { learnerTheme } from "@/lib/branding";
 import { UnreadBadge } from "@/components/chat/unread-badge";
-import { CardIcon, HomeIcon, MessageIcon, ScheduleIcon, UserIcon } from "@/components/dashboard/nav-icons";
+import { AssignmentIcon, CardIcon, HomeIcon, MessageIcon, ScheduleIcon, UserIcon } from "@/components/dashboard/nav-icons";
 import type { LearnerContext } from "@/lib/learner-context";
 import { LearnerSwitcher } from "./learner-switcher";
 
-export type LearnerTab = "home" | "classes" | "messages" | "payments" | "account" | null;
+export type LearnerTab = "home" | "classes" | "assignments" | "messages" | "payments" | "account" | null;
 
 const TABS = [
   { key: "home", label: "Home", href: "/learn", Icon: HomeIcon },
   { key: "classes", label: "Classes", href: "/learn/classes", Icon: ScheduleIcon },
+  { key: "assignments", label: "Assignments", short: "Work", href: "/learn/assignments", Icon: AssignmentIcon },
   { key: "messages", label: "Messages", href: "/learn/messages", Icon: MessageIcon },
   { key: "payments", label: "Payments", href: "/learn/payments", Icon: CardIcon },
   { key: "account", label: "Account", href: "/learn/settings", Icon: UserIcon },
@@ -77,7 +78,10 @@ export function LearnerShell({ ctx, current, children }: { ctx: LearnerContext; 
         className="fixed inset-x-0 bottom-0 z-20 hidden h-14 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] max-sm:grid"
         style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
       >
-        {tabs.map(({ key, label, href, Icon }) => (
+        {tabs.map((t) => {
+          const { key, label, href, Icon } = t;
+          const short = "short" in t ? t.short : label;
+          return (
           <Link
             key={key}
             href={href}
@@ -88,9 +92,10 @@ export function LearnerShell({ ctx, current, children }: { ctx: LearnerContext; 
               <Icon size={22} />
               {key === "messages" && <UnreadBadge className="absolute -top-1.5 -right-3 min-w-[18px] text-[11px]" />}
             </span>
-            {label}
+            {short}
           </Link>
-        ))}
+          );
+        })}
       </nav>
     </div>
   );
