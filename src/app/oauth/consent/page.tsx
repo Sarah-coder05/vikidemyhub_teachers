@@ -71,14 +71,18 @@ async function Consent({ searchParams }: { searchParams: Promise<{ authorization
   }
 
   const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
+  const back = `/oauth/consent?authorization_id=${encodeURIComponent(authorizationId)}`;
+  // Ask Supabase, not just the cookie: a sign-in that was ended elsewhere still has a valid-looking token
+  // for up to an hour, and Supabase then refuses the request with "session_not_found".
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  const userId = auth?.user?.id;
   if (!userId) {
-    const back = `/oauth/consent?authorization_id=${encodeURIComponent(authorizationId)}`;
-    redirect(`${LOGIN_PATH}?next=${encodeURIComponent(back)}`);
+    // A stale sign-in: clear it first, or the log-in page would treat the visitor as still signed in.
+    redirect(authError ? `/auth/signout?next=${encodeURIComponent(back)}` : `${LOGIN_PATH}?next=${encodeURIComponent(back)}`);
   }
 
   const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(authorizationId);
+  if (error?.code === "session_not_found") redirect(`/auth/signout?next=${encodeURIComponent(back)}`);
   if (error || !data) {
     return (
       <Message title="This request has expired">
@@ -95,7 +99,14 @@ async function Consent({ searchParams }: { searchParams: Promise<{ authorization
   if (!teacher) {
     return (
       <Message title="Only tutors can connect">
-        <p className="m-0">Only Vikidemy Teachers tutor accounts can connect to Claude or ChatGPT.</p>
+        <p className="m-0">
+          You&apos;re signed in as <strong className="text-ink">{auth.user?.email}</strong>, which isn&apos;t a tutor account. Only Vikidemy
+          Teachers tutor accounts can connect to Claude or ChatGPT.
+        </p>
+        {/* A plain link (not next/link) so it's never prefetched: opening it signs this account out. */}
+        <a href={`/auth/signout?next=${encodeURIComponent(back)}`} className="mt-4 inline-block font-semibold text-brand hover:text-brand-dark">
+          Sign in with a tutor account
+        </a>
       </Message>
     );
   }

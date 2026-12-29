@@ -114,6 +114,8 @@ export async function logIn(_prev: FormState, formData: FormData): Promise<FormS
   const dest = await getNextStepPath();
   const next = field(formData, "next");
   if (dest === "/learn" || dest === "/dashboard") redirect(safeNextPath(next, dest));
+  // Updated terms come first, but keep ?next= (e.g. /oauth/consent?authorization_id=…) for after.
+  if (dest === "/accept-terms" && next) redirect(`/accept-terms?next=${encodeURIComponent(safeNextPath(next))}`);
   redirect(dest);
 }
 
@@ -157,7 +159,9 @@ export async function acceptTerms(_prev: FormState, formData: FormData): Promise
     p_marketing_opt_in: consent.marketing,
   });
   if (error) return { error: "Couldn't save. Please try again." };
-  redirect(await getNextStepPath());
+  const dest = await getNextStepPath();
+  const next = field(formData, "next");
+  redirect(dest === "/dashboard" && next ? safeNextPath(next) : dest);
 }
 
 export async function logOut() {

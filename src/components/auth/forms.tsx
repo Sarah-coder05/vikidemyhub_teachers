@@ -368,6 +368,9 @@ export function AcceptTermsForm() {
   return (
     <>
       <form action={action} className="flex flex-col gap-[18px]">
+        <Suspense>
+          <NextField />
+        </Suspense>
         {state?.error && <FormAlert error={state.error} />}
         <ConsentBox consent={consent} />
         <button

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNextPath } from "@/lib/auth/next-path";
 import { nextStepPath, STEP_COLUMNS } from "@/lib/auth/steps";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { redirectWithCookies, updateSession } from "@/lib/supabase/proxy";
@@ -80,7 +81,16 @@ export async function proxy(request: NextRequest) {
   // then onboarding, then the app.
   const step = nextStepPath(teacher);
   if (step !== "/dashboard") {
-    return pathname === step ? getResponse() : to(step);
+    if (pathname === step) return getResponse();
+    // Connecting Claude/ChatGPT: agree to the updated terms first, then come back to the same request.
+    if (step === "/accept-terms" && matches(pathname, ["/oauth"])) {
+      return to(`/accept-terms?next=${encodeURIComponent(pathname + request.nextUrl.search)}`);
+    }
+    return to(step);
+  }
+  // A teacher who is already signed in and set up goes straight on to ?next= (e.g. /oauth/consent).
+  if (matches(pathname, GUEST_ONLY) && request.nextUrl.searchParams.get("next")) {
+    return to(safeNextPath(request.nextUrl.searchParams.get("next")));
   }
   if (
     matches(pathname, GUEST_ONLY) ||
