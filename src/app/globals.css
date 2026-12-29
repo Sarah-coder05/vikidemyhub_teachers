@@ -64,18 +64,8 @@ section[id] {
   12%, 44% { opacity: 1; transform: none; }
   52%, 100% { opacity: 0; transform: translateY(-8px); }
 }
-@keyframes vtBar { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
-@keyframes vtChatA { 0%, 2% { opacity: 0; transform: translateY(10px) scale(0.96); } 4%, 90% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-6px); } }
-@keyframes vtChatB { 0%, 12% { opacity: 0; transform: translateY(10px) scale(0.96); } 14%, 90% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-6px); } }
-@keyframes vtChatC { 0%, 21.5% { opacity: 0; transform: translateY(10px) scale(0.96); } 23.5%, 90% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-6px); } }
-@keyframes vtChatD { 0%, 57.5% { opacity: 0; transform: translateY(10px) scale(0.96); } 59.5%, 90% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-6px); } }
 @keyframes vtProgress { from { width: 0; } to { width: 100%; } }
 @keyframes vtSpeak { 0%, 100% { box-shadow: 0 0 0 2px #1ea8d1; } 50% { box-shadow: 0 0 0 6px rgba(30, 168, 209, 0.55); } }
-@keyframes vtDraw {
-  0%, 37% { stroke-dashoffset: 800; opacity: 1; }
-  50%, 88% { stroke-dashoffset: 0; opacity: 1; }
-  94%, 100% { stroke-dashoffset: 0; opacity: 0; }
-}
 @keyframes vtSlot {
   0%, 28% { background: #ffffff; color: #101828; border-color: #e5e7eb; }
   34%, 62% { background: #11809f; color: #ffffff; border-color: #11809f; }
@@ -106,14 +96,8 @@ section[id] {
 .vt-blink { animation: vtBlink 1.4s ease-in-out infinite; }
 .vt-marquee { animation: vtMarquee 40s linear infinite; }
 .vt-toast { animation: vtToast 9s ease-in-out infinite; }
-.vt-bar { transform-origin: bottom; animation: vtBar 1s ease-in-out infinite; }
-.vt-chat-a { animation: vtChatA 24s linear infinite both; }
-.vt-chat-b { animation: vtChatB 24s linear infinite both; }
-.vt-chat-c { animation: vtChatC 24s linear infinite both; }
-.vt-chat-d { animation: vtChatD 24s linear infinite both; }
 .vt-progress { animation: vtProgress 24s linear infinite; }
 .vt-speak { animation: vtSpeak 1.6s ease-in-out infinite; }
-.vt-draw { stroke-dasharray: 800; animation: vtDraw 24s linear infinite; }
 .vt-slot { animation: vtSlot 7.5s ease-in-out infinite; }
 .vt-line { transform-origin: top; animation: vtLine 1.6s ease-out both; }
 .vt-bob { animation: vtBob 5s ease-in-out infinite; }
@@ -232,7 +216,7 @@ section[id] {
 .vt-btn[data-pending] .vt-btn-idle { visibility: hidden; transition: visibility 0s 0.3s; }
 .vt-btn[data-pending] .vt-btn-busy { visibility: visible; transition: visibility 0s 0.3s; }
 
-/* The classroom demo only animates while "playing" */
+/* The tour only animates while playing */
 .vt-paused,
 .vt-paused * {
   animation-play-state: paused !important;
