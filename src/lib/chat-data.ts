@@ -1,22 +1,22 @@
 import "server-only";
 import { chatSummaries, ensureConversation, type ChatSummary } from "./chat";
 import { createAdminClient } from "./supabase/admin";
+import { teacherStudentIds } from "./teacher-students";
 
 export type TeacherChatRow = ChatSummary & {
   student: { id: string; firstName: string; fullName: string; level: string | null; subject: string | null; isSelf: boolean; parentFirst: string | null };
 };
 
 /**
- * A teacher's chats: one per student who has paid them (made on first visit), newest message first,
+ * A teacher's chats: one per student (see teacherStudentIds; made on first visit), newest message first,
  * then students with no messages yet.
  */
 export async function teacherChats(teacherId: string): Promise<TeacherChatRow[]> {
   const admin = createAdminClient();
-  const [{ data: paid }, { data: existing }] = await Promise.all([
-    admin.from("payments").select("student_id").eq("teacher_id", teacherId).eq("status", "success"),
+  const [studentIds, { data: existing }] = await Promise.all([
+    teacherStudentIds(teacherId),
     admin.from("conversations").select("student_id").eq("teacher_id", teacherId),
   ]);
-  const studentIds = [...new Set((paid ?? []).map((p) => p.student_id).filter((id): id is string => Boolean(id)))];
   const have = new Set((existing ?? []).map((c) => c.student_id));
   await Promise.all(studentIds.filter((id) => !have.has(id)).map((id) => ensureConversation(teacherId, id)));
   const [summaries, { data: students }] = await Promise.all([

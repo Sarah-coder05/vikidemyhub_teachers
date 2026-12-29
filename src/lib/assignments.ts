@@ -1,4 +1,5 @@
 import "server-only";
+import { teacherStudentIds } from "./teacher-students";
 import { createAdminClient } from "./supabase/admin";
 import type { Assignment, AssignmentFile, AssignmentRecipient } from "@/types/database";
 
@@ -101,8 +102,7 @@ export async function toMarkCount(teacherId: string) {
 /** The teacher's students who can be set work: those who have paid them. */
 export async function assignableStudents(teacherId: string) {
   const admin = createAdminClient();
-  const { data: paid } = await admin.from("payments").select("student_id").eq("teacher_id", teacherId).eq("status", "success");
-  const ids = [...new Set((paid ?? []).map((p) => p.student_id).filter((x): x is string => Boolean(x)))];
+  const ids = await teacherStudentIds(teacherId);
   if (!ids.length) return [];
   const { data } = await admin.from("students").select("id, first_name, last_name, is_self, learner_id").in("id", ids).order("first_name");
   return (data ?? []).map((s) => ({ id: s.id, firstName: s.first_name, fullName: [s.first_name, s.last_name].filter(Boolean).join(" "), isSelf: s.is_self, learnerId: s.learner_id }));

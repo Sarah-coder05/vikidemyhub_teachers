@@ -69,7 +69,8 @@ export async function loadStudentList(teacherId: string, timezone: string, now: 
   ]);
 
   const paid = (payments ?? []).filter((p) => p.student_id);
-  const ids = [...new Set(paid.map((p) => p.student_id as string))];
+  // Everyone with class credits with this teacher, including credits moved over from a sibling.
+  const ids = [...new Set([...paid.map((p) => p.student_id as string), ...(balances ?? []).map((b) => b.student_id)])];
   const { data: students } = ids.length ? await supabase.from("students").select("*").in("id", ids) : { data: [] as Student[] };
 
   const nowIso = now.toISOString();
@@ -123,7 +124,7 @@ export type PastClass = {
 };
 export type BoughtPayment = { id: string; credits: number; amountKobo: number; paidAt: string; discount: number; freeMonth: boolean };
 
-/** One student, or null when this teacher has no successful payment from them (the page shows 404). */
+/** One student, or null when they have no class credits with this teacher (the page shows 404). */
 export async function loadStudent(teacherId: string, studentId: string, now: Date) {
   const supabase = await createClient();
   const { data: student } = await supabase.from("students").select("*").eq("id", studentId).maybeSingle();
@@ -142,8 +143,9 @@ export async function loadStudent(teacherId: string, studentId: string, now: Dat
     supabase.from("teacher_student_notes").select("body, updated_at").eq("teacher_id", teacherId).eq("student_id", studentId).maybeSingle(),
     payers(supabase),
   ]);
-  // A teacher's own learner account, or a family who never paid this teacher, isn't their student.
-  if (!payments?.length) return null;
+  // A teacher's own learner account, or a family with no class credits with this teacher, isn't their student.
+  if (!payments?.length && !balance) return null;
+  const paid = payments ?? [];
 
   const all = (bookings ?? []) as Booking[];
   const ids = all.map((b) => b.id);
@@ -187,20 +189,24 @@ export async function loadStudent(teacherId: string, studentId: string, now: Dat
   const credits = creditSummary(balance?.credits_purchased ?? 0, balance?.credits_used ?? 0, upcoming.length);
   const ratings = past.flatMap((p) => (p.rating ? [p.rating.stars] : []));
 
-  // Other learners on the same account who have paid this teacher.
+  // Other learners on the same account who have class credits with this teacher.
   const { data: siblings } = await supabase.from("students").select("id, first_name, last_name, subject").eq("learner_id", student.learner_id).neq("id", studentId);
-  const { data: siblingPayments } = siblings?.length
-    ? await supabase.from("payments").select("student_id, subjects").eq("teacher_id", teacherId).eq("status", "success").in("student_id", siblings.map((s) => s.id))
-    : { data: [] as Pick<Payment, "student_id" | "subjects">[] };
+  const siblingIds = (siblings ?? []).map((s) => s.id);
+  const [{ data: siblingCredits }, { data: siblingPayments }] = siblingIds.length
+    ? await Promise.all([
+        supabase.from("credit_balances").select("student_id").eq("teacher_id", teacherId).in("student_id", siblingIds),
+        supabase.from("payments").select("student_id, subjects").eq("teacher_id", teacherId).eq("status", "success").in("student_id", siblingIds),
+      ])
+    : [{ data: [] as { student_id: string }[] }, { data: [] as Pick<Payment, "student_id" | "subjects">[] }];
   const alsoPaysFor = (siblings ?? [])
-    .filter((s) => siblingPayments?.some((p) => p.student_id === s.id))
+    .filter((s) => siblingCredits?.some((c) => c.student_id === s.id) || siblingPayments?.some((p) => p.student_id === s.id))
     .map((s) => ({
       id: s.id,
       name: s.first_name,
       subject: s.subject?.trim() || siblingPayments?.find((p) => p.student_id === s.id && p.subjects?.length)?.subjects[0] || null,
     }));
 
-  const sorted = [...payments].sort((a, b) => (a.paid_at ?? "").localeCompare(b.paid_at ?? ""));
+  const sorted = [...paid].sort((a, b) => (a.paid_at ?? "").localeCompare(b.paid_at ?? ""));
   const first = sorted[0];
   return {
     student: {
@@ -208,7 +214,7 @@ export async function loadStudent(teacherId: string, studentId: string, now: Dat
       name: fullName(student),
       firstName: student.first_name,
       isSelf: student.is_self,
-      subject: subjectOf(student, payments),
+      subject: subjectOf(student, paid),
       grade: student.level,
     },
     payer: payer
@@ -222,7 +228,7 @@ export async function loadStudent(teacherId: string, studentId: string, now: Dat
     rating: averageRating(ratings),
     upcoming,
     past,
-    payments: payments.map(
+    payments: paid.map(
       (p): BoughtPayment => ({ id: p.id, credits: p.credits, amountKobo: p.amount_kobo, paidAt: p.paid_at ?? p.created_at, discount: p.discount_percent, freeMonth: p.trial }),
     ),
     learningFor: first?.subjects ?? [],

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AcceptTermsForm } from "@/components/auth/forms";
 import { AuthShell } from "@/components/auth/shell";
@@ -14,19 +15,43 @@ export default function AcceptTermsPage() {
       <Suspense fallback={<SkeletonRegion label="Loading your details"><Skeleton className="h-[70px] w-full rounded-[14px]" /></SkeletonRegion>}>
         <AccountCard />
       </Suspense>
-      <div className="flex flex-col gap-2">
-        <h1 className="m-0 text-[32px] leading-[1.15] font-medium tracking-[-0.02em]">One last thing</h1>
-        <p className="m-0 text-base leading-[1.6] text-muted">
-          Before we set up your account, please read and agree to our terms.
-        </p>
-      </div>
+      <Suspense fallback={<Intro returning={false} />}>
+        <IntroForViewer />
+      </Suspense>
       <AcceptTermsForm />
     </AuthShell>
   );
 }
 
+/** New teachers are setting up; teachers who agreed before are here because the terms changed. */
+function Intro({ returning }: { returning: boolean }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h1 className="m-0 text-[32px] leading-[1.15] font-medium tracking-[-0.02em]">
+        {returning ? "We’ve updated our terms" : "One last thing"}
+      </h1>
+      <p className="m-0 text-base leading-[1.6] text-muted">
+        {returning
+          ? "Please read and agree to the updated terms to keep using your account."
+          : "Before we set up your account, please read and agree to our terms."}
+      </p>
+    </div>
+  );
+}
+
+async function IntroForViewer() {
+  await connection(); // per visitor: reads their sign-in
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const id = data?.claims?.sub;
+  if (!id) return <Intro returning={false} />;
+  const { data: teacher } = await supabase.from("teachers").select("terms_accepted_at").eq("id", id).maybeSingle();
+  return <Intro returning={!!teacher?.terms_accepted_at} />;
+}
+
 /** Which account is about to accept: photo, name, email and how they signed in. */
 async function AccountCard() {
+  await connection(); // per visitor: reads their sign-in
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;

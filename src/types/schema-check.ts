@@ -66,7 +66,7 @@ type Generated = {
 
 type GeneratedFunctions =
   | "accept_terms" | "admin_adjust_credits" | "assessment_role" | "assignment_role" | "chat_overview" | "chat_role" | "ensure_conversation" | "admin_set_teacher_suspended" | "book_classes" | "cancel_booking" | "check_reminders_secret" | "confirm_payment"
-  | "is_admin" | "is_valid_legal_version" | "move_credits" | "purge_closed_chats" | "replace_house_rules" | "reschedule_booking" | "return_credits_for_teacher_absences" | "teacher_student_payers" | "valid_grades";
+  | "is_admin" | "is_my_student" | "is_teachers_student" | "is_valid_legal_version" | "move_credits" | "purge_closed_chats" | "replace_house_rules" | "reschedule_booking" | "return_credits_for_teacher_absences" | "teacher_student_payers" | "valid_grades";
 
 export type SchemaChecks = [
   Expect<Same<Cols<"bookings">, Generated["bookings"]>>,

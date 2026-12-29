@@ -764,6 +764,16 @@ export type Database = {
         Args: { p_teacher: string; p_student: string };
         Returns: string | null;
       };
+      /** For access rules: is this student one of the signed-in teacher's? */
+      is_my_student: {
+        Args: { p_student: string };
+        Returns: boolean;
+      };
+      /** Server only (not callable by signed-in users). */
+      is_teachers_student: {
+        Args: { p_teacher: string; p_student: string };
+        Returns: boolean;
+      };
       teacher_student_payers: {
         Args: Record<string, never>;
         Returns: StudentPayer[];

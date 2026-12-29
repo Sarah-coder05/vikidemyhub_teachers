@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { studentTeacherIds } from "@/lib/teacher-students";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { ChatList, type ChatListItem } from "@/components/chat/chat-list";
@@ -37,14 +38,13 @@ export async function LearnerMessages({ openId }: { openId: string | null }) {
   const me = ctx.viewer === "child" ? (s.user_id ?? "") : ctx.learner.id;
   const admin = createAdminClient();
 
-  // A chat with every teacher this learner has paid (made on first visit).
-  const [{ data: paid }, { data: existing }] = await Promise.all([
-    admin.from("payments").select("teacher_id").eq("student_id", s.id).eq("status", "success"),
+  // A chat with every teacher this learner has class credits with (made on first visit).
+  const [withCredits, { data: existing }] = await Promise.all([
+    studentTeacherIds(s.id),
     admin.from("conversations").select("teacher_id").eq("student_id", s.id),
   ]);
   const have = new Set((existing ?? []).map((c) => c.teacher_id));
-  const paidTeachers = [...new Set((paid ?? []).map((p) => p.teacher_id).filter((t): t is string => Boolean(t)))];
-  await Promise.all(paidTeachers.filter((t) => !have.has(t)).map((t) => ensureConversation(t, s.id)));
+  await Promise.all(withCredits.filter((t) => !have.has(t)).map((t) => ensureConversation(t, s.id)));
   const chats = await chatSummaries(me, { studentIds: [s.id] });
   const teacherIds = chats.map((c) => c.teacherId).filter((id): id is string => Boolean(id));
   const { data: teachers } = teacherIds.length
