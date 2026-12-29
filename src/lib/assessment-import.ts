@@ -68,6 +68,11 @@ function cellText(v: unknown): string {
 
 /** The PDF's text, rebuilt line by line from where each piece sits on the page. */
 async function pdfText(bytes: Uint8Array) {
+  // Load pdf.js's worker ourselves. pdf.js would otherwise load it by file path at run time,
+  // and the deploy build doesn't copy files that are only loaded that way.
+  const g = globalThis as { pdfjsWorker?: unknown };
+  // @ts-expect-error -- pdf.js ships no types for the worker file
+  g.pdfjsWorker ??= await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const doc = await pdfjs.getDocument({ data: bytes, useWorkerFetch: false, isEvalSupported: false, disableFontFace: true, useSystemFonts: false }).promise;
   const lines: string[] = [];
