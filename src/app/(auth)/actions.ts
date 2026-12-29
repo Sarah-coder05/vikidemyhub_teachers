@@ -116,6 +116,7 @@ export async function logIn(_prev: FormState, formData: FormData): Promise<FormS
   if (dest === "/learn" || dest === "/dashboard") redirect(safeNextPath(next, dest));
   // Updated terms come first, but keep ?next= (e.g. /oauth/consent?authorization_id=…) for after.
   if (dest === "/accept-terms" && next) redirect(`/accept-terms?next=${encodeURIComponent(safeNextPath(next))}`);
+  if (dest === "/onboarding" && safeNextPath(next, "").startsWith("/oauth/")) redirect(safeNextPath(next));
   redirect(dest);
 }
 
@@ -161,7 +162,9 @@ export async function acceptTerms(_prev: FormState, formData: FormData): Promise
   if (error) return { error: "Couldn't save. Please try again." };
   const dest = await getNextStepPath();
   const next = field(formData, "next");
-  redirect(dest === "/dashboard" && next ? safeNextPath(next) : dest);
+  // Back to ?next= once set up; a Claude/ChatGPT connection request (/oauth/…) needs only the terms.
+  const back = next ? safeNextPath(next) : "";
+  redirect(back && (dest === "/dashboard" || (dest === "/onboarding" && back.startsWith("/oauth/"))) ? back : dest);
 }
 
 export async function logOut() {

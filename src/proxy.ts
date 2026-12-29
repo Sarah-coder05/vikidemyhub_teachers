@@ -83,8 +83,10 @@ export async function proxy(request: NextRequest) {
   if (step !== "/dashboard") {
     if (pathname === step) return getResponse();
     // Connecting Claude/ChatGPT: agree to the updated terms first, then come back to the same request.
-    if (step === "/accept-terms" && matches(pathname, ["/oauth"])) {
-      return to(`/accept-terms?next=${encodeURIComponent(pathname + request.nextUrl.search)}`);
+    // Connecting only needs the terms, not a finished profile.
+    if (matches(pathname, ["/oauth"])) {
+      if (step === "/accept-terms") return to(`/accept-terms?next=${encodeURIComponent(pathname + request.nextUrl.search)}`);
+      return getResponse();
     }
     return to(step);
   }
