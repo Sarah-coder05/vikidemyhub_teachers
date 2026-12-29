@@ -17,7 +17,7 @@ export default function TermsPage() {
     </a>
   );
   return (
-    <LegalDoc title="Terms of Service" updated="28 December 2026">
+    <LegalDoc title="Terms of Service" updated="29 December 2026">
       <H2>1. About these terms</H2>
       <P>
         These Terms of Service are an agreement between you and {entityLine()}, who runs Vikidemy Teachers in Nigeria (&quot;Vikidemy&quot;,
@@ -83,7 +83,8 @@ export default function TermsPage() {
         </li>
         <li>
           <strong>Payouts.</strong> Each teacher adds a Nigerian bank account in their own name. Paystack pays the teacher&apos;s share straight into it,
-          usually the next working day. Vikidemy does not hold teachers&apos; money.
+          usually the next working day. Paystack doesn&apos;t guarantee the timing, and may hold a first payout to a new or changed bank account
+          while it checks the account. Vikidemy does not hold teachers&apos; money.
         </li>
         <li>
           <strong>Breakdowns.</strong> For every payment, the teacher can see the amount paid, the Paystack fee, Vikidemy&apos;s 5% and what they receive,
@@ -184,6 +185,12 @@ export default function TermsPage() {
         <li>
           <strong>Payment errors.</strong> If you are charged twice or charged by mistake, contact us at {mail} and we will correct it through Paystack.
           Nothing in these terms removes rights you have under Nigerian consumer protection law.
+        </li>
+        <li>
+          <strong>Refunds and chargebacks are repaid by the teacher.</strong> If a payment for a teacher&apos;s classes is refunded (for example after a
+          payment error, or a refund the teacher chooses to give) or the payer&apos;s bank reverses it (a chargeback), the teacher&apos;s share of that
+          payment is taken back. If Paystack has already paid that share to the teacher, the teacher must repay it to Vikidemy. We may take it from their
+          future earnings, or ask them to pay it within 14 days. Vikidemy&apos;s 5% and Paystack&apos;s fee on a reversed payment are not owed to the teacher.
         </li>
         <li>Teachers can&apos;t set stricter rules than these. They may choose to be more generous, for example by offering a refund themselves.</li>
         <li>

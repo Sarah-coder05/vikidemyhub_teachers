@@ -433,6 +433,17 @@ export type Message = {
 export type MessageRead = { conversation_id: string; user_id: string; last_read_at: string };
 export type MessageEmail = { conversation_id: string; user_id: string; last_sent_at: string };
 
+/** One browser that agreed to notifications (web push). Server writes only. */
+export type PushSubscriptionRow = {
+  endpoint: string;
+  user_id: string;
+  p256dh: string;
+  auth: string;
+  user_agent: string | null;
+  created_at: string;
+  last_used_at: string | null;
+};
+
 export type ChatReport = {
   id: string;
   conversation_id: string;
@@ -651,6 +662,12 @@ export type Database = {
         Row: MessageRead;
         Insert: MessageRead;
         Update: Pick<MessageRead, "last_read_at">;
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: PushSubscriptionRow;
+        Insert: Omit<PushSubscriptionRow, "created_at" | "last_used_at" | "user_agent"> & Partial<Pick<PushSubscriptionRow, "user_agent" | "last_used_at">>;
+        Update: Partial<Pick<PushSubscriptionRow, "user_id" | "p256dh" | "auth" | "user_agent" | "last_used_at">>;
         Relationships: [];
       };
       message_emails: {

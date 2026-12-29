@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MobileTopBar, Sidebar } from "@/components/dashboard/sidebar";
 import { ChatList, type ChatListItem } from "@/components/chat/chat-list";
+import { PushPrompt } from "@/components/chat/push-prompt";
 import { ChatThread, ReportChat } from "@/components/chat/chat-thread";
 import { getCurrentTeacher } from "@/lib/auth/dal";
 import { loadMessages } from "@/lib/chat";
@@ -43,6 +44,9 @@ export async function MessagesScreen({ openId }: { openId: string | null }) {
           <header className={`max-sm:px-4 max-sm:pt-5 ${open ? "max-[960px]:hidden" : ""}`}>
             <h1 className="m-0 text-[30px] font-medium tracking-[-0.02em]">Messages</h1>
             <p className="mt-1 mb-0 text-[15px] text-muted">One chat per student. Parents can read their child&apos;s chat. Messages can&apos;t be edited or deleted.</p>
+            <div className="mt-3 max-w-[640px]">
+              <PushPrompt />
+            </div>
           </header>
 
           {chats.length === 0 ? (

@@ -10,6 +10,7 @@ import {
   chatRole,
   isUuid,
   markRead,
+  otherSideReadAt,
   MAX_FILE_BYTES,
   RATE_LIMIT_PER_MINUTE,
   signedFileUrl,
@@ -18,6 +19,7 @@ import {
 } from "@/lib/chat";
 import { CHAT_REPORT_REASONS, cleanMessage, safeFileName, sniffType, type ChatReportReason } from "@/lib/chat-rules";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyChatMessage } from "@/lib/push";
 import type { AttachmentType } from "@/types/database";
 
 type Fail = { ok: false; error: string };
@@ -86,6 +88,11 @@ export async function sendChatMessage(
     .single();
   if (error || !row) return fail("We couldn't send that. Please try again.");
   await markRead(conversationId, m.userId);
+  // A notification on the other side's browser (if they turned them on). Waited for, but never fails the send.
+  await Promise.race([
+    notifyChatMessage({ conversationId, senderRole: m.role, body: text.body, hasFile: Boolean(attachment) }),
+    new Promise((r) => setTimeout(r, 6000)),
+  ]);
   return { ok: true, message: toChatMessage(row) };
 }
 
@@ -93,6 +100,14 @@ export async function sendChatMessage(
 export async function markChatRead(conversationId: string) {
   const m = await member(conversationId);
   if (m) await markRead(conversationId, m.userId);
+}
+
+/** For "✓✓ Seen": when the other side last read this chat (null: not yet, or nobody whose reading counts). */
+export async function chatSeenAt(conversationId: string): Promise<{ seenAt: string | null; counts: boolean }> {
+  const m = await member(conversationId);
+  if (!m || m.role === "parent") return { seenAt: null, counts: false };
+  const seenAt = await otherSideReadAt(conversationId, m.role);
+  return { seenAt, counts: true };
 }
 
 /** A 5-minute link to a photo or PDF in a chat the reader belongs to (or, for admins, a reported chat). */

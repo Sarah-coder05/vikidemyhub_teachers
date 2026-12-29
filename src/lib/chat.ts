@@ -117,6 +117,27 @@ export async function markRead(conversationId: string, userId: string) {
     .upsert({ conversation_id: conversationId, user_id: userId, last_read_at: new Date().toISOString() }, { onConflict: "conversation_id,user_id" });
 }
 
+/**
+ * When the other side last read this chat, for "Seen" on your own messages. Only the student's own
+ * reading counts on the student side (a child's sign-in, or an adult learner): a parent reading the
+ * chat doesn't. Null when there's nobody whose reading counts (a parent viewer, or a child with no sign-in).
+ */
+export async function otherSideReadAt(conversationId: string, viewerRole: "teacher" | "learner" | "parent"): Promise<string | null> {
+  if (viewerRole === "parent") return null;
+  const admin = createAdminClient();
+  const { data: c } = await admin.from("conversations").select("teacher_id, student_id").eq("id", conversationId).maybeSingle();
+  if (!c) return null;
+  let readerId: string | null = null;
+  if (viewerRole === "learner") readerId = c.teacher_id;
+  else if (c.student_id) {
+    const { data: s } = await admin.from("students").select("user_id, is_self, learner_id").eq("id", c.student_id).maybeSingle();
+    readerId = s?.user_id ?? (s?.is_self ? s.learner_id : null);
+  }
+  if (!readerId) return null;
+  const { data: r } = await admin.from("message_reads").select("last_read_at").eq("conversation_id", conversationId).eq("user_id", readerId).maybeSingle();
+  return r?.last_read_at ?? null;
+}
+
 /** A short-lived link to a chat file (call only after checking the reader may see that chat). */
 export async function signedFileUrl(path: string, download = false) {
   const { data } = await createAdminClient().storage.from(CHAT_BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS, download ? { download: true } : undefined);

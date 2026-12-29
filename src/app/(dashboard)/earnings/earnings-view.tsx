@@ -189,7 +189,7 @@ export function EarningsView({ rows, bank, publicSlug }: { rows: EarningsRow[]; 
             <span className="text-brand">
               <BankIcon size={18} />
             </span>
-            {selected.paidOut ? "Paid" : "Arrives"} {bank ? `in ${bank}` : ""} {selected.paidOut ? `around ${selected.arrives}` : `on ${selected.arrives}`}
+            {selected.paidOut ? "Paid" : "Expected"} {bank ? `in ${bank}` : ""} around {selected.arrives}
           </p>
           <Link
             href={`/earnings/receipt/${selected.id}`}

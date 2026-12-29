@@ -492,10 +492,12 @@ export function PaymentsForm({
               const q = quotes.get(b.credits) ?? null;
               const isSelected = selected === b.credits;
               return (
+                // A click anywhere on the card shows its breakdown below; "See breakdown" does the same for keyboards.
                 <div
                   key={b.credits}
-                  className={`flex flex-col gap-3.5 rounded-2xl border bg-white p-[18px] ${
-                    isSelected ? "border-brand shadow-[0_0_0_1px_var(--color-brand)]" : "border-line"
+                  onClick={() => setSelected(b.credits)}
+                  className={`flex cursor-pointer flex-col gap-3.5 rounded-2xl border bg-white p-[18px] ${
+                    isSelected ? "border-brand shadow-[0_0_0_1px_var(--color-brand)]" : "border-line hover:border-line-strong"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
@@ -593,7 +595,8 @@ export function PaymentsForm({
                   </div>
                 </dl>
                 <p className="m-0 text-sm text-on-dark">
-                  Paid straight into your bank account the next working day. Vikidemy never holds your money.
+                  Paid straight into your bank account, usually the next working day (your first payout can take a little longer while
+                  Paystack checks your account). Vikidemy never holds your money.
                 </p>
               </>
             ) : (

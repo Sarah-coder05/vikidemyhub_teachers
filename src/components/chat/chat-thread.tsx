@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ButtonSpinner } from "@/components/loading";
 import { PaperclipIcon } from "@/components/dashboard/nav-icons";
 import { CHAT_REPORT_REASONS, dayLabel, eventLine, type ChatReportReason } from "@/lib/chat-rules";
-import { chatFileUrl, markChatRead, reportChat, sendChatMessage, startChatUpload } from "@/lib/chat-actions";
+import { chatFileUrl, chatSeenAt, markChatRead, reportChat, sendChatMessage, startChatUpload } from "@/lib/chat-actions";
 import { createClient } from "@/lib/supabase/client";
 import type { ChatMessage } from "@/lib/chat";
 import type { Message } from "@/types/database";
@@ -62,6 +62,9 @@ export function ChatThread({
   const [now, setNow] = useState(() => new Date(nowIso));
   const logRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
+  // When the other side last read the chat, for "✓ Sent" / "✓✓ Seen" on your own messages.
+  const [seenAt, setSeenAt] = useState<string | null>(null);
+  const showStatus = viewer.role !== "parent";
 
   // The teacher's messages sit on one side and the student's on the other. The parent sees their child's on the right.
   const rightRole = viewer.role === "teacher" ? "teacher" : "learner";
@@ -87,6 +90,26 @@ export function ChatThread({
     };
   }, [conversationId]);
 
+  // "Seen": checked on opening, every 15 seconds while the chat is on screen, and when a reply arrives
+  // (whoever replies has read what came before).
+  useEffect(() => {
+    if (!showStatus) return;
+    let stop = false;
+    const check = () =>
+      document.visibilityState === "visible" &&
+      chatSeenAt(conversationId)
+        .then((r) => !stop && setSeenAt(r.seenAt))
+        .catch(() => {});
+    check();
+    const t = setInterval(check, 15_000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      stop = true;
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [conversationId, showStatus, messages.length]);
+
   // Opening the chat (and coming back to the tab) counts as reading it.
   useEffect(() => {
     const read = () => document.visibilityState === "visible" && markChatRead(conversationId).then(() => window.dispatchEvent(new Event("vt:chat-read")));
@@ -100,6 +123,13 @@ export function ChatThread({
     const el = logRef.current;
     if (el && atBottom.current) el.scrollTop = el.scrollHeight;
   }, [messages]);
+
+  // Your newest message the other side has read gets the time it was seen.
+  const lastSeenId = useMemo(() => {
+    if (!seenAt) return null;
+    const mine = messages.filter((m) => m.role === rightRole && Date.parse(m.at) <= Date.parse(seenAt));
+    return mine.at(-1)?.id ?? null;
+  }, [messages, seenAt, rightRole]);
 
   const groups = useMemo(() => {
     const out: { day: string; items: ChatMessage[] }[] = [];
@@ -139,7 +169,21 @@ export function ChatThread({
                   {m.event ? eventLine(m.event, m.eventAt, zone) : m.body}
                 </p>
               ) : (
-                <Bubble key={m.id} m={m} right={m.role === rightRole} who={nameFor(m)} at={time(m.at, zone)} conversationId={conversationId} />
+                <Bubble
+                  key={m.id}
+                  m={m}
+                  right={m.role === rightRole}
+                  who={nameFor(m)}
+                  at={time(m.at, zone)}
+                  conversationId={conversationId}
+                  status={
+                    showStatus && m.role === rightRole
+                      ? seenAt && Date.parse(m.at) <= Date.parse(seenAt)
+                        ? { seen: true, label: m.id === lastSeenId ? `Seen ${time(seenAt, zone)}` : "Seen" }
+                        : { seen: false, label: "Sent" }
+                      : null
+                  }
+                />
               ),
             )}
           </div>
@@ -160,7 +204,22 @@ export function ChatThread({
   );
 }
 
-function Bubble({ m, right, who, at, conversationId }: { m: ChatMessage; right: boolean; who: string; at: string; conversationId: string }) {
+function Bubble({
+  m,
+  right,
+  who,
+  at,
+  conversationId,
+  status,
+}: {
+  m: ChatMessage;
+  right: boolean;
+  who: string;
+  at: string;
+  conversationId: string;
+  /** Only on your own messages: sent, or seen by the other side. */
+  status: { seen: boolean; label: string } | null;
+}) {
   return (
     <div className={`flex max-w-[72%] flex-col gap-1 max-sm:max-w-[86%] ${right ? "items-end self-end" : "items-start self-start"}`}>
       <div
@@ -171,10 +230,29 @@ function Bubble({ m, right, who, at, conversationId }: { m: ChatMessage; right: 
         {m.file && <Attachment conversationId={conversationId} messageId={m.id} file={m.file} onBrand={right} />}
         {m.body && <span className="whitespace-pre-line">{m.body}</span>}
       </div>
-      <span className="text-xs text-muted">
+      <span className="inline-flex items-center gap-1 text-xs text-muted">
         {who} · {at}
+        {status && (
+          <>
+            {" · "}
+            <span className={`inline-flex items-center gap-0.5 ${status.seen ? "font-semibold text-brand" : ""}`}>
+              <Ticks double={status.seen} />
+              {status.label}
+            </span>
+          </>
+        )}
       </span>
     </div>
+  );
+}
+
+/** ✓ for sent, ✓✓ for seen. Decorative: the word next to it says the same. */
+function Ticks({ double }: { double: boolean }) {
+  return (
+    <svg aria-hidden="true" width={double ? 18 : 12} height="12" viewBox={double ? "0 0 18 12" : "0 0 12 12"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1.5 6.5 4.5 9.5 10.5 2.5" />
+      {double && <path d="M7.5 9.5 16.5 2.5" />}
+    </svg>
   );
 }
 

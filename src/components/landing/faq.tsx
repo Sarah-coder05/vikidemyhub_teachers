@@ -62,7 +62,7 @@ const faqs: { q: string; a: ReactNode }[] = [
   },
   {
     q: "How and when do I receive my earnings?",
-    a: "When a learner buys class credits, Paystack splits the payment for you. Your share, after Paystack's card fee and Vikidemy's 5%, goes straight to the bank account you added, usually the next working day. Your Earnings page shows a breakdown of every payment.",
+    a: "When a learner buys class credits, Paystack splits the payment for you. Your share, after Paystack's card fee and Vikidemy's 5%, goes straight to the bank account you added, usually the next working day (your first payout can take a little longer while Paystack checks your bank account). Your Earnings page shows a breakdown of every payment.",
   },
 ];
 

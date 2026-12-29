@@ -28,7 +28,7 @@ export function Pricing() {
         </h2>
         <p className="m-0 max-w-[560px] text-[17px] leading-[1.6] text-muted">
           No monthly fees and no plans. When a learner buys class credits for your classes, Vikidemy keeps 5% and Paystack takes its card fee. The rest
-          goes straight to your bank account the next working day.
+          goes straight to your bank account, usually the next working day.
         </p>
         <ul className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-3 p-0 text-[15px] max-sm:grid-cols-1">
           {INCLUDED.map((t) => (
@@ -50,7 +50,7 @@ export function Pricing() {
       <div className="vt-reveal relative min-w-0 flex-[1_1_380px] pt-4">
         <span className="absolute -top-1 right-4 z-[1] inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-[13px] font-semibold shadow-[0_8px_24px_rgba(16,24,40,0.12)]">
           <CheckIcon size={16} className="text-brand" />
-          In your bank next working day
+          Usually in your bank next working day
         </span>
         <div className="flex flex-col gap-5 rounded-[28px_28px_28px_6px] bg-navy p-8 text-white max-sm:p-6">
           <p className="m-0 text-[13px] font-semibold tracking-[0.06em] text-sky-light uppercase">Example payment</p>

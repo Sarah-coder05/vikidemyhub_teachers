@@ -21,6 +21,8 @@ export const metadata: Metadata = {
   },
   description,
   applicationName: "Vikidemy Teachers",
+  // On iPhones, "Add to Home Screen" opens it full screen like an app (and allows notifications).
+  appleWebApp: { capable: true, title: "Vikidemy", statusBarStyle: "default" },
   keywords: ["VikidemyHub", "Vikidemy", "Vikidemy Teachers", "online tutoring", "tutors Nigeria", "teach online"],
   openGraph: {
     type: "website",

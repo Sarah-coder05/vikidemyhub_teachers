@@ -1,6 +1,6 @@
 // Bump these when the Terms or Privacy Policy change. Teachers who accepted an
 // older version are sent to /accept-terms on their next visit.
-export const TERMS_VERSION = "2026-12-28";
+export const TERMS_VERSION = "2026-12-29";
 export const PRIVACY_VERSION = "2026-12-28";
 
 type ConsentFields = {

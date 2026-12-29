@@ -55,6 +55,7 @@ type Generated = {
     | "event_starts_at" | "id" | "sender_role" | "sender_user_id";
   message_reads: "conversation_id" | "last_read_at" | "user_id";
   message_emails: "conversation_id" | "last_sent_at" | "user_id";
+  push_subscriptions: "auth" | "created_at" | "endpoint" | "last_used_at" | "p256dh" | "user_agent" | "user_id";
   chat_reports: "closed_at" | "conversation_id" | "created_at" | "id" | "note" | "reason" | "reporter_role" | "reporter_user_id" | "status";
   students: "age" | "created_at" | "first_name" | "guardian_consent_at" | "id" | "is_self" | "last_name" | "learner_id" | "level" | "subject" | "user_id" | "username" | "email_messages";
   teacher_availability: "book_ahead_weeks" | "break_minutes" | "created_at" | "days_off" | "min_notice_hours" | "teacher_id" | "updated_at" | "weekly";
@@ -90,6 +91,7 @@ export type SchemaChecks = [
   Expect<Same<Cols<"messages">, Generated["messages"]>>,
   Expect<Same<Cols<"message_reads">, Generated["message_reads"]>>,
   Expect<Same<Cols<"message_emails">, Generated["message_emails"]>>,
+  Expect<Same<Cols<"push_subscriptions">, Generated["push_subscriptions"]>>,
   Expect<Same<Cols<"chat_reports">, Generated["chat_reports"]>>,
   Expect<Same<Cols<"teacher_availability">, Generated["teacher_availability"]>>,
   Expect<Same<Cols<"teacher_bundles">, Generated["teacher_bundles"]>>,

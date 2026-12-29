@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { studentTeacherIds } from "@/lib/teacher-students";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { ChatList, type ChatListItem } from "@/components/chat/chat-list";
+import { PushPrompt } from "@/components/chat/push-prompt";
 import { ChatThread, ReportChat } from "@/components/chat/chat-thread";
-import { chatSummaries, ensureConversation, loadMessages } from "@/lib/chat";
+import { chatSummaries, ensureConversation, isUuid, loadMessages } from "@/lib/chat";
 import { lastLine } from "@/lib/chat-data";
 import { dayLabel, eventLine } from "@/lib/chat-rules";
 import { getLearnerContext } from "@/lib/learner-context";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { studentTeacherIds } from "@/lib/teacher-students";
 import { LearnerShell } from "../shell";
 
 const first = (n: string | null | undefined, fallback: string) => n?.trim().split(/\s+/)[0] || fallback;
@@ -18,7 +19,12 @@ const first = (n: string | null | undefined, fallback: string) => n?.trim().spli
  * A parent reads the chat of the child chosen in the learner switcher, and can't send.
  */
 export async function LearnerMessages({ openId }: { openId: string | null }) {
-  const ctx = await getLearnerContext();
+  const base = await getLearnerContext();
+  // A link to one chat (from a notification or an email) opens that chat's child, even if a
+  // different child is picked at the moment.
+  const forChat = openId && isUuid(openId) ? (await createAdminClient().from("conversations").select("student_id").eq("id", openId).maybeSingle()).data?.student_id : null;
+  const chatStudent = forChat ? base.students.find((x) => x.id === forChat) : undefined;
+  const ctx = chatStudent && chatStudent.id !== base.selected?.id ? { ...base, selected: chatStudent } : base;
   const s = ctx.selected;
   const now = new Date();
   const zone = ctx.zone;
@@ -87,6 +93,12 @@ export async function LearnerMessages({ openId }: { openId: string | null }) {
               <p className="mt-1 mb-0 text-[15px] text-muted">
                 {role === "parent" ? `You can read ${studentFirst}'s chats with their teachers.` : "Chat with your teacher outside class."}
               </p>
+              {/* A parent gets notifications only for a child without their own sign-in (the child gets them otherwise). */}
+              {(role !== "parent" || !s.user_id) && (
+                <div className="mt-3">
+                  <PushPrompt />
+                </div>
+              )}
             </header>
             <section aria-label="Chats" className="flex min-h-[300px] flex-col overflow-hidden rounded-3xl bg-white max-sm:mx-4">
               {chats.length ? (
@@ -102,6 +114,12 @@ export async function LearnerMessages({ openId }: { openId: string | null }) {
           </>
         ) : (
           <>
+            {/* With only one teacher the chat opens straight away, so the offer is here too. */}
+            {(role !== "parent" || !s.user_id) && (
+              <div className="max-sm:mx-4 max-sm:mt-3">
+                <PushPrompt />
+              </div>
+            )}
             <section className="flex h-[calc(100dvh-170px)] min-h-[480px] flex-col overflow-hidden rounded-3xl bg-white max-sm:h-[calc(100dvh-128px)] max-sm:min-h-0 max-sm:rounded-none">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5 max-sm:px-3">
                 <div className="flex min-w-0 items-center gap-3">
