@@ -7,7 +7,7 @@ import { Avatar } from "@/components/avatar";
 import { HangUpIcon, MicIcon, ScreenIcon, VideoIcon } from "@/components/icons";
 import { ButtonSpinner, LogoLoader } from "@/components/loading";
 import { learnerTheme } from "@/lib/branding";
-import { CallEngine, videoConstraints, type CallStatus, type ChatMessage, type Health, type Peer } from "@/lib/call/call-engine";
+import { CallEngine, CHAT_IMAGE_MAX, videoConstraints, type CallStatus, type ChatMessage, type Health, type Peer } from "@/lib/call/call-engine";
 import type { Classroom as Room } from "@/lib/classroom";
 import { classClock, FEEDBACK_TAGS, roomClosesAt, roomOpensAt } from "@/lib/classroom-rules";
 import { isRunningLow } from "@/lib/learner-rules";
@@ -17,6 +17,40 @@ import { sendClassFeedback } from "./actions";
 
 type Links = { dashboard: string; book: string; buy: string | null; terms: string };
 type Phase = "lobby" | "in" | "done";
+type Facing = "user" | "environment";
+
+/** Computers can share their screen from the browser; phones and tablets (iPad, Android) can't. */
+const browserCanShareScreen = () => typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function";
+
+/** A photo or screenshot made small enough for the class chat, as a JPEG data URL. */
+async function photoForChat(file: File): Promise<string> {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = new window.Image();
+    img.src = src;
+    await img.decode();
+    let side = 1600;
+    let quality = 0.8;
+    for (;;) {
+      const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("no canvas");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const url = canvas.toDataURL("image/jpeg", quality);
+      if (url.length <= CHAT_IMAGE_MAX) return url;
+      if (side <= 500) throw new Error("too big");
+      if (quality > 0.55) quality -= 0.15;
+      else side = Math.round(side * 0.75);
+    }
+  } finally {
+    URL.revokeObjectURL(src);
+  }
+}
 
 const timeFmt = (iso: string | Date, zone: string) =>
   new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: zone }).format(new Date(iso)).replace(/\s?([ap])m/i, (_, a) => ` ${a.toUpperCase()}M`);
@@ -43,6 +77,9 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
   const [camOn, setCamOn] = useState(true);
   const [saveData, setSaveData] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [canShare, setCanShare] = useState(browserCanShareScreen);
+  /** Which camera is on: the front one, or the back one for "Show my work" (phones and tablets). */
+  const [facing, setFacing] = useState<Facing>("user");
   const [joinedAt, setJoinedAt] = useState<number | null>(null);
   const [minutes, setMinutes] = useState(0);
   const [needsTap, setNeedsTap] = useState(false);
@@ -86,6 +123,7 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
       const list = await navigator.mediaDevices.enumerateDevices();
       setDevices(list);
       setCamId(next.getVideoTracks()[0]?.getSettings().deviceId ?? "");
+      setFacing(next.getVideoTracks()[0]?.getSettings().facingMode === "environment" ? "environment" : "user");
       setMicId(next.getAudioTracks()[0]?.getSettings().deviceId ?? "");
     } catch (e) {
       setMediaError(
@@ -216,6 +254,32 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
     if (phase === "in") await engine.current?.setQuality(next ? "saver" : "normal");
   }
 
+  /** "Show my work": swap to the back camera so the other person sees the page, and back again. */
+  async function toggleWorkCamera() {
+    const want: Facing = facing === "environment" ? "user" : "environment";
+    const old = stream.current;
+    // Phones and tablets often can't open two cameras at once, so the old one stops first.
+    old?.getVideoTracks().forEach((t) => t.stop());
+    const constraints = (f: MediaTrackConstraints["facingMode"]) => ({ video: { ...videoConstraints(saveData ? "saver" : "normal"), facingMode: f } });
+    try {
+      const got = await navigator.mediaDevices.getUserMedia(constraints({ exact: want })).catch(() => navigator.mediaDevices.getUserMedia(constraints(want)));
+      const track = got.getVideoTracks()[0];
+      if (!track) throw new Error("no camera");
+      camOnRef.current = true;
+      setCamOn(true);
+      track.enabled = true;
+      const next = new MediaStream([...(old?.getAudioTracks() ?? []), track]);
+      stream.current = next;
+      setLocalStream(next);
+      await engine.current?.replaceCamera(track);
+      setFacing(track.getSettings().facingMode === "environment" ? "environment" : want);
+      setCamId(track.getSettings().deviceId ?? "");
+    } catch {
+      setError(want === "environment" ? "Couldn't switch to the back camera." : "Couldn't switch back to the front camera.");
+      await startMedia(undefined, micId || undefined);
+    }
+  }
+
   async function toggleShare() {
     const e = engine.current;
     if (!e) return;
@@ -231,7 +295,13 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
       await e.startScreenShare(track);
       setSharing(true);
     } catch (err) {
-      if (!(err instanceof DOMException && err.name === "NotAllowedError")) setError(err instanceof Error ? err.message : "Couldn't share your screen.");
+      if (err instanceof DOMException && err.name === "NotAllowedError") return;
+      if (err instanceof TypeError || (err instanceof DOMException && err.name === "NotSupportedError")) {
+        setCanShare(false);
+        setError("This device can't share its screen. Use Show my work, or send a screenshot in the chat.");
+        return;
+      }
+      setError(err instanceof Error ? err.message : "Couldn't share your screen.");
     }
   }
 
@@ -314,6 +384,9 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
       toggleCam={toggleCam}
       toggleSaveData={toggleSaveData}
       toggleShare={toggleShare}
+      canShare={canShare}
+      facing={facing}
+      toggleWorkCamera={() => void toggleWorkCamera()}
       leave={leave}
       rejoin={() => void engine.current?.rejoin().catch((e) => setError(e instanceof Error ? e.message : "Couldn't rejoin."))}
       resumeVideo={() => void engine.current?.resumeVideo()}
@@ -324,6 +397,10 @@ export function Classroom({ room, zone, nextClass, links }: { room: Room; zone: 
         if (open) setUnread(0);
       }}
       sendChat={(t) => void engine.current?.sendChat(t)}
+      sendImage={async (url) => {
+        if (!engine.current) throw new Error("You're not in the class yet.");
+        await engine.current.sendChatImage(url);
+      }}
       error={error}
       theme={theme}
     />
@@ -456,6 +533,23 @@ function LeafIcon() {
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14z" />
       <path d="M5 19l7-7" />
+    </svg>
+  );
+}
+function WorkCameraIcon() {
+  return (
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <path d="M9 13.5l2 2 4-4" />
+    </svg>
+  );
+}
+function PhotoIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="M21 16l-5-5-8 8" />
     </svg>
   );
 }
@@ -744,6 +838,9 @@ function InClass(props: {
   toggleCam: () => void;
   toggleSaveData: () => void;
   toggleShare: () => void;
+  canShare: boolean;
+  facing: Facing;
+  toggleWorkCamera: () => void;
   leave: () => void;
   rejoin: () => void;
   resumeVideo: () => void;
@@ -751,6 +848,7 @@ function InClass(props: {
   unread: number;
   onChatOpen: (open: boolean) => void;
   sendChat: (text: string) => void;
+  sendImage: (dataUrl: string) => Promise<void>;
   error: string;
   theme: Record<string, string> | undefined;
 }) {
@@ -835,9 +933,9 @@ function InClass(props: {
 
   const selfTile = (
     <div className="relative size-full overflow-hidden rounded-[14px] border-2 border-white/30 bg-[#0B1220]">
-      <StreamVideo stream={props.localStream} muted mirror label="Your camera" className={`size-full object-cover ${props.camOn ? "" : "invisible"}`} />
+      <StreamVideo stream={props.localStream} muted mirror={props.facing === "user"} label="Your camera" className={`size-full object-cover ${props.camOn ? "" : "invisible"}`} />
       {!props.camOn && <div className="absolute inset-0 flex items-center justify-center text-xs text-on-dark">Camera off</div>}
-      <span className="absolute bottom-1.5 left-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-semibold text-white">You</span>
+      <span className="absolute bottom-1.5 left-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-semibold text-white">{props.facing === "environment" ? "Your work" : "You"}</span>
     </div>
   );
 
@@ -923,6 +1021,7 @@ function InClass(props: {
             messages={props.chat}
             other={other.first}
             send={props.sendChat}
+            sendImage={props.sendImage}
             close={() => setChatOpen(false)}
           />
         )}
@@ -941,18 +1040,23 @@ function InClass(props: {
             ? `${room.student.firstName} has ${room.creditsLeft} ${room.creditsLeft === 1 ? "class credit" : "class credits"} left`
             : `Video quality: ${props.saveData ? "Save data" : "Auto"}`}
         </p>
-        <div className="flex items-start justify-center gap-4 max-sm:justify-start max-sm:gap-2.5">
+        <div className="flex items-start justify-center gap-4 max-sm:justify-start max-sm:gap-2">
           <RoundButton label={props.micOn ? "Mic" : "Turn mic on"} on={props.micOn} onClick={props.toggleMic}>
             <MicIcon size={22} />
           </RoundButton>
           <RoundButton label={props.camOn ? "Camera" : "Turn camera on"} on={props.camOn} onClick={props.toggleCam}>
             <VideoIcon size={22} />
           </RoundButton>
-          {teacher ? (
+          {props.canShare ? (
             <RoundButton label={props.sharing ? "Stop sharing" : "Share screen"} active={props.sharing} onClick={props.toggleShare}>
               <ScreenIcon size={22} />
             </RoundButton>
           ) : (
+            <RoundButton label="Show my work" active={props.facing === "environment"} onClick={props.toggleWorkCamera}>
+              <WorkCameraIcon />
+            </RoundButton>
+          )}
+          {!teacher && (
             <RoundButton label="Save data" active={props.saveData} onClick={props.toggleSaveData}>
               <LeafIcon />
             </RoundButton>
@@ -964,7 +1068,7 @@ function InClass(props: {
         <div className="flex justify-end">
           <button type="button" onClick={props.leave} className="inline-flex min-h-[52px] cursor-pointer items-center gap-2 rounded-full border-0 bg-[#F04438] px-6 text-base font-semibold text-white hover:bg-[#D92D20] max-sm:min-h-12 max-sm:px-4">
             <HangUpIcon size={20} />
-            {teacher ? "Leave class" : "Leave"}
+            <span className="max-[420px]:sr-only">{teacher ? "Leave class" : "Leave"}</span>
           </button>
         </div>
       </footer>
@@ -972,9 +1076,49 @@ function InClass(props: {
   );
 }
 
-function ChatPanel({ messages, other, send, close }: { messages: ChatMessage[]; other: string; send: (t: string) => void; close: () => void }) {
+function ChatPanel({
+  messages,
+  other,
+  send,
+  sendImage,
+  close,
+}: {
+  messages: ChatMessage[];
+  other: string;
+  send: (t: string) => void;
+  sendImage: (dataUrl: string) => Promise<void>;
+  close: () => void;
+}) {
   const [draft, setDraft] = useState("");
+  const [sendingPhoto, setSendingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const [viewing, setViewing] = useState<ChatMessage | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLOListElement>(null);
+
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoError("");
+    if (!file.type.startsWith("image/")) {
+      setPhotoError("Please choose a photo or screenshot.");
+      return;
+    }
+    setSendingPhoto(true);
+    try {
+      let url: string;
+      try {
+        url = await photoForChat(file);
+      } catch {
+        throw new Error("Couldn't open that photo. Try another one.");
+      }
+      await sendImage(url);
+    } catch (e) {
+      setPhotoError(e instanceof Error ? e.message : "Couldn't send the photo.");
+    } finally {
+      setSendingPhoto(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [messages.length]);
@@ -992,14 +1136,29 @@ function ChatPanel({ messages, other, send, close }: { messages: ChatMessage[]; 
         </button>
       </div>
       <ol ref={list} aria-live="polite" className="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto p-0">
-        {messages.length === 0 && <li className="text-sm text-on-dark">Messages to {other} show here. They aren&apos;t saved after the class.</li>}
+        {messages.length === 0 && (
+          <li className="text-sm text-on-dark">Messages and photos to {other} show here. Send a photo of your work or a screenshot with the photo button. Nothing here is saved after the class.</li>
+        )}
         {messages.map((m) => (
           <li key={m.id} className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-[15px] leading-[1.45] ${m.mine ? "self-end bg-brand text-white" : "self-start bg-white/10"}`}>
             {!m.mine && <span className="block text-xs font-semibold text-on-dark">{m.from}</span>}
-            {m.text}
+            {m.image ? (
+              <button type="button" onClick={() => setViewing(m)} aria-label={m.mine ? "Open your photo" : `Open ${m.from}'s photo`} className="mt-1 block cursor-zoom-in border-0 bg-transparent p-0">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a photo sent in this class, held only in memory */}
+                <img src={m.image} alt="" className="block max-h-48 max-w-full rounded-xl" />
+              </button>
+            ) : (
+              m.text
+            )}
           </li>
         ))}
+        {sendingPhoto && <li className="self-end text-sm text-on-dark">Sending photo…</li>}
       </ol>
+      {photoError && (
+        <p role="alert" className="m-0 rounded-xl bg-[#F04438]/20 px-3 py-2 text-sm text-[#FDA29B]">
+          {photoError}
+        </p>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -1009,6 +1168,17 @@ function ChatPanel({ messages, other, send, close }: { messages: ChatMessage[]; 
         }}
         className="flex gap-2"
       >
+        <input ref={fileInput} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          disabled={sendingPhoto}
+          aria-label="Send a photo or screenshot"
+          title="Send a photo or screenshot"
+          className="flex min-h-11 min-w-11 flex-none cursor-pointer items-center justify-center rounded-[12px] border border-white/20 bg-white/5 text-white hover:bg-white/10 disabled:cursor-wait disabled:opacity-50"
+        >
+          {sendingPhoto ? <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <PhotoIcon />}
+        </button>
         <label htmlFor="cr-chat" className="sr-only">
           Message {other}
         </label>
@@ -1025,6 +1195,23 @@ function ChatPanel({ messages, other, send, close }: { messages: ChatMessage[]; 
           Send
         </button>
       </form>
+      {viewing?.image && (
+        <div role="dialog" aria-modal="true" aria-label={viewing.mine ? "Your photo" : `${viewing.from}'s photo`} className="fixed inset-0 z-50 flex flex-col bg-black/92 p-4 max-sm:p-3">
+          <div className="flex items-center justify-between gap-3 pb-3">
+            <p className="m-0 truncate text-[15px] font-semibold text-white">{viewing.mine ? "Your photo" : `Photo from ${viewing.from}`}</p>
+            <div className="flex gap-2">
+              <a href={viewing.image} download="class-photo.jpg" className="inline-flex min-h-11 items-center rounded-[12px] border border-white/30 px-4 text-[15px] font-semibold text-white no-underline">
+                Save
+              </a>
+              <button type="button" autoFocus onClick={() => setViewing(null)} className="min-h-11 cursor-pointer rounded-[12px] border-0 bg-white px-4 text-[15px] font-semibold text-ink">
+                Close
+              </button>
+            </div>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a photo sent in this class, held only in memory */}
+          <img src={viewing.image} alt={viewing.mine ? "Your photo" : `Photo from ${viewing.from}`} className="min-h-0 flex-1 object-contain" />
+        </div>
+      )}
     </aside>
   );
 }

@@ -29,7 +29,13 @@ export type CallStats = {
 export type Peer = { key: string; name: string; sessionId: string; sharing: boolean; role?: string };
 /** "lost": reconnecting failed for 2 minutes; the page shows a Rejoin button. */
 export type CallStatus = "idle" | "joining" | "connected" | "reconnecting" | "lost";
-export type ChatMessage = { id: string; from: string; text: string; at: number; mine: boolean };
+/** A class chat message: text, or a photo (a JPEG data URL, sent in pieces and never saved). */
+export type ChatMessage = { id: string; from: string; text: string; at: number; mine: boolean; image?: string };
+
+/** Photos in the class chat: at most this many characters (about 1 MB), sent in pieces under the broadcast size limit. */
+export const CHAT_IMAGE_MAX = 1_400_000;
+const CHAT_IMAGE_PART = 100_000;
+const IMAGE_PREFIX = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 /** How the connection is doing, for the badge and the "video paused" notice. */
 export type Health = "good" | "weak";
 
@@ -140,6 +146,7 @@ export class CallEngine {
         this.events.onChat?.({ id: m.id ?? crypto.randomUUID(), from: String(m.from ?? ""), text: m.text.slice(0, 1000), at: Number(m.at) || Date.now(), mine: false });
       }
     });
+    ch.on("broadcast", { event: "chat-image" }, ({ payload }) => this.receiveImagePart(payload));
     try {
       await new Promise<void>((resolve, reject) => {
         const t = setTimeout(() => reject(new Error("Couldn't reach the room. Check your connection.")), 15_000);
@@ -191,6 +198,49 @@ export class CallEngine {
     const m = { id: crypto.randomUUID(), from: this.me.name, text: clean, at: Date.now() };
     await this.channel.send({ type: "broadcast", event: "chat", payload: m });
     this.events.onChat?.({ ...m, mine: true });
+  }
+
+  /** Sends a photo (a JPEG data URL) to the class chat, in pieces small enough for the room's messages. */
+  async sendChatImage(dataUrl: string) {
+    if (!this.channel) throw new Error("You're not in the class yet.");
+    if (dataUrl.length > CHAT_IMAGE_MAX || !IMAGE_PREFIX.test(dataUrl)) throw new Error("That photo is too big to send.");
+    const id = crypto.randomUUID();
+    const at = Date.now();
+    const n = Math.ceil(dataUrl.length / CHAT_IMAGE_PART);
+    for (let i = 0; i < n; i++) {
+      const res = await this.channel.send({
+        type: "broadcast",
+        event: "chat-image",
+        payload: { id, from: this.me.name, at, i, n, part: dataUrl.slice(i * CHAT_IMAGE_PART, (i + 1) * CHAT_IMAGE_PART) },
+      });
+      if (res !== "ok") throw new Error("Couldn't send the photo. Check your connection and try again.");
+    }
+    this.events.onChat?.({ id, from: this.me.name, text: "", at, mine: true, image: dataUrl });
+  }
+
+  private incoming = new Map<string, { parts: (string | null)[]; got: number; from: string; at: number; started: number }>();
+
+  private receiveImagePart(payload: unknown) {
+    const p = payload as { id?: unknown; from?: unknown; at?: unknown; i?: unknown; n?: unknown; part?: unknown };
+    const maxParts = Math.ceil(CHAT_IMAGE_MAX / CHAT_IMAGE_PART);
+    if (typeof p.id !== "string" || typeof p.part !== "string" || typeof p.i !== "number" || typeof p.n !== "number") return;
+    if (!Number.isInteger(p.n) || p.n < 1 || p.n > maxParts || !Number.isInteger(p.i) || p.i < 0 || p.i >= p.n || p.part.length > CHAT_IMAGE_PART) return;
+    // Drop photos that never finished arriving.
+    for (const [k, v] of this.incoming) if (Date.now() - v.started > 120_000) this.incoming.delete(k);
+    let entry = this.incoming.get(p.id);
+    if (!entry) {
+      if (this.incoming.size >= 5) return;
+      entry = { parts: new Array(p.n).fill(null), got: 0, from: String(p.from ?? "").slice(0, 100), at: Number(p.at) || Date.now(), started: Date.now() };
+      this.incoming.set(p.id, entry);
+    }
+    if (entry.parts.length !== p.n || entry.parts[p.i] !== null) return;
+    entry.parts[p.i] = p.part;
+    entry.got++;
+    if (entry.got < p.n) return;
+    this.incoming.delete(p.id);
+    const image = entry.parts.join("");
+    if (image.length > CHAT_IMAGE_MAX || !IMAGE_PREFIX.test(image)) return;
+    this.events.onChat?.({ id: p.id, from: entry.from, text: "", at: entry.at, mine: false, image });
   }
 
   /** Share a screen (or window) track with the other person. */
