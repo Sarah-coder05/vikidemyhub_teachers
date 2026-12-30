@@ -141,6 +141,14 @@ export function GoogleSignInButton({
     setState((s) => (s === "loading" ? "ready" : s));
   }, [context, router]);
 
+  // Connecting Claude/ChatGPT (?next=/oauth/…), often from a fresh incognito window: use the full-page
+  // Google redirect. Google's pop-up/FedCM button can fail there without any message.
+  useEffect(() => {
+    if (safeNextPath(new URLSearchParams(window.location.search).get("next"), "").startsWith("/oauth/")) {
+      setState("fallback"); // eslint-disable-line react-hooks/set-state-in-effect -- reads the URL, browser only
+    }
+  }, []);
+
   // If the script was already loaded by an earlier page, render straight away.
   useEffect(() => {
     if (window.google) void render();
