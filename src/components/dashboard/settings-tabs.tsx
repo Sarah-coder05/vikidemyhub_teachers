@@ -3,6 +3,7 @@ import Link from "next/link";
 const TABS = [
   { label: "Profile", href: "/settings/profile" },
   { label: "Payments", href: "/settings/payments" },
+  { label: "Connect an app", href: "/settings/apps" },
   { label: "Account" },
   { label: "Time zone" },
 ];
