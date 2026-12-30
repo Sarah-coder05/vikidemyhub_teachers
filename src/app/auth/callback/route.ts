@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { safeNextPath } from "@/lib/auth/site-url";
 import { createClient } from "@/lib/supabase/server";
 import { publicOrigin } from "@/lib/public-origin";
+import { EVENT_COOKIE } from "@/lib/analytics/rules";
 
 /**
  * Lands here from:
@@ -53,5 +54,16 @@ export async function GET(request: NextRequest) {
     const slug = typeof meta.join_slug === "string" && /^[a-z0-9-]{3,40}$/.test(meta.join_slug) ? meta.join_slug : null;
     return NextResponse.redirect(`${origin}${slug ? `/t/${slug}/buy` : "/learn"}`);
   }
-  return NextResponse.redirect(`${origin}${next}`);
+  const res = NextResponse.redirect(`${origin}${next}`);
+  // A brand-new Google account (created by this sign-in): counted as a teacher sign-up by the next public page,
+  // only if the visitor accepted cookies.
+  if (code && meta.account_type !== "learner") {
+    const { data: u } = await supabase.auth.getUser();
+    const created = Date.parse(u.user?.created_at ?? "");
+    const signedIn = Date.parse(u.user?.last_sign_in_at ?? "");
+    if (u.user?.app_metadata?.provider === "google" && Math.abs(signedIn - created) < 60_000) {
+      res.cookies.set(EVENT_COOKIE, "teacher_signed_up.google", { path: "/", maxAge: 30 * 60, sameSite: "lax", secure: origin.startsWith("https:") });
+    }
+  }
+  return res;
 }

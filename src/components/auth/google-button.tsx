@@ -5,6 +5,7 @@ import Script from "next/script";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { queueServerEvent } from "@/lib/analytics/client";
 import { FormAlert, GoogleIcon, secondaryButtonClass } from "./ui";
 import { ButtonSpinner } from "@/components/loading";
 
@@ -104,7 +105,7 @@ export function GoogleSignInButton({
       callback: async ({ credential }) => {
         setError("");
         setState("signing-in");
-        const { error } = await createClient().auth.signInWithIdToken({
+        const { data, error } = await createClient().auth.signInWithIdToken({
           provider: "google",
           token: credential,
           nonce,
@@ -120,6 +121,9 @@ export function GoogleSignInButton({
           setState("ready");
           return;
         }
+        // A brand-new teacher account: counted as a sign-up on the next public page (with cookie consent only).
+        const created = Date.parse(data.user?.created_at ?? "");
+        if (Math.abs(Date.parse(data.user?.last_sign_in_at ?? "") - created) < 60_000) queueServerEvent("teacher_signed_up.google");
         // Back to ?next= (our own site only), else the dashboard. The proxy (and the pages themselves) send new
         // teachers to /accept-terms, then onboarding, first.
         router.replace(safeNextPath(new URLSearchParams(window.location.search).get("next")));

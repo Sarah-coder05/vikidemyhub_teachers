@@ -3,7 +3,9 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isUsername, normaliseUsername } from "@/lib/child-sign-in";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { EVENT_COOKIE } from "@/lib/analytics/rules";
 import { getNextStepPath } from "@/lib/auth/dal";
 import { getSiteUrl, safeNextPath } from "@/lib/auth/site-url";
 import { PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
@@ -35,6 +37,11 @@ function readConsent(formData: FormData) {
     accepted: formData.get("accept_terms") === "on",
     marketing: formData.get("marketing_opt_in") === "on",
   };
+}
+
+/** Leaves "an account was just created" for the browser's analytics to send (see src/lib/analytics). */
+async function markSignedUp(value: "teacher_signed_up.email") {
+  (await cookies()).set(EVENT_COOKIE, value, { path: "/", maxAge: 30 * 60, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
 }
 
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -70,6 +77,8 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   });
 
   if (error) return { error: error.message, fields };
+  // Counted as a sign-up (a Google Ads conversion) by the next public page, only if the visitor accepted cookies.
+  await markSignedUp("teacher_signed_up.email");
   // Supabase deliberately doesn't reveal whether the email already exists,
   // so every successful call goes to the same page.
   redirect(`/check-email?email=${encodeURIComponent(email)}`);

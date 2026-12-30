@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PlayIcon } from "@/components/icons";
+import { track } from "@/lib/analytics/client";
 
 /**
  * A 24-second tour drawn in CSS (no video file): seven scenes, from sharing your page to chat,
@@ -26,6 +27,7 @@ export function ProductTour() {
   const [muted, setMuted] = useState(false);
   const [elapsed, setElapsed] = useState(0); // seconds into the tour, 0–24
   const startRef = useRef(0); // performance.now() when the current play began, minus time already played
+  const trackedRef = useRef(false); // tour_played already sent
   const soundRef = useRef(false); // true once the sound is actually playing (it can be blocked or fail to load)
 
   // The clock under the tour. While the sound plays, it is the clock, and the CSS animations are
@@ -57,6 +59,11 @@ export function ProductTour() {
 
   // Start the pictures when the sound starts, so they begin together even on a slow connection.
   const play = () => {
+    // Counted once per visit to the page (only with cookie consent).
+    if (!trackedRef.current) {
+      trackedRef.current = true;
+      void track("tour_played");
+    }
     const audio = audioRef.current;
     soundRef.current = false;
     if (!audio) return setPlaying(true);

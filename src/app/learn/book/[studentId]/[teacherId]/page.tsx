@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { LearnerShell } from "../../../shell";
 import { BookingPicker } from "./booking-picker";
 import BookingLoading from "./loading";
+import { TrackPurchase } from "@/components/analytics/track-purchase";
 
 export const metadata = { title: "Book classes — Vikidemy Teachers", robots: { index: false } };
 
@@ -36,7 +37,7 @@ async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]
     supabase.from("students").select("id, first_name, is_self").eq("id", studentId).maybeSingle(),
     supabase.from("credit_balances").select("*").eq("student_id", studentId).eq("teacher_id", teacherId).maybeSingle(),
     paidRef
-      ? supabase.from("payments").select("credits, status").eq("reference", paidRef).eq("student_id", studentId).maybeSingle()
+      ? supabase.from("payments").select("reference, credits, amount_kobo, status").eq("reference", paidRef).eq("student_id", studentId).maybeSingle()
       : Promise.resolve({ data: null }),
     moveId
       ? supabase.from("bookings").select("id, starts_at, status").eq("id", moveId).eq("student_id", studentId).maybeSingle()
@@ -57,6 +58,9 @@ async function Book({ params, searchParams }: PageProps<"/learn/book/[studentId]
   return (
     <LearnerShell ctx={ctx} current="classes">
       <main className="mx-auto box-border flex max-w-[1240px] flex-col gap-5 px-6 py-7 max-sm:px-4">
+        {payment?.status === "success" && !move && (
+          <TrackPurchase reference={payment.reference} amountKobo={payment.amount_kobo} credits={payment.credits} />
+        )}
         {payment?.status === "success" && !move && (
           <div role="status" className="flex items-center gap-4 rounded-2xl bg-ink px-6 py-4 text-white max-sm:flex-col max-sm:items-start">
             <span aria-hidden="true" className="flex size-10 flex-none items-center justify-center rounded-full bg-[#1FA5C9] text-ink">

@@ -1,3 +1,4 @@
+import { CookieSettingsButton } from "@/components/analytics/analytics";
 import { BrandLogo } from "@/components/brand-logo";
 import { siteConfig } from "@/lib/site-config";
 
@@ -29,13 +30,14 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-wrap justify-between gap-4 border-t border-navy-raised pt-6 text-sm">
           <p className="m-0">© 2026 Vikidemy Hub. All rights reserved.</p>
-          <div className="flex gap-6">
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
             <a href="/terms" className="text-on-dark underline hover:text-white">
               Terms of Service
             </a>
             <a href="/privacy" className="text-on-dark underline hover:text-white">
               Privacy Policy
             </a>
+            <CookieSettingsButton className="text-sm font-normal text-on-dark hover:text-white" />
           </div>
         </div>
       </div>

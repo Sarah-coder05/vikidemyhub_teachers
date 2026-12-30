@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { entityLine, H2, LegalDoc, P, Table, UL } from "@/components/legal/legal-doc";
 import { siteConfig } from "@/lib/site-config";
+import { CookieSettingsButton } from "@/components/analytics/analytics";
 
 export const metadata: Metadata = {
   title: "Privacy Policy — Vikidemy Teachers",
@@ -23,7 +24,7 @@ export default function PrivacyPage() {
   return (
     <LegalDoc
       title="Privacy Policy"
-      updated="28 December 2026"
+      updated="30 December 2026"
       intro={
         <>
           <strong>The short version.</strong> We collect what we need to run Vikidemy Teachers: profiles, learners&apos; details, classes, payments and
@@ -161,6 +162,11 @@ export default function PrivacyPage() {
           ["Cloudinary", "Storing and showing profile photos and intro videos", "Teachers' photos, videos and certificates"],
           ["Google", "“Continue with Google” sign-in, when you choose it", "Name, email, profile photo"],
           ["Cloudflare", "Live in-browser classes", "Live audio and video, display names"],
+          [
+            "Google Analytics and Google Ads",
+            "Counting visits to our public pages and which links or ads bring teachers to sign up, only if you press Accept on the cookie banner",
+            "Pages visited, the link or ad you came from, device, browser, approximate location and a cookie ID. Never names, emails or phone numbers.",
+          ],
         ]}
       />
       <P>All teachers&apos; data stays private to their own account. Other teachers cannot see your students.</P>
@@ -173,6 +179,7 @@ export default function PrivacyPage() {
       <UL>
         <li>Teachers give this consent by ticking the box at sign-up.</li>
         <li>Learners and parents give the same consent by ticking the box when they sign up.</li>
+        <li>Google Analytics data is processed in the United States, only if you press Accept on the cookie banner.</li>
         <li>We choose providers with strong security, encryption in transit and at rest, and contracts that protect the data.</li>
       </UL>
 
@@ -190,6 +197,7 @@ export default function PrivacyPage() {
           ["Reports about a chat", "Kept as long as the chat they are about"],
           ["Payment and payout records", "6 years, as Nigerian tax law requires"],
           ["Technical and security logs", "90 days"],
+          ["Google Analytics data (only if you accepted cookies)", "14 months, then deleted by Google"],
           ["Backups", "Overwritten within 30 days"],
         ]}
       />
@@ -223,11 +231,18 @@ export default function PrivacyPage() {
         GAID. You can also complain to the {link("https://ndpc.gov.ng", "Nigeria Data Protection Commission")} at any time.
       </P>
 
-      <H2>10. Cookies, marketing, changes and contact</H2>
+      <H2 id="cookies">10. Cookies, marketing, changes and contact</H2>
       <UL>
         <li>
-          <strong>Cookies.</strong> We use only the cookies needed to keep you logged in and the Service secure. If we ever add analytics or other optional
-          cookies, we will ask for your consent first.
+          <strong>Cookies we always use.</strong> Cookies that keep you logged in and the Service secure, and one that remembers your cookie choice.
+        </li>
+        <li>
+          <strong>Google Analytics (optional).</strong> On our public pages (the home page, teachers&apos; pages, sign-up, log-in, Terms and Privacy) we
+          use Google Analytics to see how people find and use the site, and to measure which links and Google ads bring teachers to sign up. It runs only
+          if you press Accept on the cookie banner. If you press Decline, it never loads and sets no cookies. It is never used in the learner area, the
+          classroom, or teachers&apos; and admins&apos; logged-in pages, except to count a confirmed payment (its amount only) for someone who accepted. We
+          never send Google names, email addresses or phone numbers, and we don&apos;t use it for ad personalisation. You can change your choice at any
+          time: <CookieSettingsButton className="text-brand-dark" />.
         </li>
         <li>
           <strong>Marketing emails.</strong> We send tips and product news only if you tick the optional box at sign-up or opt in later. Every such email has

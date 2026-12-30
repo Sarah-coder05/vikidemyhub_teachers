@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { track } from "@/lib/analytics/client";
 import { inputClass, labelClass } from "@/components/auth/ui";
 import { requestClass } from "./actions";
 import { ButtonSpinner } from "@/components/loading";
@@ -95,6 +96,10 @@ export function RequestForm({
   const [state, action, pending] = useActionState(requestClass, undefined);
   const [agreed, setAgreed] = useState(false);
   const f = state?.fields;
+  // Counted in Google Analytics (with cookie consent only). No name or email: just that a request was sent.
+  useEffect(() => {
+    if (state?.sent) void track("class_request_sent");
+  }, [state]);
 
   if (state?.sent) {
     return (
