@@ -120,7 +120,7 @@ export async function LearnerMessages({ openId }: { openId: string | null }) {
                 <PushPrompt />
               </div>
             )}
-            <section className="flex h-[calc(100dvh-170px)] min-h-[480px] flex-col overflow-hidden rounded-3xl bg-white max-sm:h-[calc(100dvh-128px)] max-sm:min-h-0 max-sm:rounded-none">
+            <section className="flex h-[calc(100dvh-100px)] min-h-[480px] flex-col overflow-hidden rounded-3xl bg-white max-[960px]:h-[calc(100dvh-226px)] max-sm:h-[calc(100dvh-128px)] max-sm:min-h-0 max-sm:rounded-none">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5 max-sm:px-3">
                 <div className="flex min-w-0 items-center gap-3">
                   {chats.length > 1 && (

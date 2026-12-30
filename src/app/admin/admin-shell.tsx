@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Skeleton } from "@/components/loading";
 import { BrandLogo } from "@/components/brand-logo";
+import { LogOutIcon } from "@/components/dashboard/nav-icons";
+import { logOut } from "@/app/(auth)/actions";
 
 const TABS = [
   { href: "/admin/payments", label: "Payments" },
@@ -21,7 +23,18 @@ export function AdminShell({ current, children }: { current: (typeof TABS)[numbe
             <BrandLogo compact />
             <span className="rounded-full bg-ink px-2.5 py-1 text-xs font-semibold tracking-wide text-white uppercase">Admin</span>
           </Link>
-          <p className="m-0 text-sm text-muted">Vikidemy Teachers · payments run through Vikidemy Hub&apos;s Paystack account</p>
+          <div className="flex items-center gap-4">
+            <p className="m-0 text-sm text-muted max-sm:hidden">Vikidemy Teachers · payments run through Vikidemy Hub&apos;s Paystack account</p>
+            <form action={logOut}>
+              <button
+                type="submit"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-line bg-white px-3.5 text-sm font-medium text-ink hover:bg-surface"
+              >
+                <LogOutIcon size={18} />
+                Log out
+              </button>
+            </form>
+          </div>
         </div>
         <nav aria-label="Admin" className="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-[clamp(16px,3vw,40px)]">
           {TABS.map((t) => (

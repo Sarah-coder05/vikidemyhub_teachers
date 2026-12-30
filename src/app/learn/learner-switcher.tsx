@@ -24,7 +24,7 @@ export function LearnerAvatar({ name, index, size = 32 }: { name: string; index:
 }
 
 /** The pill in the header that picks which learner every page shows. */
-export function LearnerSwitcher({ students, selectedId }: { students: Item[]; selectedId: string }) {
+export function LearnerSwitcher({ students, selectedId, inSidebar = false }: { students: Item[]; selectedId: string; inSidebar?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
@@ -61,14 +61,14 @@ export function LearnerSwitcher({ students, selectedId }: { students: Item[]; se
         aria-expanded={open}
         aria-label={`Showing ${selected?.name ?? "learner"}. Switch learner`}
         onClick={() => setOpen((o) => !o)}
-        className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-white py-1 pr-3 pl-1 text-[15px] font-semibold text-ink ${pending ? "opacity-60" : ""}`}
+        className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-white py-1 pr-3 pl-1 text-[15px] font-semibold text-ink ${inSidebar ? "w-full" : ""} ${pending ? "opacity-60" : ""}`}
       >
         <LearnerAvatar name={selected?.name ?? "?"} index={selectedIndex} />
-        <span className="max-w-[120px] truncate">{selected?.name}</span>
+        <span className={`truncate ${inSidebar ? "flex-1 text-left" : "max-w-[120px]"}`}>{selected?.name}</span>
         <ChevronDownIcon size={16} />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 z-30 mt-2 w-[280px] rounded-2xl border border-line bg-white p-2 shadow-[0_16px_40px_rgba(16,24,40,0.16)]">
+        <div role="menu" className={`absolute z-30 mt-2 w-[280px] rounded-2xl border border-line bg-white p-2 shadow-[0_16px_40px_rgba(16,24,40,0.16)] ${inSidebar ? "left-0" : "right-0"}`}>
           {students.map((s, i) => (
             <button
               key={s.id}

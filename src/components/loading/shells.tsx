@@ -3,7 +3,7 @@ import { Skeleton, SkeletonRegion } from "./skeleton";
 
 /**
  * Skeleton frames for the two app areas, the same size as the real ones so nothing shifts:
- * the teacher area (260px sidebar, or a top bar under 960px) and the learner area (sticky header).
+ * the teacher area (260px sidebar, or a top bar under 960px) and the learner area (also a 260px sidebar, or a slim header under 960px).
  */
 
 export function TeacherShellSkeleton({ label, children }: { label: string; children: React.ReactNode }) {
@@ -84,32 +84,42 @@ export function LearnerShellSkeleton({
   width?: string;
   children: React.ReactNode;
 }) {
+  // Same frame as LearnerShell: side bar over 960px, slim header + bottom tabs under. Learner side = VDH mark only.
   return (
-    <div className="min-h-screen w-full bg-surface text-ink">
-      <header aria-hidden="true" className="sticky top-0 z-20 border-b border-line bg-white">
-        <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-6 py-3 max-sm:px-4">
+    <div className="flex min-h-screen w-full bg-surface text-ink">
+      <aside
+        aria-hidden="true"
+        className="sticky top-0 flex h-screen w-[260px] flex-none flex-col gap-6 border-r border-line bg-white px-4 py-6 max-[960px]:hidden"
+      >
+        <div className="px-1.5 opacity-60">
+          <BrandLogo compact />
+        </div>
+        <Skeleton className="h-11 w-full rounded-full" />
+        <div className="flex flex-col gap-1">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="flex min-h-11 items-center gap-3 px-3.5">
+              <Skeleton className="size-5 rounded-md" />
+              <Skeleton className="h-3.5 w-24" />
+            </div>
+          ))}
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+      <header aria-hidden="true" className="sticky top-0 z-20 hidden border-b border-line bg-white max-[960px]:block">
+        <div className="flex items-center justify-between gap-3 px-6 py-3 max-sm:px-4">
           <div className="opacity-60">
-            <span className="max-sm:hidden">
-              <BrandLogo />
-            </span>
-            <span className="hidden max-sm:inline-flex">
-              <BrandLogo compact />
-            </span>
+            <BrandLogo compact />
           </div>
-          <div className="flex gap-3 max-sm:hidden">
-            <Skeleton className="h-11 w-16 rounded-[10px]" />
-            <Skeleton className="h-11 w-20 rounded-[10px]" />
-            <Skeleton className="h-11 w-24 rounded-[10px]" />
-          </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Skeleton className="h-11 w-28 rounded-full" />
-            <Skeleton className="size-11 rounded-full max-sm:hidden" />
+            <Skeleton className="h-11 w-11 rounded-[10px]" />
           </div>
         </div>
       </header>
       <SkeletonRegion label={label} className={`mx-auto box-border flex ${width} flex-col gap-5 px-6 py-8 max-sm:px-4 max-sm:py-5`}>
         {children}
       </SkeletonRegion>
+      </div>
     </div>
   );
 }
